@@ -14,6 +14,13 @@ static func open(parent: Node, room: Dictionary, on_do: Callable, on_style: Call
 			spent += MansionData.cost(t)
 	m.content.add_child(ModalPanel.label("%d / %d ★ restored      You have %d ★"
 			% [spent, MansionData.room_total_cost(room), GameState.stars], 28))
+	if MansionData.is_room_complete(room, done):
+		var note := "Restored! %s is at peace." % room.ghost
+		if MansionData.is_game_complete(done):
+			note += "\nThe whole mansion is restored. New rooms are coming in a future update!"
+		var l := ModalPanel.label(note, 26)
+		l.add_theme_color_override("font_color", UiTheme.MINT)
+		m.content.add_child(l)
 
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(940, 560)

@@ -3,16 +3,27 @@ extends SceneTree
 ## Run: godot --path game --headless -s res://tests/test_mansion.gd
 
 ## Star totals per room from docs/GDD.md §5. Update both together.
-const EXPECTED_STARS := {"foyer": 18, "kitchen": 24, "library": 30}
+const EXPECTED_STARS := {
+	"foyer": 18, "kitchen": 24, "library": 30, "music_room": 34,
+	"nursery": 38, "garden": 42, "attic": 46, "ballroom": 50,
+}
+## Linear unlock order (the house map is spatial, but rooms open one after another).
+const ROOM_ORDER := ["foyer", "kitchen", "library", "music_room", "nursery", "garden", "attic", "ballroom"]
 const KINDS := ["item", "remove", "wall", "floor"]
-const CLUTTER := ["cobwebs", "critters", "books"]
+const CLUTTER := ["cobwebs", "critters", "books", "dust_sheets", "toys", "leaves", "vines", "crates", "streamers"]
+## Items allowed to hang in mid-air (from the ceiling) instead of resting on something.
+const HANGING := ["chandelier", "lamp", "lantern", "mobile"]
+const MAX_LINE_CHARS := 240      # longer lines overflow the dialogue box on phones
+const MAX_CHEER_CHARS := 40      # Wisp's one-line speech bubble
 
 var _failures := 0
 
 
 func _init() -> void:
 	_test_data()
+	_test_story()
 	_test_rules()
+	_test_game_complete()
 	if _failures:
 		printerr("Mansion: %d check(s) FAILED" % _failures)
 	else:
@@ -28,38 +39,58 @@ func _check(cond: bool, what: String) -> void:
 
 func _test_data() -> void:
 	var seen_ids := {}
-	_check(not MansionData.intro().is_empty(), "intro dialogue exists")
-	for room in MansionData.rooms():
+	var rooms := MansionData.rooms()
+	_check(rooms.size() == ROOM_ORDER.size(), "%d rooms (expected %d)" % [rooms.size(), ROOM_ORDER.size()])
+	for i in mini(rooms.size(), ROOM_ORDER.size()):
+		_check(rooms[i].id == ROOM_ORDER[i], "room %d is %s" % [i, ROOM_ORDER[i]])
+	for room in rooms:
 		var rid: String = room.id
 		_check(not seen_ids.has(rid), "unique room id " + rid)
 		seen_ids[rid] = true
+		_check(EXPECTED_STARS.has(rid), "%s has a star total in EXPECTED_STARS / GDD §5" % rid)
 		for key in ["name", "ghost", "tasks", "greeting", "freed", "ghost_pos", "size", "map"]:
 			_check(room.has(key), "%s has '%s'" % [rid, key])
 		var W: float = room.size[0]
 		var D: float = room.size[1]
 		var H: float = room.get("wall_height", 4.5)
+		var outdoor: bool = room.get("outdoor", false)
+		for flag in ["outdoor", "beams"]:
+			if room.has(flag):
+				_check(typeof(room[flag]) == TYPE_BOOL, "%s '%s' is true/false" % [rid, flag])
+		_check(room.map.size() == 2 and room.map[0] >= 0 and room.map[1] >= 0, "%s map is [col, row]" % rid)
 		var map_key := str(room.map)
 		_check(not seen_ids.has(map_key), "%s has its own house-map spot" % rid)
 		seen_ids[map_key] = true
+		var gp: Array = room.ghost_pos
+		_check(gp[0] >= 0 and gp[0] <= W and gp[1] >= 0 and gp[1] <= D and gp[2] < H, "%s ghost is inside the room" % rid)
 		var boxes := []
 		if EXPECTED_STARS.has(rid):
 			_check(MansionData.room_total_cost(room) == EXPECTED_STARS[rid],
 					"%s costs %d ★ (GDD says %d)" % [rid, MansionData.room_total_cost(room), EXPECTED_STARS[rid]])
+		_check(room.tasks.size() >= 10 and room.tasks.size() <= 17, "%s has 10-17 tasks" % rid)
 
 		var in_room := {}
 		var kind_count := {}
+		var decor_slots := 0
 		for t in room.tasks:
 			_check(not seen_ids.has(t.id), "unique task id " + t.id)
 			seen_ids[t.id] = true
 			in_room[t.id] = true
+			_check(t.id.begins_with(rid.split("_")[0] + "_"), "%s is prefixed with its room" % t.id)
 			var c := MansionData.cost(t)
 			_check(c >= 1 and c <= 3, "%s cost 1-3" % t.id)
 			_check(MansionData.style_count(t) in [0, 3], "%s styles is 0 or 3" % t.id)
+			if MansionData.style_count(t) > 0:
+				decor_slots += 1
 			var kind: String = t.get("kind", "item")
 			_check(kind in KINDS, "%s has a known kind" % t.id)
+			if t.has("tint"):
+				_check(kind == "item" and MansionData.style_count(t) == 0 and Color.html_is_valid(str(t.tint)),
+						"%s tint is a #rrggbb colour on an item without styles" % t.id)
 			kind_count[kind] = kind_count.get(kind, 0) + 1
 			if kind == "remove":
 				_check(t.get("clutter", "") in CLUTTER, "%s has a known clutter type" % t.id)
+				_check(not (outdoor and t.get("clutter", "") == "cobwebs"), "%s: no cobwebs outdoors" % t.id)
 			var needs_box: bool = kind == "item" or (kind == "remove" and t.get("clutter", "") != "cobwebs")
 			if needs_box:
 				_check(t.has("at") and t.has("size") and t.at.size() == 3 and t.size.size() == 3,
@@ -71,6 +102,7 @@ func _test_data() -> void:
 						and at.z + sz.z <= H, "%s fits inside the room" % t.id)
 				if kind == "item" and sz.z > 0.1:
 					boxes.append([t.id, at, sz])
+		_check(decor_slots >= 3 and decor_slots <= 5, "%s has 3-5 decor slots (%d)" % [rid, decor_slots])
 		_check(kind_count.get("wall", 0) <= 1 and kind_count.get("floor", 0) <= 1,
 				"%s has at most one wall and one floor task" % rid)
 		# Solid furniture must not intersect (touching is fine), or depth sorting breaks.
@@ -79,6 +111,18 @@ func _test_data() -> void:
 				var a: Array = boxes[i]
 				var b: Array = boxes[j]
 				_check(Iso.behind(a[1], a[2], b[1], b[2]) != null, "%s and %s don't overlap" % [a[0], b[0]])
+		# Nothing floats: raised items touch a wall, rest on another item, or hang from the ceiling.
+		for a in boxes:
+			var at: Vector3 = a[1]
+			if at.z <= 0.0 or at.x <= 0.0 or at.y <= 0.0:
+				continue
+			var hangs := HANGING.any(func(word: String): return (a[0] as String).contains(word))
+			var rests := boxes.any(func(b: Array):
+				var bat: Vector3 = b[1]
+				var bsz: Vector3 = b[2]
+				return is_equal_approx(bat.z + bsz.z, at.z) and at.x >= bat.x - 0.001 and at.y >= bat.y - 0.001 \
+						and at.x < bat.x + bsz.x and at.y < bat.y + bsz.y)
+			_check(hangs or rests, "%s is supported (wall, item below, or hanging)" % a[0])
 
 		# Requirements must be tasks in the same room, and the room must be completable.
 		for t in room.tasks:
@@ -93,6 +137,39 @@ func _test_data() -> void:
 					done[t.id] = true
 					progressed = true
 		_check(MansionData.is_room_complete(room, done), "%s can be completed (no requirement cycles)" % rid)
+
+
+func _check_lines(lines: Array, what: String) -> void:
+	_check(not lines.is_empty(), what + " has lines")
+	for line in lines:
+		var speaker: String = line.get("speaker", "")
+		var text: String = line.get("text", "")
+		_check(speaker != "" and text != "", "%s: every line has a speaker and text" % what)
+		_check(text.length() <= MAX_LINE_CHARS, "%s: line fits the dialogue box (%d chars): %s" % [what, text.length(), text.left(40)])
+
+
+func _test_story() -> void:
+	_check_lines(MansionData.intro(), "intro")
+	_check_lines(MansionData.finale(), "finale")
+	var ghosts := MansionData.ghost_names()
+	for room in MansionData.rooms():
+		_check_lines(room.greeting, room.id + " greeting")
+		_check_lines(room.freed, room.id + " freed")
+	# Every ghost says goodbye in the finale.
+	var finale_speakers := MansionData.finale().map(func(l): return l.speaker)
+	for g in ghosts:
+		_check(finale_speakers.has(g), "%s says goodbye in the finale" % g)
+	var ending := MansionData.ending()
+	for key in ["title", "text", "note", "button"]:
+		_check(str(ending.get(key, "")) != "", "ending has '%s'" % key)
+	var cheers: Array = MansionData.data().get("wisp_cheers", [])
+	_check(cheers.size() >= 10, "Wisp has at least 10 cheers")
+	for c in cheers:
+		_check((c as String).length() <= MAX_CHEER_CHARS, "cheer fits the bubble: " + c)
+	# The placeholder "coming soon" line must be gone now that the story continues.
+	for room in MansionData.rooms():
+		for line in room.freed:
+			_check(not (line.text as String).contains("coming soon"), "%s freed has no 'coming soon' placeholder" % room.id)
 
 
 func _test_rules() -> void:
@@ -115,3 +192,30 @@ func _test_rules() -> void:
 	_check(MansionData.is_room_complete(rooms[0], done), "foyer complete")
 	_check(MansionData.is_room_unlocked(1, done), "kitchen unlocks after foyer")
 	_check(MansionData.current_room_index(done) == 1, "current room moves to kitchen")
+
+	# Unlocks stay linear all the way through.
+	for i in range(1, rooms.size()):
+		_check(MansionData.is_room_unlocked(i, done), "%s unlocked once the room before is done" % rooms[i].id)
+		_check(i + 1 >= rooms.size() or not MansionData.is_room_unlocked(i + 1, done),
+				"%s still locked" % (rooms[i + 1].id if i + 1 < rooms.size() else ""))
+		_check(MansionData.current_room_index(done) == i, "current room is %s" % rooms[i].id)
+		for t in rooms[i].tasks:
+			done[t.id] = true
+
+
+func _test_game_complete() -> void:
+	var rooms := MansionData.rooms()
+	var done := {}
+	_check(not MansionData.is_game_complete(done), "new game is not complete")
+	_check(MansionData.rooms_restored(done) == 0, "no rooms restored at start")
+	for room in rooms:
+		for t in room.tasks:
+			done[t.id] = true
+	_check(MansionData.is_game_complete(done), "everything done = game complete")
+	_check(MansionData.rooms_restored(done) == rooms.size(), "all rooms restored")
+	_check(MansionData.current_room_index(done) == rooms.size() - 1, "after the finale the current room is the last one")
+	var last: Dictionary = rooms[rooms.size() - 1]
+	done.erase(last.tasks[0].id)
+	_check(not MansionData.is_game_complete(done), "one task left = not complete")
+	_check(MansionData.current_room_index(done) == rooms.size() - 1, "last room is current while unfinished")
+	_check(MansionData.ghost_names().size() == 7, "7 distinct ghosts (the Lady appears twice)")
