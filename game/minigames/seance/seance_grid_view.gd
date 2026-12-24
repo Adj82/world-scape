@@ -1,0 +1,133 @@
+class_name SeanceGridView
+extends Control
+## Draws the Séance grid and turns taps/drags into cell events.
+## Every region has a colour AND a pattern, for colour-blind players (GDD §7.2).
+
+signal cell_tapped(idx: int)
+signal cell_dragged(idx: int)   # finger passed over this cell while dragging
+
+const REGION_COLORS: Array[Color] = [
+	Color("e8a0a0"), Color("f4c77b"), Color("a8d88a"), Color("8fb8ee"), Color("c9b6ff"),
+	Color("a8f0e0"), Color("f2a96b"), Color("e8a6dc"), Color("d9cfa8"),
+]
+const LINE := Color("1b1424")
+const MARK := Color(0.2, 0.15, 0.25, 0.7)
+const CONFLICT := Color(0.9, 0.1, 0.15, 0.55)
+
+var board: SeanceBoard
+var conflicts: Dictionary = {}
+var flash: Dictionary = {}       # idx -> true, briefly highlighted (hint)
+var _cell := 80.0
+var _press_idx := -1
+var _dragging := false
+
+
+func setup(p_board: SeanceBoard, grid_px: float) -> void:
+	board = p_board
+	_cell = floorf(grid_px / board.n)
+	custom_minimum_size = Vector2.ONE * _cell * board.n
+	queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if board == null:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_press_idx = _idx_at(event.position)
+			_dragging = false
+		else:
+			if not _dragging and _press_idx >= 0 and _idx_at(event.position) == _press_idx:
+				cell_tapped.emit(_press_idx)
+			_press_idx = -1
+			_dragging = false
+		accept_event()
+	elif event is InputEventMouseMotion and _press_idx >= 0:
+		var idx := _idx_at(event.position)
+		if idx >= 0 and (idx != _press_idx or _dragging):
+			if not _dragging:
+				_dragging = true
+				cell_dragged.emit(_press_idx)
+			cell_dragged.emit(idx)
+		accept_event()
+
+
+func _idx_at(pos: Vector2) -> int:
+	var c := int(pos.x / _cell)
+	var r := int(pos.y / _cell)
+	if pos.x < 0 or pos.y < 0 or r >= board.n or c >= board.n:
+		return -1
+	return r * board.n + c
+
+
+func _draw() -> void:
+	if board == null:
+		return
+	var n := board.n
+	var p := board.puzzle
+	for r in n:
+		for c in n:
+			var idx := r * n + c
+			var rect := Rect2(c * _cell, r * _cell, _cell, _cell)
+			var reg := p.region(r, c)
+			draw_rect(rect, REGION_COLORS[reg % REGION_COLORS.size()])
+			_draw_pattern(rect, reg)
+			if conflicts.has(idx):
+				draw_rect(rect, CONFLICT)
+			if flash.has(idx):
+				draw_rect(rect.grow(-4), UiTheme.GOLD, false, 6.0)
+			match board.cells[idx]:
+				SeanceBoard.MARK:
+					var m := _cell * 0.3
+					var ctr := rect.get_center()
+					draw_line(ctr - Vector2(m, m), ctr + Vector2(m, m), MARK, 5.0)
+					draw_line(ctr + Vector2(-m, m), ctr + Vector2(m, -m), MARK, 5.0)
+				SeanceBoard.GHOST:
+					GhostArt.draw(self, rect.get_center() + Vector2(0, -_cell * 0.06), _cell / 230.0)
+					if board.locked.has(idx):
+						draw_rect(rect.grow(-3), UiTheme.GOLD, false, 4.0)
+	# Thin grid lines, then thick borders where regions meet.
+	for i in n + 1:
+		draw_line(Vector2(i * _cell, 0), Vector2(i * _cell, n * _cell), Color(LINE, 0.35), 1.5)
+		draw_line(Vector2(0, i * _cell), Vector2(n * _cell, i * _cell), Color(LINE, 0.35), 1.5)
+	for r in n:
+		for c in n:
+			if c + 1 < n and p.region(r, c) != p.region(r, c + 1):
+				draw_line(Vector2((c + 1) * _cell, r * _cell), Vector2((c + 1) * _cell, (r + 1) * _cell), LINE, 5.0)
+			if r + 1 < n and p.region(r, c) != p.region(r + 1, c):
+				draw_line(Vector2(c * _cell, (r + 1) * _cell), Vector2((c + 1) * _cell, (r + 1) * _cell), LINE, 5.0)
+	draw_rect(Rect2(0, 0, n * _cell, n * _cell), LINE, false, 8.0)
+
+
+## Light per-region pattern so regions differ by more than colour.
+func _draw_pattern(rect: Rect2, reg: int) -> void:
+	var col := Color(0, 0, 0, 0.12)
+	var s := rect.size.x
+	var o := rect.position
+	match reg % 9:
+		0: pass
+		1:
+			for i in 3:
+				draw_line(o + Vector2(s * (0.25 + i * 0.25), 0), o + Vector2(s * (0.25 + i * 0.25), s), col, 2.0)
+		2:
+			for i in 3:
+				draw_line(o + Vector2(0, s * (0.25 + i * 0.25)), o + Vector2(s, s * (0.25 + i * 0.25)), col, 2.0)
+		3:
+			draw_line(o, o + Vector2(s, s), col, 2.0)
+			draw_line(o + Vector2(s * 0.5, 0), o + Vector2(s, s * 0.5), col, 2.0)
+			draw_line(o + Vector2(0, s * 0.5), o + Vector2(s * 0.5, s), col, 2.0)
+		4:
+			for i in 2:
+				for j in 2:
+					draw_circle(o + Vector2(s * (0.3 + i * 0.4), s * (0.3 + j * 0.4)), s * 0.05, col)
+		5:
+			draw_line(o + Vector2(s, 0), o + Vector2(0, s), col, 2.0)
+			draw_line(o + Vector2(s * 0.5, 0), o + Vector2(0, s * 0.5), col, 2.0)
+			draw_line(o + Vector2(s, s * 0.5), o + Vector2(s * 0.5, s), col, 2.0)
+		6:
+			draw_rect(Rect2(o + Vector2(s * 0.2, s * 0.2), Vector2(s * 0.6, s * 0.6)), col, false, 2.0)
+		7:
+			draw_circle(o + Vector2(s * 0.5, s * 0.5), s * 0.28, col, false, 2.0)
+		8:
+			draw_line(o + Vector2(s * 0.5, s * 0.15), o + Vector2(s * 0.5, s * 0.85), col, 2.0)
+			draw_line(o + Vector2(s * 0.15, s * 0.5), o + Vector2(s * 0.85, s * 0.5), col, 2.0)

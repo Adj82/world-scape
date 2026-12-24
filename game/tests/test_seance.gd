@@ -1,0 +1,94 @@
+extends SceneTree
+## Headless checks for Séance: shipped puzzles, symmetries, board rules.
+## Run: godot --path game --headless -s res://tests/test_seance.gd
+
+var _failures := 0
+
+
+func _init() -> void:
+	_test_shipped_puzzles()
+	_test_level_mapping()
+	_test_board()
+	if _failures:
+		printerr("Séance: %d check(s) FAILED" % _failures)
+	else:
+		print("Séance: all checks passed")
+	quit(1 if _failures else 0)
+
+
+func _check(cond: bool, what: String) -> void:
+	if not cond:
+		_failures += 1
+		printerr("FAIL: " + what)
+
+
+## Every shipped puzzle: right shape, connected regions, stored solution valid and unique.
+func _test_shipped_puzzles() -> void:
+	var pools := SeanceLevels.pools()
+	var total := 0
+	for key in pools:
+		var n := int(key)
+		for d in pools[key]:
+			var p := SeancePuzzle.from_dict(d)
+			var tag := "%d×%d #%d" % [n, n, total]
+			total += 1
+			_check(p.n == n and p.regions.size() == n * n and p.solution.size() == n, tag + " shape")
+			var regions_seen := {}
+			for r in p.regions:
+				regions_seen[r] = true
+			_check(regions_seen.size() == n, tag + " has n regions")
+			for reg in n:
+				_check(SeanceGenerator._is_connected(p, reg), tag + " region %d connected" % reg)
+			var sols := SeanceSolver.find_solutions(p, 2)
+			_check(sols.size() == 1, tag + " has exactly one solution")
+			if sols.size() == 1:
+				_check(SeanceGenerator._same(sols[0], p.solution), tag + " stored solution is the solution")
+	_check(total > 0, "puzzles shipped")
+	print("Checked %d shipped puzzles" % total)
+
+
+func _test_level_mapping() -> void:
+	_check(SeanceLevels.size_for(1) == 4 and SeanceLevels.size_for(5) == 5, "early levels are small")
+	_check(SeanceLevels.size_for(6) == 6 and SeanceLevels.size_for(30) == 6, "6×6 band")
+	_check(SeanceLevels.size_for(61) == 8 and SeanceLevels.size_for(500) == 9, "late levels are big")
+	# Levels past the pool size reuse puzzles under a symmetry; they must stay valid and unique.
+	for level in [1, 3, 15, 31, 40, 61, 200, 121 + 80 * 3, 999]:
+		var p := SeanceLevels.puzzle_for(level)
+		_check(SeanceSolver.count_solutions(p, 2) == 1, "level %d unique" % level)
+		var sols := SeanceSolver.find_solutions(p, 1)
+		_check(sols.size() == 1 and SeanceGenerator._same(sols[0], p.solution), "level %d solution matches" % level)
+	_check(SeanceLevels.puzzle_for(7).to_dict() == SeanceLevels.puzzle_for(7).to_dict(), "same level, same puzzle")
+	var a := SeanceLevels.puzzle_for(6 + 50).to_dict()   # first reuse of the 6×6 pool
+	var b := SeanceLevels.puzzle_for(6).to_dict()
+	_check(a.regions != b.regions, "reused puzzle looks different")
+
+
+func _test_board() -> void:
+	var p := SeanceLevels.puzzle_for(1)
+	var b := SeanceBoard.new(p)
+	_check(b.cycle(0) == SeanceBoard.MARK and b.cycle(0) == SeanceBoard.GHOST and b.cycle(0) == SeanceBoard.EMPTY,
+			"tap cycles X → ghost → empty")
+	# Two ghosts in the same row clash.
+	b.set_state(0, SeanceBoard.GHOST)
+	b.set_state(2, SeanceBoard.GHOST)
+	_check(b.conflicts().size() == 2, "same-row ghosts conflict")
+	b.clear()
+	# Diagonal neighbours clash.
+	b.set_state(0, SeanceBoard.GHOST)
+	b.set_state(p.n + 1, SeanceBoard.GHOST)
+	_check(b.conflicts().has(0), "diagonal ghosts conflict")
+	b.clear()
+	# Placing the solution solves it.
+	for r in p.n:
+		b.set_state(r * p.n + p.solution[r], SeanceBoard.GHOST)
+	_check(b.is_solved(), "solution solves the board")
+	b.clear()
+	# Auto-X marks only empty, ruled-out cells; hint reveals a locked correct ghost.
+	var g := p.solution[0]
+	b.set_state(g, SeanceBoard.GHOST)
+	var ruled := b.ruled_out_cells()
+	_check(not ruled.has(g) and ruled.has((g + 1) % p.n), "auto-X rules out the ghost's row")
+	var idx := b.reveal_one()
+	_check(idx >= 0 and b.locked.has(idx) and b.is_correct(idx), "hint places a correct locked ghost")
+	b.cycle(idx)
+	_check(b.cells[idx] == SeanceBoard.GHOST, "hinted ghost can't be removed")
