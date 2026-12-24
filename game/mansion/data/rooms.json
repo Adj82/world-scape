@@ -1,0 +1,23 @@
+{
+  "rooms": [
+    {
+      "id": "foyer",
+      "name": "Grand Foyer",
+      "ghost": "The Doorkeeper",
+      "tasks": [
+        { "id": "foyer_cobwebs",   "name": "Clear the cobwebs",              "cost": 1, "requires": [],                 "styles": 0 },
+        { "id": "foyer_sweep",     "name": "Sweep the floor",                "cost": 1, "requires": ["foyer_cobwebs"],  "styles": 0 },
+        { "id": "foyer_door",      "name": "Fix the front door",             "cost": 2, "requires": [],                 "styles": 3 },
+        { "id": "foyer_stairs",    "name": "Repair the staircase",           "cost": 2, "requires": ["foyer_sweep"],    "styles": 0 },
+        { "id": "foyer_windows",   "name": "Patch the windows",              "cost": 1, "requires": ["foyer_cobwebs"],  "styles": 0 },
+        { "id": "foyer_wallpaper", "name": "New wallpaper",                  "cost": 2, "requires": ["foyer_windows"],  "styles": 3 },
+        { "id": "foyer_rug",       "name": "Lay a rug",                      "cost": 1, "requires": ["foyer_sweep"],    "styles": 3 },
+        { "id": "foyer_clock",     "name": "Restore the grandfather clock",  "cost": 2, "requires": ["foyer_stairs"],   "styles": 0 },
+        { "id": "foyer_chandelier","name": "Hang a chandelier",              "cost": 2, "requires": ["foyer_wallpaper"],"styles": 3 },
+        { "id": "foyer_fireplace", "name": "Light the fireplace",            "cost": 1, "requires": ["foyer_sweep"],    "styles": 0 },
+        { "id": "foyer_portrait",  "name": "Hang the family portrait",       "cost": 2, "requires": ["foyer_wallpaper"],"styles": 0 },
+        { "id": "foyer_plant",     "name": "Place a plant",                  "cost": 1, "requires": ["foyer_rug"],      "styles": 3 }
+      ]
+    }
+  ]
+}
