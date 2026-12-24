@@ -26,6 +26,25 @@ static func intro() -> Array:
 	return data().get("intro", [])
 
 
+## Farewell lines played after the last room is restored.
+static func finale() -> Array:
+	return data().get("finale", [])
+
+
+## The closing card: {title, text, note, button}.
+static func ending() -> Dictionary:
+	return data().get("ending", {})
+
+
+## Every ghost once, in the order the player meets them.
+static func ghost_names() -> Array:
+	var out := []
+	for room in rooms():
+		if not out.has(room.ghost):
+			out.append(room.ghost)
+	return out
+
+
 static func room_index(room_id: String) -> int:
 	var r := rooms()
 	for i in r.size():
@@ -97,7 +116,21 @@ static func missing_requirements(t: Dictionary, done: Dictionary) -> Array:
 	return names
 
 
+static func rooms_restored(done: Dictionary) -> int:
+	var n := 0
+	for room in rooms():
+		if is_room_complete(room, done):
+			n += 1
+	return n
+
+
+## Every room restored: the story is over (the finale plays once, see GameState flag "game_complete").
+static func is_game_complete(done: Dictionary) -> bool:
+	return rooms_restored(done) == rooms().size()
+
+
 ## The room the player should be working on: first unlocked, unfinished room.
+## Once everything is restored, the last room (the finale's ballroom).
 static func current_room_index(done: Dictionary) -> int:
 	var r := rooms()
 	for i in r.size():

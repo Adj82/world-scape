@@ -1,8 +1,8 @@
 extends Control
 ## The mansion (GDD §8.2), the game's hub screen: one focused isometric room
 ## at a time (RoomView), the currency bar, and Map / Tasks / Play buttons.
-## Story beats (intro, greetings, ghost freed) are driven from here and
-## remembered with GameState flags.
+## Story beats (intro, greetings, ghost freed, the finale) are driven from
+## here and remembered with GameState flags. Story outline: docs/STORY.md.
 
 const HUD_HEIGHT := 124.0
 
@@ -36,6 +36,9 @@ func _story_on_enter() -> void:
 		await DialoguePopup.play(self, MansionData.intro()).closed
 		GameState.set_flag("intro_seen")
 	await _greet(_current)
+	# Everything restored but the finale never finished (e.g. the app closed mid-way).
+	if MansionData.is_game_complete(GameState.completed_tasks) and not GameState.has_flag("game_complete"):
+		await _finale()
 	_busy = false
 
 
@@ -84,6 +87,7 @@ func _do_task(task_id: String) -> void:
 
 func _room_completed(index: int) -> void:
 	Audio.play("ghost")
+	Audio.play("fanfare")
 	await get_tree().create_timer(1.6).timeout     # let the ghost fade out
 	await DialoguePopup.play(self, _rooms[index].get("freed", [])).closed
 	for v in _room_views:
@@ -92,7 +96,39 @@ func _room_completed(index: int) -> void:
 		await _travel(index + 1)
 		await get_tree().create_timer(0.3).timeout
 		await _greet(index + 1)
+	elif MansionData.is_game_complete(GameState.completed_tasks):
+		await _finale()
 	_update_hud()
+
+
+## The ending: every ghost gathers in the last room to dance and say goodbye,
+## then floats away, then the closing card. Plays once (flag "game_complete").
+func _finale() -> void:
+	var last := _rooms.size() - 1
+	if _current != last:
+		await _travel(last)
+	var view := _room_views[last]
+	_play_music("finale")
+	Audio.play("fanfare")
+	view.gather_guests(MansionData.ghost_names())
+	await get_tree().create_timer(2.0).timeout
+	await DialoguePopup.play(self, MansionData.finale(), true).closed
+	Audio.play("ghost")
+	await view.send_off_guests()
+	GameState.set_flag("game_complete")
+	view.celebrate()
+	Audio.play("win")
+	await EndingCard.open(self).closed
+	view.reset_camera()
+	_play_music("mansion")
+	_update_hud()
+
+
+## Music lives in the Audio autoload once the audio work lands; call it
+## dynamically so this file works with or without it.
+func _play_music(track: String) -> void:
+	if Audio.has_method("play_music"):
+		Audio.call("play_music", track)
 
 
 func _pick_style(task_id: String) -> void:
@@ -116,11 +152,19 @@ func _open_map() -> void:
 		return
 	HouseMap.open(self, _current, func(i: int):
 		if i != _current:
-			_travel(i))
+			_travel_and_greet(i))
+
+
+func _travel_and_greet(index: int) -> void:
+	_busy = true
+	await _travel(index)
+	await _greet(index)     # only if this room's greeting was somehow missed
+	_busy = false
 
 
 ## Fade to another room.
 func _travel(index: int) -> void:
+	Audio.play("unlock")
 	var old := _room_views[_current]
 	var tw := create_tween()
 	tw.tween_property(old, "modulate:a", 0.0, 0.25)
@@ -150,7 +194,9 @@ func _update_hud() -> void:
 	var room: Dictionary = _rooms[_current]
 	_room_label.text = "%s · %s" % [room.name, room.ghost]
 	var done := GameState.completed_tasks
-	if MansionData.is_room_complete(room, done):
+	if GameState.has_flag("game_complete") and MansionData.is_game_complete(done):
+		_progress_label.text = "Mansion restored! New rooms coming in a future update"
+	elif MansionData.is_room_complete(room, done):
 		_progress_label.text = "Restored! Ghost at peace"
 	else:
 		_progress_label.text = "%d%% restored" % roundi(MansionData.room_progress(room, done) * 100.0)

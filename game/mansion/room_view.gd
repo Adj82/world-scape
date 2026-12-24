@@ -8,6 +8,10 @@ extends Control
 ##   assets/art/rooms/<task_id>_<style+1>.png   drawn over the item's box outline
 ##   assets/art/rooms/<room>_shell_haunted.png / <room>_shell_restored.png
 ##                                              drawn over the room shell, crossfaded by progress
+##
+## Room flags: "outdoor" draws sky, hedges and a lawn instead of walls and
+## floorboards (Garden); "beams" adds attic rafters. The finale's dancing
+## ghosts are drawn here too (gather_guests / send_off_guests).
 
 signal task_tapped(task_id: String)
 
@@ -26,11 +30,23 @@ const WOOD := Color("9c6b43")
 const ITEM_STYLES: Array[Color] = [Color("9c6b43"), Color("c8553d"), Color("5f7fbf")]
 const WALL_STYLES: Array[Color] = [Color("6b4e71"), Color("3f6b5e"), Color("8a5a44")]
 
+# Outdoor (Garden) placeholder look.
+const GRASS_DEAD := Color("4a4334")
+const GRASS := Color("6b9a4a")
+const HEDGE_HAUNTED := Color("344a3e")
+const HEDGE := Color("3f6e3a")
+const SKY_NIGHT := Color("2a2245")
+const SKY_DUSK := Color("e8a76c")
+const SOIL := Color("2e2218")
+const HEDGE_H := 1.5
+const CONFETTI: Array[Color] = [Color("f4c77b"), Color("c8553d"), Color("a8f0e0"), Color("c9b6ff"), Color("f08ab4")]
+
 var room: Dictionary
 var room_index := 0
 var W := 10.0
 var D := 10.0
 var H := 4.5
+var outdoor := false
 
 var _done: Dictionary = {}
 var _decor: Dictionary = {}
@@ -41,6 +57,11 @@ var _ghost_alpha := 1.0
 var _t := 0.0
 var _textures: Dictionary = {}
 var _particles: Array = []         # {p, v, life, max, col, r} in world px
+
+# Finale: every ghost dancing in a ring, then floating away.
+var _guests: Array = []
+var _guests_alpha := 0.0
+var _guests_rise := 0.0
 
 # Camera: world px (Iso space) at the centre of the view, and zoom on top of the fit.
 var _cam := Vector2.ZERO
@@ -77,6 +98,7 @@ func setup(p_room: Dictionary, p_index: int) -> void:
 	W = float(room.size[0])
 	D = float(room.size[1])
 	H = float(room.get("wall_height", 4.5))
+	outdoor = room.get("outdoor", false)
 	_bounds = Iso.bounds(Iso.poly([
 		Vector3(0, 0, H), Vector3(W, 0, H), Vector3(0, D, H),
 		Vector3(W, D, -SLAB), Vector3(W, 0, -SLAB), Vector3(0, D, -SLAB)]))
@@ -132,6 +154,34 @@ func play_restore(task_id: String) -> void:
 
 func reset_camera() -> void:
 	focus_on(_bounds.get_center(), 1.0)
+
+
+## Finale: the named ghosts fade in and dance in a ring on the floor.
+func gather_guests(names: Array) -> void:
+	_guests = names
+	_guests_rise = 0.0
+	# Aim below the ring so it sits above the docked finale dialogue.
+	focus_on(Iso.to_screen(Vector3(W * 0.5, D * 0.5, 1.4)) + Vector2(0, 240), 1.3)
+	create_tween().tween_property(self, "_guests_alpha", 1.0, 1.5)
+	celebrate()
+
+
+## Finale: the ghosts float up and fade away. Await it.
+func send_off_guests() -> void:
+	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_property(self, "_guests_rise", 1.0, 2.8)
+	tw.tween_property(self, "_guests_alpha", 0.0, 2.8)
+	await tw.finished
+	_guests = []
+
+
+## Confetti and sparkles over the whole floor.
+func celebrate() -> void:
+	var area := Iso.bounds(Iso.poly([Vector3(0, 0, H), Vector3(W, 0, H), Vector3(W, D, 0), Vector3(0, D, 0)]))
+	for i in 90:
+		_particles.append({"p": Vector2(randf_range(area.position.x, area.end.x), randf_range(area.position.y, area.get_center().y)),
+				"v": Vector2(randf_range(-50, 50), randf_range(-160, -20)), "life": 0.0, "max": randf_range(1.2, 2.2),
+				"col": CONFETTI[i % CONFETTI.size()], "r": randf_range(4, 9)})
 
 
 func focus_on(world: Vector2, zoom: float) -> void:
@@ -289,10 +339,19 @@ func _draw() -> void:
 	draw_set_transform(size / 2.0 - _cam * _fit * _zoom, 0.0, Vector2.ONE * _fit * _zoom)
 	var p := _progress_shown
 	if not _draw_shell_art(p):
-		_draw_floor()
-		_draw_walls(p)
+		if outdoor:
+			_draw_outdoor(p)
+		else:
+			_draw_floor()
+			_draw_walls(p)
+			if room.get("beams", false):
+				_draw_beams(p)
 	_draw_cobwebs()
+	var shadows_drawn := false
 	for t in _draw_order():
+		if not shadows_drawn and not _is_flat(t):   # on top of rugs, under furniture
+			_draw_hanging_shadows()
+			shadows_drawn = true
 		match t.get("kind", "item"):
 			"item":
 				_draw_item(t)
@@ -304,7 +363,8 @@ func _draw() -> void:
 	draw_colored_polygon(hull, Color(UiTheme.GOLD, 0.06 * p))
 	if _ghost_alpha > 0.0 and room.has("ghost_pos"):
 		var gp := Iso.to_screen(_v3(room.ghost_pos)) + Vector2(0, sin(_t * 2.0) * 12.0)
-		GhostArt.draw(self, gp, 0.7, false, 0.85 * _ghost_alpha)
+		GhostArt.draw(self, gp, 0.7, false, 0.85 * _ghost_alpha, room.get("ghost", ""))
+	_draw_guests()
 	for q in _particles:
 		var a: float = 1.0 - q.life / q.max
 		draw_circle(q.p, q.r * (0.6 + 0.4 * a), Color(q.col, q.col.a * a))
@@ -356,6 +416,88 @@ func _draw_walls(p: float) -> void:
 	draw_polyline(Iso.poly([Vector3(0, D, H), Vector3(0, 0, H), Vector3(W, 0, H)]), Color("120d18"), 10.0)
 
 
+## Garden: evening sky behind two hedges, and a lawn instead of floorboards.
+func _draw_outdoor(p: float) -> void:
+	# Sky on the back planes, in bands: night (haunted) to a warm evening (restored).
+	var sky_low := Color("4b4175").lerp(SKY_DUSK, p)
+	var sky_top := SKY_NIGHT.lerp(Color("7a6aa8"), p).lerp(UiTheme.DARK, 0.35)
+	var bands := 16
+	for k in bands:
+		var z0 := HEDGE_H * 0.5 + (H - HEDGE_H * 0.5) * k / bands
+		var z1 := HEDGE_H * 0.5 + (H - HEDGE_H * 0.5) * (k + 1) / bands
+		var col := sky_low.lerp(sky_top, (k + 0.5) / bands)
+		draw_colored_polygon(Iso.poly([Vector3(0, 0, z0), Vector3(W, 0, z0), Vector3(W, 0, z1), Vector3(0, 0, z1)]), col)
+		draw_colored_polygon(Iso.poly([Vector3(0, 0, z0), Vector3(0, D, z0), Vector3(0, D, z1), Vector3(0, 0, z1)]), col)
+	# Moon and stars fade out; a low golden sun fades in.
+	if p < 1.0:
+		for i in 14:
+			var sp := Vector3(fmod(i * 3.1, W), 0, HEDGE_H + 0.4 + fmod(i * 0.77, H - HEDGE_H - 0.6)) if i % 2 == 0 \
+					else Vector3(0, fmod(i * 2.3, D), HEDGE_H + 0.4 + fmod(i * 0.61, H - HEDGE_H - 0.6))
+			draw_circle(Iso.to_screen(sp), 2.5 + i % 3, Color(1, 1, 0.9, 0.6 * (1.0 - p)))
+		var moon := Iso.to_screen(Vector3(0, D * 0.55, H * 0.8))
+		draw_circle(moon, 34, Color("f3ecd2", 1.0 - p))
+		draw_circle(moon + Vector2(12, -6), 30, Color(sky_top.lerp(sky_low, 0.3), 1.0 - p))
+	if p > 0.0:
+		var sun := Iso.to_screen(Vector3(W * 0.72, 0, HEDGE_H + 0.7))
+		draw_circle(sun, 70, Color(SKY_DUSK.lightened(0.2), 0.35 * p))
+		draw_circle(sun, 44, Color("ffd88a", p))
+
+	# Soil base and the lawn.
+	var mown := _is_done_kind("floor")
+	var a := _appear_of(_task_of_kind("floor")) if mown else 0.0
+	var grass := GRASS_DEAD.lerp(GRASS, a)
+	draw_colored_polygon(Iso.poly([Vector3(0, D, 0), Vector3(W, D, 0), Vector3(W, D, -SLAB), Vector3(0, D, -SLAB)]), SOIL.lightened(0.08))
+	draw_colored_polygon(Iso.poly([Vector3(W, 0, 0), Vector3(W, D, 0), Vector3(W, D, -SLAB), Vector3(W, 0, -SLAB)]), SOIL)
+	draw_colored_polygon(Iso.poly([Vector3(0, 0, 0), Vector3(W, 0, 0), Vector3(W, D, 0), Vector3(0, D, 0)]), grass)
+	if a > 0.0:   # mowing stripes
+		for k in range(0, int(D), 2):
+			draw_colored_polygon(Iso.poly([Vector3(0, k, 0), Vector3(W, k, 0), Vector3(W, k + 1, 0), Vector3(0, k + 1, 0)]),
+					Color(1, 1, 1, 0.06 * a))
+	if a < 1.0:   # dry, patchy grass
+		for i in 30:
+			var c := Iso.to_screen(Vector3(_rnd(i, 1) * W, _rnd(i, 2) * D, 0))
+			draw_colored_polygon(GhostArt._ellipse(c, Vector2(34, 16) * (0.6 + _rnd(i, 3))), Color(grass.darkened(0.25), 0.5 * (1.0 - a)))
+		var tuft := Color(grass.lightened(0.25), 0.6 * (1.0 - a))
+		for i in 36:
+			var c := Iso.to_screen(Vector3(_rnd(i, 4) * W, _rnd(i, 5) * D, 0))
+			for k in 3:
+				draw_line(c + Vector2(k * 5 - 5, 0), c + Vector2(k * 7 - 7, -12 - k % 2 * 5), tuft, 2.0)
+
+	# Hedges along both back edges: shaggy while haunted, neat once trimmed.
+	var hedge_task = _task_of_kind("wall")
+	var trimmed: bool = hedge_task != null and _done.has(hedge_task.id)
+	var t := _appear_of(hedge_task) if trimmed else 0.0
+	var hedge := HEDGE_HAUNTED.lerp(HEDGE.darkened(0.25), p * 0.5).lerp(HEDGE, t)
+	for side in 2:
+		var span := W if side == 0 else D
+		var col := hedge if side == 0 else hedge.darkened(0.18)
+		var at0 := func(u: float, z: float) -> Vector3: return Vector3(u, 0, z) if side == 0 else Vector3(0, u, z)
+		draw_colored_polygon(Iso.poly([at0.call(0.0, 0.0), at0.call(span, 0.0), at0.call(span, HEDGE_H), at0.call(0.0, HEDGE_H)]), col)
+		var steps := int(span * 2.0)
+		for k in range(1, steps):
+			var bump := 0.18 if trimmed else 0.22 + 0.16 * fmod(k * 0.618, 1.0)
+			var r := bump * Iso.Z_PX * (1.0 - t * 0.5)
+			draw_circle(Iso.to_screen(at0.call(k * 0.5, HEDGE_H - bump * 0.3)), r, col)
+		draw_colored_polygon(Iso.poly([at0.call(0.0, 0.0), at0.call(span, 0.0), at0.call(span, 0.25), at0.call(0.0, 0.25)]), col.darkened(0.3))
+
+
+## Attic rafters: posts and a tie beam on both walls.
+func _draw_beams(p: float) -> void:
+	var wood := Color("241a14").lerp(Color("5e4230"), p)
+	var post := 0.28
+	for k in range(1, int(W / 2.5) + 1):
+		var x := k * 2.5
+		if x + post < W:
+			draw_colored_polygon(Iso.poly([Vector3(x, 0, 0), Vector3(x + post, 0, 0), Vector3(x + post, 0, H), Vector3(x, 0, H)]), wood)
+	for k in range(1, int(D / 2.5) + 1):
+		var y := k * 2.5
+		if y + post < D:
+			draw_colored_polygon(Iso.poly([Vector3(0, y, 0), Vector3(0, y + post, 0), Vector3(0, y + post, H), Vector3(0, y, H)]), wood.darkened(0.2))
+	var zt := H * 0.78
+	draw_colored_polygon(Iso.poly([Vector3(0, 0, zt), Vector3(W, 0, zt), Vector3(W, 0, zt + 0.22), Vector3(0, 0, zt + 0.22)]), wood)
+	draw_colored_polygon(Iso.poly([Vector3(0, 0, zt), Vector3(0, D, zt), Vector3(0, D, zt + 0.22), Vector3(0, 0, zt + 0.22)]), wood.darkened(0.2))
+
+
 ## Returns false when there's no shell art yet (placeholder shell is drawn instead).
 func _draw_shell_art(p: float) -> bool:
 	var haunted := _texture("%s_shell_haunted.png" % room.id)
@@ -386,12 +528,20 @@ func _draw_item(t: Dictionary) -> void:
 		var r := Iso.bounds(Iso.box_hull(at + drop, sz))
 		draw_texture_rect(tex, r, false, Color(1, 1, 1, minf(1.0, a * 3.0)))
 		return
-	var col := ITEM_STYLES[_style(t)] if MansionData.style_count(t) > 0 else WOOD
-	_draw_box(at + drop, sz, col, minf(1.0, a * 3.0))
+	var col := WOOD
+	if MansionData.style_count(t) > 0:
+		col = ITEM_STYLES[_style(t)]
+	elif t.has("tint"):
+		col = Color(t.tint)
+	var alpha := minf(1.0, a * 3.0)
+	if _hangs(t):   # a chain up to the ceiling, so it reads as hanging
+		var top := at + drop + Vector3(sz.x * 0.5, sz.y * 0.5, sz.z)
+		draw_line(Iso.to_screen(top), Iso.to_screen(Vector3(top.x, top.y, H)), Color(Color("2a2018"), 0.85 * alpha), 6.0)
+	_draw_box(at + drop, sz, col, alpha)
 
 
 ## Placeholder furniture: a shaded box (top lightest, right side darkest).
-func _draw_box(at: Vector3, sz: Vector3, col: Color, alpha: float = 1.0) -> void:
+func _draw_box(at: Vector3, sz: Vector3, col: Color, alpha: float = 1.0, outline: bool = true) -> void:
 	var x0 := at.x
 	var y0 := at.y
 	var z0 := at.z
@@ -404,6 +554,8 @@ func _draw_box(at: Vector3, sz: Vector3, col: Color, alpha: float = 1.0) -> void
 	draw_colored_polygon(left, Color(col.darkened(0.12), alpha))
 	draw_colored_polygon(right, Color(col.darkened(0.38), alpha))
 	draw_colored_polygon(top, Color(col.lightened(0.15), alpha))
+	if not outline:
+		return
 	var hull := Iso.box_hull(at, sz)
 	hull.append(hull[0])
 	draw_polyline(hull, Color(UiTheme.GOLD, 0.8 * alpha), 2.0)
@@ -429,6 +581,80 @@ func _draw_clutter(t: Dictionary) -> void:
 			for i in 14:
 				var bp := at + Vector3(fmod(i * 1.9, sz.x - 0.6), fmod(i * 1.1 + 0.3, sz.y - 0.4), 0)
 				_draw_box(bp, Vector3(0.6, 0.4, 0.15), cols[i % cols.size()], a)
+		"dust_sheets":   # lumpy sheets over hidden furniture: [fx, fy, fw, fd, h] as fractions of the area
+			for s in [[0.05, 0.05, 0.3, 0.26, 1.1], [0.53, 0.07, 0.25, 0.27, 0.8], [0.1, 0.5, 0.33, 0.26, 1.3], [0.6, 0.56, 0.27, 0.29, 0.9]]:
+				var bp := at + Vector3(s[0] * sz.x, s[1] * sz.y, 0)
+				var bs := Vector3(s[2] * sz.x, s[3] * sz.y, s[4])
+				_draw_box(bp, bs, Color("aaa5b8"), a, false)
+				draw_colored_polygon(GhostArt._ellipse(Iso.to_screen(bp + Vector3(bs.x * 0.5, bs.y * 0.5, bs.z)),
+						Vector2((bs.x + bs.y) * Iso.TILE_W * 0.2, (bs.x + bs.y) * Iso.TILE_H * 0.2)), Color(Color("c4bfd0"), a))
+				for f in 3:   # folds hanging down the front faces
+					var fx := bp.x + bs.x * (0.25 + f * 0.25)
+					draw_line(Iso.to_screen(Vector3(fx, bp.y + bs.y, bs.z * 0.9)), Iso.to_screen(Vector3(fx - 0.1, bp.y + bs.y, 0.05)), Color(0.4, 0.38, 0.48, 0.6 * a), 3.0)
+		"toys":   # blocks and balls
+			var cols: Array[Color] = [Color("c8553d"), Color("5f7fbf"), Color("e0b84a"), Color("6b8f4e"), Color("b07ab8")]
+			for i in 14:
+				var tp := at + Vector3(fmod(i * 1.9 + 0.2, sz.x - 0.4), fmod(i * 1.3 + 0.2, sz.y - 0.4), 0)
+				if i % 3 == 0:
+					draw_circle(Iso.to_screen(tp + Vector3(0.2, 0.2, 0.2)), 15, Color(cols[i % cols.size()], a))
+				else:
+					_draw_box(tp, Vector3(0.35, 0.35, 0.35), cols[i % cols.size()], a, false)
+		"leaves":
+			var cols: Array[Color] = [Color("8a5a2e"), Color("b0702e"), Color("6e4a2a"), Color("9a7a3a")]
+			for i in 46:
+				var c := Iso.to_screen(at + Vector3(_rnd(i, 7) * sz.x, _rnd(i, 8) * sz.y, 0))
+				var rot := _rnd(i, 9) * TAU
+				var pts := PackedVector2Array()
+				for v in [Vector2(-13, 0), Vector2(0, -6), Vector2(13, 0), Vector2(0, 6)]:
+					pts.append(c + v.rotated(rot))
+				draw_colored_polygon(pts, Color(cols[i % cols.size()], a))
+		"vines":   # thorny purple vines over the lawn and up the hedges
+			var vine := Color("4b3560")
+			for i in 8:
+				var pts := PackedVector2Array()
+				var y0 := fmod(i * 1.37 + 0.3, sz.y)
+				for k in 13:
+					var u := k / 12.0
+					pts.append(Iso.to_screen(at + Vector3(u * sz.x, clampf(y0 + sin(u * 9.0 + i) * 0.7, 0, sz.y), 0)))
+				draw_polyline(pts, Color(vine, a), 7.0)
+				for k in range(1, 12, 2):
+					draw_circle(pts[k], 6, Color(vine.lightened(0.15), a))
+			for i in 9:   # climbing the hedges
+				var side_x := i % 2 == 0
+				var u := 1.0 + i * 1.1
+				var pts := PackedVector2Array()
+				for k in 8:
+					var z := k * (HEDGE_H + 0.5) / 7.0
+					var w := sin(k * 1.4 + i) * 0.25
+					pts.append(Iso.to_screen(Vector3(fmod(u, W) + w, 0.02, z) if side_x else Vector3(0.02, fmod(u, D) + w, z)))
+				draw_polyline(pts, Color(vine, a), 6.0)
+		"crates":   # dusty crates, some stacked
+			var spots := [[0.05, 0.1, 2], [0.42, 0.05, 1], [0.75, 0.3, 1], [0.1, 0.62, 2], [0.48, 0.55, 1], [0.78, 0.75, 1]]
+			for spot in spots:
+				var cp := at + Vector3(spot[0] * sz.x, spot[1] * sz.y, 0)
+				_draw_box(cp, Vector3(0.9, 0.9, 0.8), Color("6e5440"), a, false)
+				if spot[2] == 2:
+					_draw_box(cp + Vector3(0.1, 0.1, 0.8), Vector3(0.7, 0.7, 0.6), Color("7d6450"), a, false)
+		"streamers":   # faded party streamers and limp balloons from the last ball
+			var cols: Array[Color] = [Color("b88a9a"), Color("8aa0b8"), Color("b8b07a"), Color("9ab88a")]
+			for i in 7:   # long ribbons lying in loose loops
+				var pts := PackedVector2Array()
+				var x0 := _rnd(i, 10) * (sz.x - 3.0)
+				var y0 := 0.6 + _rnd(i, 11) * (sz.y - 1.2)
+				for k in 16:
+					var u := k / 15.0
+					pts.append(Iso.to_screen(at + Vector3(x0 + u * 3.0, y0 + sin(u * 3.2 + i) * 0.5, 0)))
+				draw_polyline(pts, Color(cols[i % cols.size()], 0.7 * a), 12.0)
+				draw_polyline(pts, Color(1, 1, 1, 0.15 * a), 3.0)
+			for i in 40:   # old confetti
+				var c := Iso.to_screen(at + Vector3(_rnd(i, 12) * sz.x, _rnd(i, 13) * sz.y, 0))
+				draw_rect(Rect2(c, Vector2(7, 5)), Color(cols[i % cols.size()], 0.7 * a))
+			for i in 5:
+				var bc := Iso.to_screen(at + Vector3(_rnd(i, 14) * sz.x, _rnd(i, 15) * sz.y, 0.15))
+				var col: Color = cols[(i + 1) % cols.size()]
+				draw_circle(bc, 15, Color(col.darkened(0.1), a))
+				draw_circle(bc + Vector2(-5, -5), 4, Color(1, 1, 1, 0.35 * a))
+				draw_colored_polygon(PackedVector2Array([bc + Vector2(-4, 18), bc + Vector2(4, 18), bc + Vector2(0, 13)]), Color(col.darkened(0.3), a))
 
 
 func _draw_cobwebs() -> void:
@@ -463,6 +689,21 @@ func _web(corner: Vector3, dirs: Array, col: Color) -> void:
 			for tip in fan:
 				pts.append(Iso.to_screen(corner.lerp(tip, ring)))
 			draw_polyline(pts, col, 1.5)
+
+
+func _draw_guests() -> void:
+	if _guests.is_empty() or _guests_alpha <= 0.0:
+		return
+	var n := _guests.size()
+	var ring := minf(W, D) * 0.26
+	var spots := []
+	for i in n:
+		var ang := _t * 0.45 + TAU * i / n
+		var p3 := Vector3(W * 0.5 + cos(ang) * ring, D * 0.5 + sin(ang) * ring, 1.3 + _guests_rise * 6.0)
+		spots.append([Iso.to_screen(p3) + Vector2(0, sin(_t * 3.0 + i) * 10.0), _guests[i]])
+	spots.sort_custom(func(a, b): return a[0].y < b[0].y)
+	for s in spots:
+		GhostArt.draw(self, s[0], 0.75, false, 0.9 * _guests_alpha, s[1])
 
 
 func _draw_wisp() -> void:
@@ -508,6 +749,40 @@ func _draw_order() -> Array:
 		placed.append(left[pick])
 		left.remove_at(pick)
 	return flat + placed
+
+
+## Soft shadows on the floor under hanging lights, so they read as up in the air.
+func _draw_hanging_shadows() -> void:
+	for t in room.tasks:
+		if t.get("kind", "item") == "item" and t.has("at") and _done.has(t.id) and _hangs(t):
+			var at := _v3(t.at)
+			var sz := _v3(t.size)
+			var c := Iso.to_screen(Vector3(at.x + sz.x * 0.5, at.y + sz.y * 0.5, 0))
+			var r := (sz.x + sz.y) * 0.3
+			var a := minf(1.0, _appear_of(t) * 2.0)
+			draw_colored_polygon(GhostArt._ellipse(c, Vector2(r * Iso.TILE_W, r * Iso.TILE_H)), Color(0, 0, 0, 0.22 * a))
+			draw_colored_polygon(GhostArt._ellipse(c, Vector2(r * Iso.TILE_W, r * Iso.TILE_H) * 0.6), Color(UiTheme.GOLD, 0.10 * a))
+
+
+## Hanging from the ceiling: raised, not against a wall, and named like a light.
+func _hangs(t: Dictionary) -> bool:
+	var at := _v3(t.at)
+	if at.z <= 0.0 or at.x <= 0.0 or at.y <= 0.0:
+		return false
+	if not ["chandelier", "lamp", "lantern", "mobile"].any(func(w: String): return (t.id as String).contains(w)):
+		return false
+	for o in room.tasks:   # a lamp standing on a desk doesn't hang
+		if o != t and o.get("kind", "item") == "item" and o.has("at"):
+			var oat := _v3(o.at)
+			var osz := _v3(o.size)
+			if is_equal_approx(oat.z + osz.z, at.z) and at.x >= oat.x and at.x < oat.x + osz.x and at.y >= oat.y and at.y < oat.y + osz.y:
+				return false
+	return true
+
+
+## Stable pseudo-random 0..1 for scattering clutter (same every frame).
+static func _rnd(i: int, k: int) -> float:
+	return fposmod(sin(i * 12.9898 + k * 78.233) * 43758.5453, 1.0)
 
 
 func _is_flat(t: Dictionary) -> bool:

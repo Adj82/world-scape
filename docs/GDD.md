@@ -40,48 +40,68 @@ Restore a sad, abandoned, haunted mansion into a beautiful home, one room at a t
 
 ## 4. Story & characters
 
+The full arc (who everyone is, the clue each room gives, the reveal, the ending and ideas for later chapters) is in **`docs/STORY.md`**. The lines themselves live in `game/mansion/data/rooms.json`.
+
 ### Premise [DECIDE]
-You receive a letter: a relative you never met has left you **an old mansion** that has been sealed for 50 years. When you arrive, it's rotting, overgrown and haunted. The ghosts aren't evil. They're the people who once lived and worked there, stuck because the house they loved fell apart. Restore their rooms and they can finally rest. Room by room, you also learn **why the house was sealed** (the mystery is solved in the Attic, the final room).
+You receive a letter signed only "P.": a relative you never met has left you **an old mansion** that has been sealed for 50 years. When you arrive, it's rotting, overgrown and haunted. The ghosts aren't evil. They're the people who once lived and worked there, stuck because the house they loved fell apart. Restore their rooms and they can finally rest. Room by room, you also learn **why the house was sealed** (the mystery is solved in the Attic, and the Ballroom is the finale).
+
+**The answer (spoiler) [DECIDE]:** the family had to move away. On their last night, at the Midsummer Ball, the Lady wished the house would *sleep until the family came home*. The house listened: the cursed vines grew and the doors sealed. Her daughter Pip grew old far away and wrote the letter that brought you, family, to wake it up. In the Ballroom the Musician finally plays the final song, every ghost says goodbye, and Wisp stays with you.
 
 ### Characters [DECIDE: names and designs are placeholders]
 | Character | Role | Room |
 |---|---|---|
-| **Wisp** | A small ghost cat. Your guide, gives tasks, comments on everything | Everywhere |
+| **Wisp** | A small ghost cat (Pip's kitten). Your guide, comments on everything, stays after the ending | Everywhere |
 | **The Doorkeeper** | Stern old ghost who guarded the entrance | Grand Foyer |
 | **The Cook** | Cheerful ghost, misses feeding everyone | Kitchen |
 | **The Scholar** | Absent-minded ghost, lost among books | Library |
-| **The Musician** | Elegant, melancholic ghost | Music Room |
-| **The Child** | Playful ghost who hides things | Nursery |
+| **The Musician** | Elegant, melancholic ghost; never got to play the final song | Music Room |
+| **The Child (Pip)** | Playful ghost who hides things; secretly wrote you the letter | Nursery |
 | **The Gardener** | Grumpy ghost, hates the cursed vines | Garden |
 | **The Lady of the House** | Final ghost; holds the mystery | Attic → Ballroom finale |
+
+Until real art exists, each ghost wears one code-drawn accessory so they can be told apart (cap, chef's hat, glasses, bow tie, hair bow, straw hat, tiara): see `game/ui/ghost_art.gd`.
 
 Tone: **cozy-spooky** (cute, not scary). Ghosts are soft, round and expressive. No gore, nothing frightening.
 
 ## 5. The mansion
 
-Shown as **one focused room at a time**, in an angled 2D (near-isometric) view: a diorama with two back walls and a floor, like a cutaway model. The player can drag to pan and pinch to zoom. A **house map** (the Map button) shows every room as a card laid out like the floor plan: restored rooms glow warm, locked rooms are fogged, and tapping an open room travels there.
+Shown as **one focused room at a time**, in an angled 2D (near-isometric) view: a diorama with two back walls and a floor, like a cutaway model. The player can drag to pan and pinch to zoom. Rooms differ a little in size and wall height (the Attic is low with rafters, the Ballroom is a big 12×12 hall). The **Garden is outdoors** (`"outdoor": true`): an evening sky behind two hedges and a lawn, where the wall task trims the hedges and the floor task mows the lawn.
 
-When a task is bought, the camera zooms onto that spot, the item drops into place with dust and sparkles, and **Wisp** floats over and cheers. When the last task in a room is done, the ghost is freed, the house map gains a new room, and the camera travels to it.
+When a task is bought, the camera zooms onto that spot, the item drops into place with dust and sparkles, and **Wisp** floats over and cheers. When the last task in a room is done, a fanfare plays, the ghost is freed and tells the next clue, the house map gains a new room, and the camera travels to it.
 
 Camera and art rules for this view are in `docs/ART_STYLE.md`.
 
+### The house map
+The Map button opens a **cross-section of the whole mansion**, drawn in code as a placeholder: a roof with a chimney, the **Attic** under the roof, an **upper floor** (Library, Music Room, Nursery), a **ground floor** (Ballroom, Grand Foyer with the front steps, Kitchen) and the **Garden** outside in the yard behind a picket fence. Each room is a card at its `map` [col, row] in rooms.json. Restored rooms glow warm, locked rooms are fogged, the current room is outlined, and tapping an open room travels there. The house itself warms up (walls, roof, a moon turning into a sun, smoke from the chimney at 100%) as more rooms are restored. A dashed **"future wing"** on the left hints at Phase 3 rooms.
+
+The **unlock order stays linear** (the table below) even though the map is spatial: a room opens when the one before it is complete.
+
 ### Room order
-| # | Room | Stars to complete (approx.) | Phase |
-|---|---|---|---|
-| 1 | Grand Foyer | 18 | MVP |
-| 2 | Kitchen | 24 | MVP |
-| 3 | Library | 30 | Phase 2 |
-| 4 | Music Room | 34 | Phase 2 |
-| 5 | Nursery | 38 | Phase 2 |
-| 6 | Garden | 42 | Phase 3 |
-| 7 | Attic (mystery) | 46 | Phase 3 |
-| 8 | Ballroom (finale) | 50 | Phase 3 |
+All 8 rooms are built (placeholder art). Star totals are checked by `game/tests/test_mansion.gd`; update both together.
+
+| # | Room | Stars to complete | Tasks | Ghost | Map spot |
+|---|---|---|---|---|---|
+| 1 | Grand Foyer | 18 | 12 | The Doorkeeper | ground floor, middle |
+| 2 | Kitchen | 24 | 13 | The Cook | ground floor, right |
+| 3 | Library | 30 | 14 | The Scholar | upper floor, left |
+| 4 | Music Room | 34 | 15 | The Musician | upper floor, middle |
+| 5 | Nursery | 38 | 15 | The Child | upper floor, right |
+| 6 | Garden | 42 | 16 | The Gardener | outside, right |
+| 7 | Attic (mystery) | 46 | 16 | The Lady of the House | under the roof |
+| 8 | Ballroom (finale) | 50 | 17 | The Lady of the House | ground floor, left |
+| | **Whole mansion** | **282** | **118** | | |
+
+At 1 ★ per win that's about 282 winning levels for the whole story. At the §6 pacing goal (1 room per 1–2 days) that's 8–16 days, but the later rooms need up to 50 wins each, so expect closer to 2–3 weeks of casual play **[DECIDE]**: tune with room sizes or the per-win ★ reward.
 
 ### Tasks
-- Each room has 10–15 **tasks**. A task costs 1–3 ★ and has prerequisites (e.g. "Clear cobwebs" before "Paint walls").
-- Some tasks are **decor slots**: when completed, the player picks one of **3 styles**. Style 1 is free; styles 2–3 are free during the MVP, and later could cost 🪙 or be unlocked by events **[DECIDE]**.
+- Each room has 12–17 **tasks**. A task costs 1–3 ★ and has prerequisites (e.g. "Clear cobwebs" before "Paint walls"). The Ballroom needs 17 tasks because 50 ★ can't be reached with 16 tasks at 3 ★ max.
+- Every room starts with **haunted clutter** to remove (cobwebs, rats, books, dust sheets, toys, cursed vines and dead leaves, crates, old party streamers), and usually has one wall and one floor task.
+- Some tasks are **decor slots** (3–5 per room): when completed, the player picks one of **3 styles**. Style 1 is free; styles 2–3 are free during the MVP, and later could cost 🪙 or be unlocked by events **[DECIDE]**.
 - The player can change a decor choice later for free.
-- Task data lives in `game/mansion/data/rooms.json`.
+- Task data lives in `game/mansion/data/rooms.json`. Items without decor styles can set a placeholder `tint` colour; raised items must touch a wall, sit on another item, or be a hanging light (the test checks this).
+
+### The ending
+When the Ballroom's last task is bought, after the Lady's dialogue, every ghost gathers in the ballroom to dance, says goodbye, and floats away; then an ending card thanks the player (details in `docs/STORY.md`). The `game_complete` flag is set. Afterwards everything keeps working: all rooms can be visited and redecorated, mini-games still pay ★ and 🪙, and the HUD, task list and map say new rooms are coming in a future update **[DECIDE: what stars are for after the ending]**.
 
 ### Room 1 — Grand Foyer (example)
 | Task | ★ | Requires | Decor slot? |

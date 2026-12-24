@@ -1,11 +1,28 @@
 {
-  "_doc": "Room/task data for the isometric room view (see mansion/iso.gd and docs/ART_STYLE.md). Room space is in floor tiles: x runs along the RIGHT back wall, y along the LEFT back wall, z is height; (0,0,0) is the back corner. size = [W, D] floor tiles, wall_height in tiles, map = [column, row] on the house map. Task kinds: item = a box that appears when done (at = [x,y,z] of its back-bottom corner, size = [w,d,h]); remove = clutter that vanishes (clutter = cobwebs | critters | books; critters/books use at/size as a floor area); wall / floor = recolours the room shell. styles: 0 = no choice, 3 = decor slot. Art hook: assets/art/rooms/<task_id>_<style+1>.png replaces the placeholder box.",
-  "wisp_cheers": ["Purr-fect!", "Ooh, so cozy!", "The house is smiling!", "Mrrow, much better!", "Fancy!", "I can feel the warmth!", "Pawsitively lovely!"],
+  "_doc": "Room/task data for the isometric room view (see mansion/iso.gd and docs/ART_STYLE.md). Story outline: docs/STORY.md. Room space is in floor tiles: x runs along the RIGHT back wall, y along the LEFT back wall, z is height; (0,0,0) is the back corner. size = [W, D] floor tiles, wall_height in tiles, map = [column, row] on the house map (row 0 = attic under the roof, then upper floor, then ground floor; outdoor rooms sit beside the house). Optional room flags: outdoor = true draws sky, hedges and grass instead of walls and boards (the wall task trims the hedges, the floor task mows the lawn); beams = true draws attic rafters. Task kinds: item = a box that appears when done (at = [x,y,z] of its back-bottom corner, size = [w,d,h]; anything above the floor must touch a wall, sit on another item, or be a hanging chandelier/lamp/lantern/mobile); remove = clutter that vanishes (clutter = cobwebs | critters | books | dust_sheets | toys | leaves | vines | crates | streamers; everything except cobwebs uses at/size as a floor area); wall / floor = recolours the room shell. styles: 0 = no choice, 3 = decor slot. tint = optional '#rrggbb' placeholder colour for items without styles (wood otherwise). Art hook: assets/art/rooms/<task_id>_<style+1>.png replaces the placeholder box. Top level: intro (first launch), wisp_cheers (bubble after a repair), finale (farewell lines after the last room), ending (the closing card).",
+  "wisp_cheers": ["Purr-fect!", "Ooh, so cozy!", "The house is smiling!", "Mrrow, much better!", "Fancy!", "I can feel the warmth!", "Pawsitively lovely!", "Meow-velous!", "Fur real, that's gorgeous!", "Whisker-licking good!", "Paws for applause!", "Even the dust bunnies approve!", "The cat's pajamas!", "Purrfectly polished!", "My tail is wagging! Wait, that's dogs."],
   "intro": [
+    {"speaker": "A letter", "text": "\"To my dear relative, whom I never got to meet: the old house is yours now. It has been asleep for far too long. Please wake it up for me. With love, P.\""},
     {"speaker": "Wisp", "text": "Mrrow! You must be the new owner. I'm Wisp. I've been waiting fifty years for someone to open that door."},
     {"speaker": "Wisp", "text": "The house is falling apart, and the ghosts who loved it can't rest until it's beautiful again."},
     {"speaker": "Wisp", "text": "Solve puzzles to earn stars, then spend them on repairs. Let's start with the Grand Foyer!"}
   ],
+  "finale": [
+    {"speaker": "The Doorkeeper", "text": "I polished every button on my coat for this. Fifty years late, but the door is open. That's what matters."},
+    {"speaker": "The Cook", "text": "I baked enough for a hundred guests! Old habits, dear. Take some cake for the road."},
+    {"speaker": "The Scholar", "text": "I've written tonight into the house history. Chapter one hundred and one: The Homecoming."},
+    {"speaker": "The Musician", "text": "Thank you for letting me finish it. A song needs an ending, and so, it seems, do we."},
+    {"speaker": "The Child", "text": "Wisp, you look after them, okay? You're the best kitty in the whole house."},
+    {"speaker": "The Gardener", "text": "Water the roses on Tuesdays. Hmph. And... thank you. Truly."},
+    {"speaker": "The Lady of the House", "text": "This house was never meant to sleep. It was meant to be lived in, laughed in and loved. It's yours now. Welcome home."},
+    {"speaker": "Wisp", "text": "They're all at peace... but I'm staying! Someone has to keep you company. Mrrow!"}
+  ],
+  "ending": {
+    "title": "The mansion is restored!",
+    "text": "Every room is warm again, and every ghost has found their rest.\nThank you for playing!",
+    "note": "New rooms are coming in a future update. Until then, keep solving puzzles: the house loves the company.",
+    "button": "Welcome home"
+  },
   "rooms": [
     {
       "id": "foyer",
@@ -14,7 +31,7 @@
       "ghost_pos": [6.5, 6.5, 1.4],
       "size": [10, 10],
       "wall_height": 4.5,
-      "map": [0, 1],
+      "map": [1, 2],
       "greeting": [
         {"speaker": "The Doorkeeper", "text": "Hmph. Another visitor. Mind the cobwebs, and wipe your feet. Not that anyone has in fifty years."}
       ],
@@ -28,13 +45,13 @@
         {"id": "foyer_sweep", "name": "Sweep the floor", "cost": 1, "requires": ["foyer_cobwebs"], "styles": 0, "kind": "floor"},
         {"id": "foyer_door", "name": "Fix the front door", "cost": 2, "requires": [], "styles": 3, "kind": "item", "at": [4, 0, 0], "size": [2, 0.3, 3.2]},
         {"id": "foyer_stairs", "name": "Repair the staircase", "cost": 2, "requires": ["foyer_sweep"], "styles": 0, "kind": "item", "at": [0, 5.6, 0], "size": [2.2, 4, 3.4]},
-        {"id": "foyer_windows", "name": "Patch the windows", "cost": 1, "requires": ["foyer_cobwebs"], "styles": 0, "kind": "item", "at": [0, 1.5, 1.4], "size": [0.2, 2.2, 1.8]},
+        {"id": "foyer_windows", "name": "Patch the windows", "cost": 1, "requires": ["foyer_cobwebs"], "styles": 0, "kind": "item", "at": [0, 1.5, 1.4], "size": [0.2, 2.2, 1.8], "tint": "#8fb3c9"},
         {"id": "foyer_wallpaper", "name": "New wallpaper", "cost": 2, "requires": ["foyer_windows"], "styles": 3, "kind": "wall"},
         {"id": "foyer_rug", "name": "Lay a rug", "cost": 1, "requires": ["foyer_sweep"], "styles": 3, "kind": "item", "at": [3.4, 4, 0], "size": [3.6, 3, 0.05]},
-        {"id": "foyer_clock", "name": "Restore the grandfather clock", "cost": 2, "requires": ["foyer_stairs"], "styles": 0, "kind": "item", "at": [7.2, 0.2, 0], "size": [0.9, 0.7, 3.0]},
+        {"id": "foyer_clock", "name": "Restore the grandfather clock", "cost": 2, "requires": ["foyer_stairs"], "styles": 0, "kind": "item", "at": [7.2, 0.2, 0], "size": [0.9, 0.7, 3.0], "tint": "#7a4a2e"},
         {"id": "foyer_chandelier", "name": "Hang a chandelier", "cost": 2, "requires": ["foyer_wallpaper"], "styles": 3, "kind": "item", "at": [4.4, 4.6, 3.0], "size": [1.6, 1.6, 0.9]},
         {"id": "foyer_fireplace", "name": "Light the fireplace", "cost": 1, "requires": ["foyer_sweep"], "styles": 0, "kind": "item", "at": [1, 0, 0], "size": [2.2, 0.8, 1.8]},
-        {"id": "foyer_portrait", "name": "Hang the family portrait", "cost": 2, "requires": ["foyer_wallpaper"], "styles": 0, "kind": "item", "at": [0, 4.0, 1.5], "size": [0.15, 1.3, 1.5]},
+        {"id": "foyer_portrait", "name": "Hang the family portrait", "cost": 2, "requires": ["foyer_wallpaper"], "styles": 0, "kind": "item", "at": [0, 4.0, 1.5], "size": [0.15, 1.3, 1.5], "tint": "#8a5a44"},
         {"id": "foyer_plant", "name": "Place a plant", "cost": 1, "requires": ["foyer_rug"], "styles": 3, "kind": "item", "at": [8.8, 1.6, 0], "size": [0.8, 0.8, 1.4]}
       ]
     },
@@ -45,7 +62,7 @@
       "ghost_pos": [7.5, 6.2, 1.4],
       "size": [10, 9],
       "wall_height": 4.5,
-      "map": [1, 1],
+      "map": [2, 2],
       "greeting": [
         {"speaker": "The Cook", "text": "Oh! A living person! Do you know how long it's been since I fed anyone? Rats don't count, dear."}
       ],
@@ -57,16 +74,16 @@
       "tasks": [
         {"id": "kitchen_rats", "name": "Chase out the rats", "cost": 1, "requires": [], "styles": 0, "kind": "remove", "clutter": "critters", "at": [4.5, 5, 0], "size": [4.5, 3.2, 0]},
         {"id": "kitchen_scrub", "name": "Scrub the floor", "cost": 2, "requires": ["kitchen_rats"], "styles": 0, "kind": "floor"},
-        {"id": "kitchen_window", "name": "Open the window", "cost": 1, "requires": [], "styles": 0, "kind": "item", "at": [4.5, 0, 1.5], "size": [2, 0.2, 1.6]},
+        {"id": "kitchen_window", "name": "Open the window", "cost": 1, "requires": [], "styles": 0, "kind": "item", "at": [4.5, 0, 1.5], "size": [2, 0.2, 1.6], "tint": "#8fb3c9"},
         {"id": "kitchen_curtains", "name": "Hang curtains", "cost": 2, "requires": ["kitchen_window"], "styles": 3, "kind": "item", "at": [4.2, 0, 3.1], "size": [2.6, 0.3, 0.5]},
         {"id": "kitchen_stove", "name": "Fix the old stove", "cost": 2, "requires": ["kitchen_scrub"], "styles": 3, "kind": "item", "at": [0, 1, 0], "size": [1.3, 2, 1.6]},
         {"id": "kitchen_shelves", "name": "Rebuild the shelves", "cost": 2, "requires": ["kitchen_scrub"], "styles": 0, "kind": "item", "at": [7, 0, 2.2], "size": [2.5, 0.5, 0.2]},
-        {"id": "kitchen_pots", "name": "Polish the pots", "cost": 2, "requires": ["kitchen_shelves"], "styles": 0, "kind": "item", "at": [7.2, 0.05, 2.4], "size": [2.1, 0.4, 0.5]},
+        {"id": "kitchen_pots", "name": "Polish the pots", "cost": 2, "requires": ["kitchen_shelves"], "styles": 0, "kind": "item", "at": [7.2, 0.05, 2.4], "size": [2.1, 0.4, 0.5], "tint": "#b87a4a"},
         {"id": "kitchen_table", "name": "Mend the table", "cost": 2, "requires": ["kitchen_scrub"], "styles": 3, "kind": "item", "at": [4, 3.6, 0], "size": [2.5, 1.6, 1.0]},
         {"id": "kitchen_chairs", "name": "Add chairs", "cost": 2, "requires": ["kitchen_table"], "styles": 3, "kind": "item", "at": [6.8, 3.9, 0], "size": [0.8, 0.8, 1.3]},
         {"id": "kitchen_sink", "name": "Unclog the sink", "cost": 2, "requires": ["kitchen_rats"], "styles": 0, "kind": "item", "at": [1.5, 0, 0], "size": [2, 0.9, 1.2]},
-        {"id": "kitchen_herbs", "name": "Hang dried herbs", "cost": 1, "requires": ["kitchen_window"], "styles": 0, "kind": "item", "at": [0, 4, 2.2], "size": [0.15, 1, 1]},
-        {"id": "kitchen_bread", "name": "Bake fresh bread", "cost": 3, "requires": ["kitchen_stove"], "styles": 0, "kind": "item", "at": [0.2, 1.4, 1.6], "size": [0.8, 1.0, 0.3]},
+        {"id": "kitchen_herbs", "name": "Hang dried herbs", "cost": 1, "requires": ["kitchen_window"], "styles": 0, "kind": "item", "at": [0, 4, 2.2], "size": [0.15, 1, 1], "tint": "#5f8a45"},
+        {"id": "kitchen_bread", "name": "Bake fresh bread", "cost": 3, "requires": ["kitchen_stove"], "styles": 0, "kind": "item", "at": [0.2, 1.4, 1.6], "size": [0.8, 1.0, 0.3], "tint": "#d9a45a"},
         {"id": "kitchen_lamp", "name": "Light the lamp", "cost": 2, "requires": ["kitchen_shelves"], "styles": 3, "kind": "item", "at": [4.8, 4.0, 3.2], "size": [0.9, 0.9, 0.6]}
       ]
     },
@@ -77,30 +94,218 @@
       "ghost_pos": [7.5, 3.5, 1.6],
       "size": [10, 10],
       "wall_height": 4.5,
-      "map": [0, 0],
+      "map": [0, 1],
       "greeting": [
         {"speaker": "The Scholar", "text": "Shh! Oh, a visitor. Forgive the mess. I was cataloguing the Lady's letters when... well. I seem to have lost my place. For fifty years."}
       ],
       "freed": [
         {"speaker": "The Scholar", "text": "Every book back on its shelf. Now I remember: the Lady's last letter was to the Musician. She asked him to play one final song."},
         {"speaker": "The Scholar", "text": "Whatever happened that night, he saw it. Find him in the music room. And do return the books on time."},
-        {"speaker": "Wisp", "text": "A final song... The music room is still sealed. More rooms are coming soon!"}
+        {"speaker": "Wisp", "text": "A final song... The music room is just across the landing. Let's go and listen!"}
       ],
       "tasks": [
         {"id": "library_books", "name": "Pick up fallen books", "cost": 2, "requires": [], "styles": 0, "kind": "remove", "clutter": "books", "at": [2, 3, 0], "size": [6, 5, 0]},
         {"id": "library_floor", "name": "Polish the floorboards", "cost": 2, "requires": ["library_books"], "styles": 0, "kind": "floor"},
         {"id": "library_shelves", "name": "Mend the bookshelves", "cost": 3, "requires": [], "styles": 0, "kind": "item", "at": [0, 1, 0], "size": [0.8, 3.5, 3.6]},
         {"id": "library_shelves2", "name": "Mend the tall shelf", "cost": 3, "requires": ["library_shelves"], "styles": 0, "kind": "item", "at": [1, 0, 0], "size": [3.5, 0.8, 3.6]},
-        {"id": "library_window", "name": "Wash the round window", "cost": 1, "requires": [], "styles": 0, "kind": "item", "at": [6, 0, 1.8], "size": [1.6, 0.2, 1.6]},
+        {"id": "library_window", "name": "Wash the round window", "cost": 1, "requires": [], "styles": 0, "kind": "item", "at": [6, 0, 1.8], "size": [1.6, 0.2, 1.6], "tint": "#8fb3c9"},
         {"id": "library_panels", "name": "Restore the wall panels", "cost": 2, "requires": ["library_window"], "styles": 3, "kind": "wall"},
         {"id": "library_candles", "name": "Light the candelabra", "cost": 1, "requires": ["library_window"], "styles": 0, "kind": "item", "at": [8.2, 0.3, 0], "size": [0.6, 0.6, 1.8]},
-        {"id": "library_chart", "name": "Hang the star chart", "cost": 2, "requires": ["library_panels"], "styles": 0, "kind": "item", "at": [0, 5.5, 1.6], "size": [0.15, 1.6, 1.4]},
+        {"id": "library_chart", "name": "Hang the star chart", "cost": 2, "requires": ["library_panels"], "styles": 0, "kind": "item", "at": [0, 5.5, 1.6], "size": [0.15, 1.6, 1.4], "tint": "#3f4f7a"},
         {"id": "library_desk", "name": "Fix the writing desk", "cost": 3, "requires": ["library_floor"], "styles": 3, "kind": "item", "at": [4, 5, 0], "size": [2.4, 1.4, 1.0]},
         {"id": "library_lamp", "name": "Light the reading lamp", "cost": 2, "requires": ["library_desk"], "styles": 3, "kind": "item", "at": [5.7, 5.3, 1.0], "size": [0.5, 0.5, 0.8]},
-        {"id": "library_globe", "name": "Spin the old globe", "cost": 2, "requires": ["library_floor"], "styles": 0, "kind": "item", "at": [1.8, 7, 0], "size": [0.8, 0.8, 1.2]},
+        {"id": "library_globe", "name": "Spin the old globe", "cost": 2, "requires": ["library_floor"], "styles": 0, "kind": "item", "at": [1.8, 7, 0], "size": [0.8, 0.8, 1.2], "tint": "#5f7fbf"},
         {"id": "library_armchair", "name": "Reupholster the armchair", "cost": 3, "requires": ["library_floor"], "styles": 3, "kind": "item", "at": [6.8, 6, 0], "size": [1.3, 1.3, 1.2]},
         {"id": "library_ladder", "name": "Add a rolling ladder", "cost": 2, "requires": ["library_shelves2"], "styles": 0, "kind": "item", "at": [2.6, 0.85, 0], "size": [0.5, 0.25, 3.6]},
         {"id": "library_rug", "name": "Lay a reading rug", "cost": 2, "requires": ["library_floor"], "styles": 3, "kind": "item", "at": [3.5, 4.5, 0], "size": [3.5, 2.5, 0.05]}
+      ]
+    },
+    {
+      "id": "music_room",
+      "name": "Music Room",
+      "ghost": "The Musician",
+      "ghost_pos": [7.2, 3.4, 1.6],
+      "size": [10, 10],
+      "wall_height": 4.8,
+      "map": [1, 1],
+      "greeting": [
+        {"speaker": "The Musician", "text": "Ah... an audience, at last. Forgive me for not standing. I've sat at this silent piano for fifty years, and not one note will play."}
+      ],
+      "freed": [
+        {"speaker": "The Musician", "text": "Listen to that. Every string in tune again. She liked her waltzes slow, so nobody ever had to hurry."},
+        {"speaker": "The Musician", "text": "That night was the Midsummer Ball. At midnight I was to play our final song, but the Lady slipped away before the first note. I never finished it."},
+        {"speaker": "The Musician", "text": "Her little girl, Pip, always hid upstairs when she was sad. Perhaps she saw where her mother went. Try the nursery."},
+        {"speaker": "Wisp", "text": "The nursery! Oh... I haven't been in there since I was a kitten."}
+      ],
+      "tasks": [
+        {"id": "music_sheets", "name": "Pull off the dust sheets", "cost": 2, "requires": [], "styles": 0, "kind": "remove", "clutter": "dust_sheets", "at": [2.5, 3, 0], "size": [6, 5.5, 0]},
+        {"id": "music_floor", "name": "Wax the parquet", "cost": 2, "requires": ["music_sheets"], "styles": 0, "kind": "floor"},
+        {"id": "music_curtains", "name": "Open the velvet curtains", "cost": 2, "requires": [], "styles": 3, "kind": "item", "at": [5.4, 0, 1.2], "size": [2.6, 0.3, 2.8]},
+        {"id": "music_wallpaper", "name": "Hang striped wallpaper", "cost": 3, "requires": ["music_curtains"], "styles": 3, "kind": "wall"},
+        {"id": "music_piano", "name": "Tune the grand piano", "cost": 3, "requires": ["music_floor"], "styles": 3, "kind": "item", "at": [1.2, 1.2, 0], "size": [2.6, 1.8, 1.3]},
+        {"id": "music_bench", "name": "Fix the piano bench", "cost": 1, "requires": ["music_piano"], "styles": 0, "kind": "item", "at": [1.8, 3.3, 0], "size": [1.4, 0.6, 0.6], "tint": "#5a3a2a"},
+        {"id": "music_harp", "name": "Restring the harp", "cost": 3, "requires": ["music_curtains"], "styles": 0, "kind": "item", "at": [8.4, 0.4, 0], "size": [0.8, 0.6, 2.2], "tint": "#c9a248"},
+        {"id": "music_cello", "name": "Polish the cello", "cost": 2, "requires": ["music_sheets"], "styles": 0, "kind": "item", "at": [0.3, 5.0, 0], "size": [0.6, 0.6, 1.9], "tint": "#a0542e"},
+        {"id": "music_stand", "name": "Set up the music stand", "cost": 2, "requires": ["music_cello"], "styles": 0, "kind": "item", "at": [1.4, 5.2, 0], "size": [0.5, 0.5, 1.4], "tint": "#3a3440"},
+        {"id": "music_gramophone", "name": "Wind up the gramophone", "cost": 3, "requires": ["music_floor"], "styles": 0, "kind": "item", "at": [0.1, 7.4, 0], "size": [0.9, 1.0, 1.7], "tint": "#c9a248"},
+        {"id": "music_portrait", "name": "Hang the composer's portrait", "cost": 2, "requires": ["music_wallpaper"], "styles": 0, "kind": "item", "at": [0, 2.4, 2.0], "size": [0.15, 1.6, 1.6], "tint": "#8a5a44"},
+        {"id": "music_sconces", "name": "Light the candle sconces", "cost": 1, "requires": ["music_wallpaper"], "styles": 0, "kind": "item", "at": [3.0, 0, 2.4], "size": [0.5, 0.2, 0.7], "tint": "#c9a248"},
+        {"id": "music_chandelier", "name": "Hang the crystal chandelier", "cost": 3, "requires": ["music_wallpaper"], "styles": 3, "kind": "item", "at": [5.0, 3.6, 3.2], "size": [1.6, 1.6, 0.9]},
+        {"id": "music_settee", "name": "Restore the velvet settee", "cost": 3, "requires": ["music_floor"], "styles": 3, "kind": "item", "at": [6.4, 6.6, 0], "size": [2.4, 1.1, 1.1]},
+        {"id": "music_rug", "name": "Lay a round rug", "cost": 2, "requires": ["music_floor"], "styles": 0, "kind": "item", "at": [3.4, 4.6, 0], "size": [3, 3, 0.05]}
+      ]
+    },
+    {
+      "id": "nursery",
+      "name": "Nursery",
+      "ghost": "The Child",
+      "ghost_pos": [6.8, 3.6, 1.4],
+      "size": [9, 9],
+      "wall_height": 4.2,
+      "map": [2, 1],
+      "greeting": [
+        {"speaker": "The Child", "text": "Hee hee! You found the door, but can you find ME? ...Oh. You're not playing. Fine. Hello! I'm Pip."},
+        {"speaker": "Wisp", "text": "Pip?! It's me, Wisp! Your kitten!"},
+        {"speaker": "The Child", "text": "Wisp! You got so... see-through! Mind the toys, everyone. They bite. (They don't.)"}
+      ],
+      "freed": [
+        {"speaker": "The Child", "text": "My room! My bears! My stars on the ceiling! And Wisp, your old basket is still here!"},
+        {"speaker": "The Child", "text": "Want to know a secret? The night of the ball, everyone was packing. We had to move far, far away, and I didn't want to go."},
+        {"speaker": "The Child", "text": "So I hid Mama's attic key where nobody would ever find it: in the garden fountain! Then the vines came, and... well. Sorry."},
+        {"speaker": "The Child", "text": "I'm older than I look, you know. Much older. Go and ask the Gardener. He's grumpy, but he gives the best piggyback rides."},
+        {"speaker": "Wisp", "text": "To the garden, then! Watch your step. Those vines have been growing for a long, long time."}
+      ],
+      "tasks": [
+        {"id": "nursery_toys", "name": "Tidy the scattered toys", "cost": 2, "requires": [], "styles": 0, "kind": "remove", "clutter": "toys", "at": [2, 2.5, 0], "size": [5.5, 5.5, 0]},
+        {"id": "nursery_floor", "name": "Scrub the floorboards", "cost": 3, "requires": ["nursery_toys"], "styles": 0, "kind": "floor"},
+        {"id": "nursery_window", "name": "Mend the little window", "cost": 2, "requires": [], "styles": 0, "kind": "item", "at": [3.5, 0, 1.5], "size": [1.8, 0.2, 1.6], "tint": "#8fb3c9"},
+        {"id": "nursery_wallpaper", "name": "Paper the walls with stars", "cost": 3, "requires": ["nursery_window"], "styles": 3, "kind": "wall"},
+        {"id": "nursery_bed", "name": "Make the little bed", "cost": 3, "requires": ["nursery_floor"], "styles": 3, "kind": "item", "at": [0, 0.8, 0], "size": [1.6, 2.4, 1.1]},
+        {"id": "nursery_nightlight", "name": "Light the moon lamp", "cost": 2, "requires": ["nursery_bed"], "styles": 0, "kind": "item", "at": [1.9, 0.3, 0], "size": [0.7, 0.7, 1.0], "tint": "#e8e0a8"},
+        {"id": "nursery_rocking_horse", "name": "Repaint the rocking horse", "cost": 3, "requires": ["nursery_floor"], "styles": 3, "kind": "item", "at": [5.2, 5.6, 0], "size": [1.4, 0.6, 1.2]},
+        {"id": "nursery_dollhouse", "name": "Rebuild the dollhouse", "cost": 3, "requires": ["nursery_window"], "styles": 0, "kind": "item", "at": [6.4, 0.2, 0], "size": [1.6, 0.9, 1.6], "tint": "#c88a9a"},
+        {"id": "nursery_toy_chest", "name": "Mend the toy chest", "cost": 3, "requires": ["nursery_toys"], "styles": 0, "kind": "item", "at": [0, 4.0, 0], "size": [0.9, 1.4, 0.8], "tint": "#6b8f4e"},
+        {"id": "nursery_mobile", "name": "Hang the star mobile", "cost": 3, "requires": ["nursery_wallpaper"], "styles": 0, "kind": "item", "at": [3.8, 3.0, 3.0], "size": [1.0, 1.0, 0.8], "tint": "#c9b6ff"},
+        {"id": "nursery_shelf", "name": "Put up the toy shelf", "cost": 2, "requires": ["nursery_wallpaper"], "styles": 0, "kind": "item", "at": [0, 5.8, 2.0], "size": [0.4, 2.0, 0.3], "tint": "#8a6a52"},
+        {"id": "nursery_teddy_bears", "name": "Seat the teddy bears", "cost": 2, "requires": ["nursery_shelf"], "styles": 0, "kind": "item", "at": [0.05, 5.9, 2.3], "size": [0.3, 1.8, 0.5], "tint": "#b07a46"},
+        {"id": "nursery_rug", "name": "Lay a cloud rug", "cost": 2, "requires": ["nursery_floor"], "styles": 3, "kind": "item", "at": [2.6, 3.2, 0], "size": [3.2, 2.6, 0.05]},
+        {"id": "nursery_tea_table", "name": "Set the teddy tea party", "cost": 3, "requires": ["nursery_rug"], "styles": 0, "kind": "item", "at": [5.6, 3.0, 0], "size": [1.2, 1.2, 0.7], "tint": "#f6eedc"},
+        {"id": "nursery_blocks", "name": "Stack the alphabet blocks", "cost": 2, "requires": ["nursery_toy_chest"], "styles": 0, "kind": "item", "at": [7.4, 6.8, 0], "size": [0.9, 0.9, 0.9], "tint": "#e0b84a"}
+      ]
+    },
+    {
+      "id": "garden",
+      "name": "Garden",
+      "ghost": "The Gardener",
+      "ghost_pos": [8.0, 2.8, 1.4],
+      "size": [12, 10],
+      "wall_height": 3.6,
+      "outdoor": true,
+      "map": [3, 2],
+      "greeting": [
+        {"speaker": "The Gardener", "text": "Careful where you tread! Fifty years I've pulled these blasted vines, and they grow back twice as thick by morning."},
+        {"speaker": "The Gardener", "text": "And they never grew from any seed of mine, I can tell you that."}
+      ],
+      "freed": [
+        {"speaker": "The Gardener", "text": "Roses! Real roses, not those miserable purple tangles. I'd forgotten what my own garden smelled like."},
+        {"speaker": "The Gardener", "text": "Those vines didn't come from the soil, you know. They crept down from the attic window the night she sealed the doors. Grew from a wish, if you ask me. A sad one."},
+        {"speaker": "The Gardener", "text": "And look what was at the bottom of the fountain, right where young Pip said: the attic key. Go on up. She's been waiting longest of all."},
+        {"speaker": "Wisp", "text": "The attic... where the Lady kept her diary. Paws crossed!"}
+      ],
+      "tasks": [
+        {"id": "garden_vines", "name": "Pull up the cursed vines", "cost": 3, "requires": [], "styles": 0, "kind": "remove", "clutter": "vines", "at": [1, 1, 0], "size": [10, 8, 0]},
+        {"id": "garden_leaves", "name": "Rake the dead leaves", "cost": 2, "requires": ["garden_vines"], "styles": 0, "kind": "remove", "clutter": "leaves", "at": [3, 4, 0], "size": [7, 5, 0]},
+        {"id": "garden_lawn", "name": "Mow the lawn", "cost": 3, "requires": ["garden_leaves"], "styles": 0, "kind": "floor"},
+        {"id": "garden_hedges", "name": "Trim the hedges", "cost": 3, "requires": ["garden_vines"], "styles": 0, "kind": "wall"},
+        {"id": "garden_gate", "name": "Fix the iron gate", "cost": 2, "requires": [], "styles": 3, "kind": "item", "at": [5, 0, 0], "size": [1.8, 0.3, 2.2]},
+        {"id": "garden_roses", "name": "Plant the rose bushes", "cost": 3, "requires": ["garden_hedges"], "styles": 3, "kind": "item", "at": [0.3, 0.4, 0], "size": [3, 0.9, 1.0]},
+        {"id": "garden_tree", "name": "Prune the old apple tree", "cost": 3, "requires": ["garden_hedges"], "styles": 0, "kind": "item", "at": [10.0, 0.3, 0], "size": [1.6, 1.6, 3.4], "tint": "#4f7a3a"},
+        {"id": "garden_fountain", "name": "Restore the fountain", "cost": 3, "requires": ["garden_lawn"], "styles": 0, "kind": "item", "at": [4.6, 3.8, 0], "size": [2.2, 2.2, 1.4], "tint": "#8f939c"},
+        {"id": "garden_path", "name": "Lay a stone path", "cost": 2, "requires": ["garden_lawn"], "styles": 3, "kind": "item", "at": [5.3, 6.0, 0], "size": [0.9, 4, 0.05]},
+        {"id": "garden_lamppost", "name": "Light the lamp post", "cost": 3, "requires": ["garden_path"], "styles": 0, "kind": "item", "at": [3.0, 7.4, 0], "size": [0.4, 0.4, 2.6], "tint": "#3a3a44"},
+        {"id": "garden_bench", "name": "Paint the garden bench", "cost": 2, "requires": ["garden_lawn"], "styles": 3, "kind": "item", "at": [8.2, 6.6, 0], "size": [1.8, 0.8, 0.9]},
+        {"id": "garden_birdbath", "name": "Clean the bird bath", "cost": 2, "requires": ["garden_leaves"], "styles": 0, "kind": "item", "at": [9.6, 2.2, 0], "size": [0.8, 0.8, 1.1], "tint": "#8f939c"},
+        {"id": "garden_sundial", "name": "Set the sundial", "cost": 3, "requires": ["garden_lawn"], "styles": 0, "kind": "item", "at": [8.0, 4.0, 0], "size": [0.7, 0.7, 1.0], "tint": "#a09a8a"},
+        {"id": "garden_arch", "name": "Raise the rose arch", "cost": 3, "requires": ["garden_roses"], "styles": 0, "kind": "item", "at": [0, 4.8, 0], "size": [0.5, 2.0, 2.4], "tint": "#5f8a45"},
+        {"id": "garden_flower_beds", "name": "Plant the flower beds", "cost": 3, "requires": ["garden_lawn"], "styles": 3, "kind": "item", "at": [0.6, 7.0, 0], "size": [2, 2.4, 0.4]},
+        {"id": "garden_wheelbarrow", "name": "Fix the wheelbarrow", "cost": 2, "requires": ["garden_leaves"], "styles": 0, "kind": "item", "at": [10.0, 7.8, 0], "size": [1.4, 0.8, 0.7], "tint": "#7a6a5a"}
+      ]
+    },
+    {
+      "id": "attic",
+      "name": "Attic",
+      "ghost": "The Lady of the House",
+      "ghost_pos": [6.6, 3.4, 1.2],
+      "size": [10, 9],
+      "wall_height": 3.2,
+      "beams": true,
+      "map": [1, 0],
+      "greeting": [
+        {"speaker": "The Lady of the House", "text": "Who's there? Pip, is that you? ...No. But you have her eyes, I think. Please, come in. Mind the dust."},
+        {"speaker": "The Lady of the House", "text": "I've been trying to read my diary for fifty years, but it's far too dark up here to see the page."}
+      ],
+      "freed": [
+        {"speaker": "The Lady of the House", "text": "Light, at last. Here is the last page I ever wrote. Would you read it with me?"},
+        {"speaker": "The Lady of the House", "text": "\"We must leave the house tomorrow. I cannot bear for strangers to live in these rooms. I wish the house would sleep until our family comes home.\""},
+        {"speaker": "The Lady of the House", "text": "The house heard me. The vines grew, the doors sealed, and everyone I loved waited inside a sleeping house. I never meant to keep them here."},
+        {"speaker": "The Lady of the House", "text": "Pip grew up far away. She grew old, and she never forgot. Before she passed on, she wrote the letter that brought you here. You're family, dear. The house woke up for you."},
+        {"speaker": "The Lady of the House", "text": "There is one thing left. Our ball ended before the final song. Would you open the ballroom, so we can finish it properly?"},
+        {"speaker": "Wisp", "text": "A ball! The last room, and the grandest. Let's make it sparkle!"}
+      ],
+      "tasks": [
+        {"id": "attic_cobwebs", "name": "Sweep away the cobwebs", "cost": 2, "requires": [], "styles": 0, "kind": "remove", "clutter": "cobwebs"},
+        {"id": "attic_crates", "name": "Sort the dusty crates", "cost": 3, "requires": [], "styles": 0, "kind": "remove", "clutter": "crates", "at": [3, 3, 0], "size": [5, 4, 0]},
+        {"id": "attic_floor", "name": "Patch the floorboards", "cost": 3, "requires": ["attic_crates"], "styles": 0, "kind": "floor"},
+        {"id": "attic_window", "name": "Unshutter the round window", "cost": 2, "requires": ["attic_cobwebs"], "styles": 0, "kind": "item", "at": [4, 0, 1.0], "size": [1.6, 0.2, 1.6], "tint": "#8fb3c9"},
+        {"id": "attic_walls", "name": "Whitewash the walls", "cost": 3, "requires": ["attic_cobwebs"], "styles": 3, "kind": "wall"},
+        {"id": "attic_trunk", "name": "Open the Lady's trunk", "cost": 3, "requires": ["attic_floor"], "styles": 0, "kind": "item", "at": [0, 1.0, 0], "size": [1.0, 1.6, 0.9], "tint": "#5a4030"},
+        {"id": "attic_music_box", "name": "Wind the music box", "cost": 3, "requires": ["attic_trunk"], "styles": 0, "kind": "item", "at": [0.2, 1.4, 0.9], "size": [0.5, 0.5, 0.4], "tint": "#c9a248"},
+        {"id": "attic_desk", "name": "Dust off the writing table", "cost": 3, "requires": ["attic_floor"], "styles": 3, "kind": "item", "at": [6.8, 0.3, 0], "size": [1.8, 0.9, 1.0]},
+        {"id": "attic_diary", "name": "Find the Lady's diary", "cost": 3, "requires": ["attic_desk"], "styles": 0, "kind": "item", "at": [7.4, 0.45, 1.0], "size": [0.6, 0.5, 0.15], "tint": "#8a3a3a"},
+        {"id": "attic_photos", "name": "Hang the family photographs", "cost": 3, "requires": ["attic_walls"], "styles": 0, "kind": "item", "at": [1.5, 0, 1.2], "size": [2.0, 0.15, 1.0], "tint": "#6a4a3a"},
+        {"id": "attic_mirror", "name": "Polish the tall mirror", "cost": 3, "requires": ["attic_walls"], "styles": 3, "kind": "item", "at": [0, 4.6, 0], "size": [0.3, 1.2, 2.4]},
+        {"id": "attic_dress_form", "name": "Mend the ball-gown dress form", "cost": 3, "requires": ["attic_floor"], "styles": 0, "kind": "item", "at": [1.2, 6.4, 0], "size": [0.8, 0.8, 1.9], "tint": "#e8dcc0"},
+        {"id": "attic_lantern", "name": "Light the hanging lantern", "cost": 3, "requires": ["attic_window"], "styles": 3, "kind": "item", "at": [4.4, 3.6, 2.2], "size": [0.7, 0.7, 0.8]},
+        {"id": "attic_rocking_chair", "name": "Fix the rocking chair", "cost": 3, "requires": ["attic_floor"], "styles": 0, "kind": "item", "at": [5.6, 5.6, 0], "size": [1.0, 1.2, 1.2]},
+        {"id": "attic_telescope", "name": "Restore the brass telescope", "cost": 3, "requires": ["attic_window"], "styles": 0, "kind": "item", "at": [8.4, 4.0, 0], "size": [0.9, 0.9, 1.8], "tint": "#c9a248"},
+        {"id": "attic_rug", "name": "Lay a patchwork rug", "cost": 3, "requires": ["attic_floor"], "styles": 3, "kind": "item", "at": [3.2, 3.4, 0], "size": [2.6, 2.2, 0.05]}
+      ]
+    },
+    {
+      "id": "ballroom",
+      "name": "Ballroom",
+      "ghost": "The Lady of the House",
+      "ghost_pos": [6.6, 6.6, 1.4],
+      "size": [12, 12],
+      "wall_height": 5.5,
+      "map": [0, 2],
+      "greeting": [
+        {"speaker": "The Lady of the House", "text": "The ballroom. We danced here every midsummer. Look: streamers from our very last party, still on the floor."},
+        {"speaker": "Wisp", "text": "Don't worry, ma'am. We've fixed seven rooms already. One more is nothing!"}
+      ],
+      "freed": [
+        {"speaker": "The Lady of the House", "text": "Oh... it's just as it was. No, it's better. It feels lived in again."},
+        {"speaker": "The Musician", "text": "Is everyone ready? Then, at long last: our final song."},
+        {"speaker": "Wisp", "text": "Listen... everyone's coming!"}
+      ],
+      "tasks": [
+        {"id": "ballroom_cobwebs", "name": "Brush down the cobwebs", "cost": 2, "requires": [], "styles": 0, "kind": "remove", "clutter": "cobwebs"},
+        {"id": "ballroom_streamers", "name": "Clear the faded streamers", "cost": 3, "requires": [], "styles": 0, "kind": "remove", "clutter": "streamers", "at": [2, 2.5, 0], "size": [8, 7.5, 0]},
+        {"id": "ballroom_floor", "name": "Polish the dance floor", "cost": 3, "requires": ["ballroom_streamers"], "styles": 0, "kind": "floor"},
+        {"id": "ballroom_windows", "name": "Wash the tall windows", "cost": 3, "requires": ["ballroom_cobwebs"], "styles": 0, "kind": "item", "at": [0, 1.5, 1.0], "size": [0.2, 3.0, 3.4], "tint": "#8fb3c9"},
+        {"id": "ballroom_walls", "name": "Gild the wall panels", "cost": 3, "requires": ["ballroom_windows"], "styles": 3, "kind": "wall"},
+        {"id": "ballroom_doors", "name": "Fix the double doors", "cost": 3, "requires": [], "styles": 3, "kind": "item", "at": [4.5, 0, 0], "size": [2.6, 0.3, 3.4]},
+        {"id": "ballroom_banner", "name": "Hang the welcome-home banner", "cost": 3, "requires": ["ballroom_walls"], "styles": 0, "kind": "item", "at": [1.2, 0, 3.8], "size": [2.8, 0.15, 0.8], "tint": "#c8553d"},
+        {"id": "ballroom_portrait", "name": "Hang the Lady's portrait", "cost": 3, "requires": ["ballroom_walls"], "styles": 0, "kind": "item", "at": [0, 5.4, 2.0], "size": [0.15, 1.6, 2.0], "tint": "#8a5a44"},
+        {"id": "ballroom_chandelier", "name": "Raise the great chandelier", "cost": 3, "requires": ["ballroom_walls"], "styles": 3, "kind": "item", "at": [5.6, 4.6, 3.6], "size": [2.0, 2.0, 1.2]},
+        {"id": "ballroom_stage", "name": "Rebuild the band stage", "cost": 3, "requires": ["ballroom_floor"], "styles": 0, "kind": "item", "at": [8.5, 0.3, 0], "size": [3.2, 2.6, 0.5], "tint": "#6a4a32"},
+        {"id": "ballroom_band_chairs", "name": "Set out chairs for the band", "cost": 3, "requires": ["ballroom_stage"], "styles": 0, "kind": "item", "at": [8.8, 0.6, 0.5], "size": [1.2, 0.8, 0.9], "tint": "#7a4a2e"},
+        {"id": "ballroom_harpsichord", "name": "Tune the harpsichord", "cost": 3, "requires": ["ballroom_stage"], "styles": 0, "kind": "item", "at": [10.2, 0.5, 0.5], "size": [1.4, 1.8, 1.0], "tint": "#5a3a2a"},
+        {"id": "ballroom_candelabras", "name": "Light the candelabras", "cost": 3, "requires": ["ballroom_walls"], "styles": 0, "kind": "item", "at": [11.0, 4.0, 0], "size": [0.6, 0.6, 2.0], "tint": "#c9a248"},
+        {"id": "ballroom_buffet", "name": "Lay out the buffet table", "cost": 3, "requires": ["ballroom_floor"], "styles": 3, "kind": "item", "at": [0.4, 6.4, 0], "size": [1.2, 3.2, 1.0]},
+        {"id": "ballroom_cake", "name": "Bake the celebration cake", "cost": 3, "requires": ["ballroom_buffet"], "styles": 0, "kind": "item", "at": [0.6, 7.5, 1.0], "size": [0.8, 0.8, 0.9], "tint": "#f0c8d0"},
+        {"id": "ballroom_roses", "name": "Arrange the garden roses", "cost": 3, "requires": ["ballroom_floor"], "styles": 0, "kind": "item", "at": [0.3, 10.4, 0], "size": [1.0, 1.0, 1.5], "tint": "#d06a7a"},
+        {"id": "ballroom_guest_chairs", "name": "Set out the guest chairs", "cost": 3, "requires": ["ballroom_floor"], "styles": 3, "kind": "item", "at": [8.0, 10.2, 0], "size": [3.2, 0.8, 1.0]}
       ]
     }
   ]
