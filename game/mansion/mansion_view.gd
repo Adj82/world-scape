@@ -39,6 +39,8 @@ func _story_on_enter() -> void:
 	# Everything restored but the finale never finished (e.g. the app closed mid-way).
 	if MansionData.is_game_complete(GameState.completed_tasks) and not GameState.has_flag("game_complete"):
 		await _finale()
+	# Daily gift last, so it never interrupts the intro, a greeting or the finale.
+	await DailyRewardPopup.maybe_show(self)
 	_busy = false
 
 

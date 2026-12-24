@@ -19,6 +19,11 @@ static func show_for(parent: Node, result: MiniGameResult, game_name: String) ->
 			m.content.add_child(p)
 		var rewards := ModalPanel.label(_rewards_text(result.stars, result.coins), 48)
 		m.content.add_child(rewards)
+		if GameState.has_flag("game_complete"):
+			# [DECIDE] After the finale, stars wait for the next wing (CONTENT_PLAN.md §2.6).
+			var saved := ModalPanel.label("Your stars are saved for the new wing!", 26)
+			saved.add_theme_color_override("font_color", UiTheme.MINT)
+			m.content.add_child(saved)
 		_add_double_coins(m, result, rewards)
 
 	var again := "Next level" if result.won else "Try again"
