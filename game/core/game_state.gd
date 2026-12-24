@@ -6,7 +6,8 @@ signal currency_changed(stars: int, coins: int)
 signal task_completed(task_id: String)
 
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 1
+## 2: added daily_gift and ad_log (older saves load with fresh defaults).
+const SAVE_VERSION := 2
 const DEFAULT_SETTINGS := {"sfx": true, "music": true, "vibration": true}
 
 var stars: int = 0
@@ -16,7 +17,10 @@ var completed_tasks: Dictionary = {}   # task_id -> true
 var decor_choices: Dictionary = {}     # slot/task_id -> chosen style (int)
 var flags: Dictionary = {}             # one-off story flags, e.g. "intro_seen" -> true
 var settings: Dictionary = DEFAULT_SETTINGS.duplicate()
+var daily_gift: Dictionary = DailyRewards.new_state()   # see core/daily_rewards.gd
+var ad_log: Dictionary = _new_ad_log()  # rewarded ads seen today: {"day", "count", "last_unix"}
 var last_result: MiniGameResult = null # not saved; for the result popup
+var _doubled_result: MiniGameResult = null  # not saved; the result whose coins an ad already doubled
 
 
 func _ready() -> void:
@@ -69,6 +73,57 @@ func apply_result(result: MiniGameResult) -> void:
 		stars += result.stars
 		coins += result.coins
 		_changed()
+
+
+## "×2 coins" ad reward: adds the level's coins again (Economy.AD_COIN_MULTIPLIER),
+## at most once per result. Coins only, never stars. Returns the extra coins.
+func double_result_coins(result: MiniGameResult) -> int:
+	if result == null or not result.won or result.coins <= 0 or result == _doubled_result:
+		return 0
+	_doubled_result = result
+	var extra := result.coins * (Economy.AD_COIN_MULTIPLIER - 1)
+	add_coins(extra)
+	return extra
+
+
+# ---------- daily gift ----------
+
+func daily_gift_status() -> Dictionary:
+	return DailyRewards.status(daily_gift, DailyRewards.today())
+
+
+## Claims today's coin gift if there is one. Returns the coins granted (0 = nothing to claim).
+func claim_daily_gift() -> int:
+	var r := DailyRewards.claim(daily_gift, DailyRewards.today())
+	var got: int = r.coins
+	if got <= 0:
+		return 0
+	daily_gift = r.state
+	add_coins(got)   # also saves
+	return got
+
+
+# ---------- rewarded ads (counted for Economy.AD_DAILY_CAP / AD_COOLDOWN_SEC) ----------
+
+func ads_watched_today() -> int:
+	return int(ad_log.count) if int(ad_log.day) == DailyRewards.today() else 0
+
+
+func seconds_since_last_ad() -> float:
+	return Time.get_unix_time_from_system() - float(ad_log.last_unix)
+
+
+func record_ad_watched() -> void:
+	ad_log = {
+		"day": DailyRewards.today(),
+		"count": ads_watched_today() + 1,
+		"last_unix": int(Time.get_unix_time_from_system()),
+	}
+	save_game()
+
+
+static func _new_ad_log() -> Dictionary:
+	return {"day": DailyRewards.NEVER, "count": 0, "last_unix": 0}
 
 
 # ---------- mansion ----------
@@ -127,6 +182,8 @@ func save_game() -> void:
 		"decor_choices": decor_choices,
 		"flags": flags,
 		"settings": settings,
+		"daily_gift": daily_gift,
+		"ad_log": ad_log,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f == null:
@@ -155,9 +212,24 @@ func load_game() -> void:
 		minigame_levels[k] = int(minigame_levels[k])
 	for k in decor_choices:
 		decor_choices[k] = int(decor_choices[k])
+	# Added in save version 2; version 1 saves simply get the defaults.
+	daily_gift = _int_fields(parsed.get("daily_gift", {}), DailyRewards.new_state())
+	ad_log = _int_fields(parsed.get("ad_log", {}), _new_ad_log())
 
 
-## Debug helper: wipe progress.
+## Copies the known keys of `defaults` from `saved` (if it's a Dictionary), cast to int.
+static func _int_fields(saved, defaults: Dictionary) -> Dictionary:
+	var out := defaults.duplicate()
+	if typeof(saved) == TYPE_DICTIONARY:
+		for k in defaults:
+			if saved.has(k):
+				out[k] = int(saved[k])
+	return out
+
+
+## Wipe progress. Settings, the daily-gift calendar and today's ad count are
+## kept: they're about the player and the clock, not about progress, and keeping
+## them means a reset can't be used to claim today's gift or ads twice.
 func reset_progress() -> void:
 	stars = 0
 	coins = Economy.STARTING_COINS

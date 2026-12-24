@@ -15,6 +15,17 @@ const PRICE_HINT := 100            # Séance, Cursed Vines
 const PRICE_AUTO_X := 80           # Séance
 const PRICE_CONTINUE := 120        # Cursed Vines (+1 life)
 
+# Rewarded ads (GDD §6). Ads only ever give coins or a booster, never stars.
+const AD_COIN_MULTIPLIER := 2      # "×2 coins" after a win doubles that level's coins, once
+const AD_DAILY_CAP := 20           # [DECIDE] max rewarded ads per local day (all placements together)
+const AD_COOLDOWN_SEC := 0         # [DECIDE] seconds between rewarded ads; 0 = no cooldown
+
+# Daily gift (GDD §6): a 7-day calendar of coins, claimable once per local day.
+# Stars are never given here: they come only from winning levels.
+const DAILY_GIFT_COINS := [50, 75, 100, 125, 150, 200, 300]   # [DECIDE] day 1..7, then wraps to day 1
+const DAILY_STREAK_RESETS := false # [DECIDE] false = missing a day just pauses the calendar;
+                                   #          true  = missing a day restarts it at day 1
+
 
 ## Rewards for finishing a level. Losing gives nothing.
 static func rewards_for(won: bool, perfect: bool) -> Dictionary:
