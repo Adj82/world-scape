@@ -125,6 +125,37 @@ def drop_islands(img):
     return img, removed
 
 
+def clean_edges(img, bg):
+    """Shave 1 px off the outline and remove background-colour spill in a thin band
+    along it, so no magenta fringe shows in game. Pixels deeper inside are untouched
+    (purple wallpaper stays purple)."""
+    a = img.getchannel("A")
+    a = a.filter(ImageFilter.MinFilter(3))
+    img.putalpha(a)
+    band = a.point(lambda v: 255 if v > 0 else 0).filter(ImageFilter.MinFilter(9))   # interior
+    px = img.load()
+    bp = band.load()
+    w, h = img.size
+    # Spill is the background's dominant channels exceeding the rest; for magenta, r & b over g.
+    hi = [i for i in range(3) if bg[i] > 128]
+    lo = [i for i in range(3) if bg[i] <= 128]
+    if not hi or not lo:
+        return img
+    for y in range(h):
+        for x in range(w):
+            r, g, b, al = px[x, y]
+            if al == 0 or bp[x, y]:
+                continue
+            c = [r, g, b]
+            m = min(c[i] for i in hi)
+            ref = max(c[i] for i in lo)
+            if m > ref:
+                for i in hi:
+                    c[i] -= (m - ref)
+            px[x, y] = (c[0], c[1], c[2], al)
+    return img
+
+
 def fit(img, size, keep_bg, stretch=False):
     tw, th = size
     if keep_bg:
@@ -168,6 +199,7 @@ def main():
     if not keep_bg:
         img, bg = remove_background(img)
         img, removed = drop_islands(img)
+        img = clean_edges(img, bg)
         print(f"background #{bg[0]:02x}{bg[1]:02x}{bg[2]:02x} removed; {removed} stray piece(s) dropped")
     out, ratio = fit(img, size, keep_bg, stretch)
     if stretch and not 0.9 <= ratio <= 1.1:

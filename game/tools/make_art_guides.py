@@ -14,6 +14,8 @@ Output (outside game/, so it never ships): art_guides/<room>/...
     <room>_shell.png          empty room: floor, two walls, base slab
     <task_id>.png             one per item task (all styles share the guide)
     <task_id>_context.png     the room with this item highlighted (for scale)
+    ai/<name>_<W>x<H>.png     the guide on flat magenta, padded to a standard aspect
+                              ratio and upscaled: the file to upload to the image tool
 and art_guides/manifest.json: for each art file the game looks for, its
 target pixel size, the guide, and the task's name/room/styles.
 Keep these constants in sync with mansion/iso.gd and mansion/room_view.gd.
@@ -38,6 +40,32 @@ TOP, LEFT, RIGHT = (205, 205, 210), (150, 150, 160), (105, 105, 118)  # light fr
 EDGE = (40, 40, 50)
 FLOOR, WALL_L, WALL_R, SLAB_C = (190, 170, 140), (120, 110, 130), (165, 150, 170), (80, 72, 90)
 HILITE = (255, 120, 60)
+MAGENTA = (255, 0, 255)
+ASPECTS = [("1x1", 1.0), ("3x4", 3 / 4), ("4x3", 4 / 3), ("9x16", 9 / 16), ("16x9", 16 / 9)]
+
+
+def ai_version(render, out_dir, name):
+    """Render with a magenta backdrop, pad to the nearest standard aspect, upscale."""
+    global BG
+    old, BG = BG, MAGENTA
+    try:
+        img = render()
+    finally:
+        BG = old
+    w, h = img.size
+    tag, aspect = min(ASPECTS, key=lambda a: abs(a[1] - w / h) / a[1])
+    if w / h < aspect:
+        cw, ch = round(h * aspect), h
+    else:
+        cw, ch = w, round(w / aspect)
+    cw, ch = int(cw * 1.10), int(ch * 1.10)   # margin, so the subject never sits in a corner
+    c = Image.new("RGB", (cw, ch), MAGENTA)
+    c.paste(img, ((cw - w) // 2, (ch - h) // 2))
+    k = 1920 / max(cw, ch)
+    c = c.resize((round(cw * k), round(ch * k)), Image.LANCZOS)
+    os.makedirs(out_dir, exist_ok=True)
+    c.save(os.path.join(out_dir, f"{name}_{tag}.png"))
+    return tag
 
 
 def to_screen(x, y, z):
@@ -86,8 +114,11 @@ class Canvas:
         self.d.line([self.pt(to_screen(*a3)), self.pt(to_screen(*b3))], fill=fill,
                     width=max(1, round(width * self.k)))
 
+    def final(self):
+        return self.img.resize(self.size, Image.LANCZOS)
+
     def save(self, path):
-        self.img.resize(self.size, Image.LANCZOS).save(path)
+        self.final().save(path)
 
 
 def draw_box(c, at, size, colors=(TOP, LEFT, RIGHT), outline=EDGE, ticks=True):
@@ -145,10 +176,23 @@ def main():
         draw_shell(c, W, D, H)
         shell_png = os.path.join(rdir, f"{rid}_shell.png")
         c.save(shell_png)
-        for state in ("haunted", "restored"):
-            manifest["files"][f"{rid}_shell_{state}.png"] = {
-                "room": rid, "kind": "shell", "state": state, "size": list(c.size),
+        def shell_render():
+            cc = Canvas(srect)
+            draw_shell(cc, W, D, H)
+            return cc.final()
+        tag = ai_version(shell_render, os.path.join(rdir, "ai"), f"{rid}_shell")
+        wall = next((t for t in room["tasks"] if t.get("kind") == "wall"), None)
+        wall_styles = int(wall.get("styles", 0)) if wall else 0
+        names = [(f"{rid}_shell_haunted.png", "haunted", 0)]
+        if wall_styles:
+            names += [(f"{rid}_shell_restored_{s}.png", "restored", s) for s in range(1, wall_styles + 1)]
+        else:
+            names += [(f"{rid}_shell_restored.png", "restored", 0)]
+        for fname, state, style in names:
+            manifest["files"][fname] = {
+                "room": rid, "kind": "shell", "state": state, "style": style, "size": list(c.size),
                 "guide": os.path.relpath(shell_png, os.path.dirname(OUT)).replace("\\", "/"),
+                "ai_guide": f"art_guides/{rid}/ai/{rid}_shell_{tag}.png",
                 "outdoor": bool(room.get("outdoor", False))}
 
         items = [t for t in room["tasks"] if t.get("kind") == "item"]
@@ -159,6 +203,12 @@ def main():
             draw_box(c, at, size)
             guide = os.path.join(rdir, f"{t['id']}.png")
             c.save(guide)
+
+            def item_render(t=t, rect=rect):
+                cc = Canvas(rect)
+                draw_box(cc, t["at"], t["size"])
+                return cc.final()
+            tag = ai_version(item_render, os.path.join(rdir, "ai"), t["id"])
 
             # Context: the room with this item highlighted (scale and placement reference).
             ctx = Canvas(srect)
@@ -176,7 +226,8 @@ def main():
                     "room": rid, "kind": "item", "task": t["id"], "name": t["name"],
                     "style": s, "styles": int(t.get("styles", 0)),
                     "size": list(c.size), "box_tiles": size, "at_tiles": at,
-                    "guide": os.path.relpath(guide, os.path.dirname(OUT)).replace("\\", "/")}
+                    "guide": os.path.relpath(guide, os.path.dirname(OUT)).replace("\\", "/"),
+                    "ai_guide": f"art_guides/{rid}/ai/{t['id']}_{tag}.png", "aspect": tag}
         print(f"{rid}: shell {c.size if not items else ''} + {len(items)} items")
     mpath = os.path.join(OUT, "manifest.json")
     if only and os.path.exists(mpath):   # merge with the existing manifest

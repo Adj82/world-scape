@@ -4,11 +4,17 @@ extends RefCounted
 ## lines: Array of {"speaker": String, "text": String}.
 ## Await the returned ModalPanel's `closed` signal to continue afterwards.
 ## docked = true keeps the scene visible above the box (used by the finale).
+## mood sets the portraits: "greeting" (ghosts haunted and sad), "freed"
+## (bright and happy), "finale" (freed, Wisp's bell lit), "" (freed, neutral).
+## A line may override with "expression" and/or "freed" keys.
 
 const LETTER_SPEAKER := "A letter"
 
 
-static func play(parent: Node, lines: Array, docked: bool = false) -> ModalPanel:
+const MOOD_EXPRESSION := {"greeting": "sad", "freed": "happy", "finale": "happy"}
+
+
+static func play(parent: Node, lines: Array, docked: bool = false, mood: String = "") -> ModalPanel:
 	var m := ModalPanel.open(parent, "", 1100.0)
 	if docked:
 		m.dock_bottom()
@@ -20,8 +26,14 @@ static func play(parent: Node, lines: Array, docked: bool = false) -> ModalPanel
 	row.add_theme_constant_override("separation", 28)
 	m.content.add_child(row)
 
-	var portrait := GhostPortrait.new()
-	row.add_child(portrait)
+	var frame := Control.new()
+	frame.custom_minimum_size = Vector2(220, 220)
+	row.add_child(frame)
+	var portrait := GhostPortrait.new()       # the letter, or an unknown speaker
+	frame.add_child(portrait)
+	var face := CharacterArt.new()            # the cast (real art drops in automatically)
+	face.set_anchors_preset(Control.PRESET_FULL_RECT)
+	frame.add_child(face)
 
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -42,8 +54,19 @@ static func play(parent: Node, lines: Array, docked: bool = false) -> ModalPanel
 		var who: String = line.get("speaker", "")
 		speaker.text = who
 		text.text = line.get("text", "")
-		portrait.who = who
-		portrait.queue_redraw()
+		var id := CharacterArt.id_for_speaker(who)
+		face.visible = id != ""
+		portrait.visible = id == ""
+		if id != "":
+			var is_wisp := id == "wisp"
+			face.character_id = id
+			face.freed = bool(line.get("freed", is_wisp or mood != "greeting"))
+			face.finale = mood == "finale"
+			face.expression = str(line.get("expression",
+					"neutral" if is_wisp and mood == "greeting" else MOOD_EXPRESSION.get(mood, "neutral")))
+		else:
+			portrait.who = who
+			portrait.queue_redraw()
 
 	var next_btn := Button.new()
 	next_btn.custom_minimum_size = Vector2(260, 84)

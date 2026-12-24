@@ -56,14 +56,12 @@ static func poll(key: String, work: Callable, forget: bool = false):
 	elif not _results.has(key):
 		request(key, work)
 		return null
-	var r = _results.get(key)
-	if forget:
-		_results.erase(key)
-		_order.erase(key)
-	return r
+	return _take(key, forget)
 
 
 ## Blocks until `key` is generated (tests, or when waiting isn't possible).
+## Doesn't collect other finished tasks first: with many brewing at once that
+## could evict this key from the bounded cache before it is returned.
 static func get_now(key: String, work: Callable, forget: bool = false):
 	request(key, work)
 	if _tasks.has(key):
@@ -71,7 +69,18 @@ static func get_now(key: String, work: Callable, forget: bool = false):
 		WorkerThreadPool.wait_for_task_completion(t[0])
 		_tasks.erase(key)
 		_store(key, t[1])
-	return poll(key, work, forget)
+	if _failed.has(key) or not _results.has(key):
+		_failed.erase(key)
+		_put(key, work.call())
+	return _take(key, forget)
+
+
+static func _take(key: String, forget: bool):
+	var r = _results.get(key)
+	if forget:
+		_results.erase(key)
+		_order.erase(key)
+	return r
 
 
 ## Moves finished tasks into the result cache.

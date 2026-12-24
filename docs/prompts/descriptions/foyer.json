@@ -1,0 +1,77 @@
+{
+  "_doc": "Art descriptions for one room. tools/make_prompts.py combines these with art_guides/manifest.json into docs/prompts/<room>.md. front: right_wall (front = the block's LEFT face), left_wall (front = the block's RIGHT face), free (stands in the room), floor (lies flat), hanging (hangs from the ceiling). styles: one line per decor style (1 Classic walnut & brass, 2 Rose: brick red & gold, 3 Moonlit: blue & silver). Items without styles use 'look'.",
+  "room": "foyer",
+  "room_name": "Grand Foyer",
+  "shell": {
+    "haunted": "the empty Grand Foyer of an abandoned haunted Victorian mansion: faded dusty violet-grey damask wallpaper peeling at the seams, a few cracks in the plaster, dark wood wainscot panels on the lower walls, a dull dusty wooden plank floor with gaps and a few loose boards, cold blue moonlight falling across the floor, soft dust in the air",
+    "restored": "the same Grand Foyer fully restored and warm: polished honey-coloured wood plank floor, glossy wainscot panels, clean plaster, a crown moulding along the top of the walls, warm golden lamplight instead of moonlight",
+    "wall_styles": [
+      "rich plum-purple damask wallpaper with a soft gold pattern",
+      "deep teal-green wallpaper with a delicate climbing-leaf pattern in cream",
+      "warm terracotta wallpaper with thin cream pinstripes"
+    ]
+  },
+  "items": {
+    "foyer_door": {
+      "front": "right_wall",
+      "subject": "the grand front door of a Victorian mansion: a tall double door in a carved frame, with a half-round fanlight window above it",
+      "styles": [
+        "Classic: warm walnut wood panels, polished brass handles, knocker and hinges, a clear glass fanlight",
+        "Rose: painted deep brick red (#C8553D) with gold trim, round brass knocker, rose-pattern stained glass in the fanlight",
+        "Moonlit: painted soft blue (#5F7FBF) with silver handles, a crescent-moon and stars pattern in the fanlight glass"
+      ]
+    },
+    "foyer_stairs": {
+      "front": "left_wall_stairs",
+      "subject": "a grand wooden staircase running along the left wall, its steps rising from the front of the room towards the back, with a carved wooden banister and turned balusters on the open side, a soft carpet runner down the middle of the steps",
+      "look": "warm walnut wood, a deep red carpet runner held by brass stair rods, a carved newel post with a round finial at the bottom"
+    },
+    "foyer_windows": {
+      "front": "left_wall",
+      "subject": "a tall arched Victorian window set into the wall, with white-painted wooden frames and small panes, a deep window sill",
+      "look": "clean sparkling glass panes with a hint of a starry evening sky beyond, cream painted frames, short velvet curtains tied back at the sides in deep green"
+    },
+    "foyer_rug": {
+      "front": "floor",
+      "subject": "a large rectangular rug lying flat on the floor, seen from above at the game angle, with a woven border and a fringe on the short ends",
+      "styles": [
+        "Classic: a Persian-style rug in warm cream, honey and walnut brown with an ornate medallion",
+        "Rose: a rug in brick red and rose pink with a gold floral border",
+        "Moonlit: a rug in soft navy and dusty blue with a silver star-and-moon border"
+      ]
+    },
+    "foyer_clock": {
+      "front": "right_wall",
+      "subject": "a tall Victorian grandfather clock",
+      "look": "warm polished walnut wood with soft carved details, a round cream clock face with elegant black hands and Roman numerals, a small arched crown on top, a long glass window in the trunk showing a brass pendulum"
+    },
+    "foyer_chandelier": {
+      "front": "hanging",
+      "subject": "an ornate chandelier with lit candles, seen from slightly above at the game angle, ending at the top in a short decorative ceiling fitting (no long chain: the game draws the chain)",
+      "styles": [
+        "Classic: polished brass arms with warm candle flames and a few clear crystal drops",
+        "Rose: gold arms with rose-pink glass cups and blush crystal drops",
+        "Moonlit: silver arms with pale blue glass cups and clear moonstone-like crystal drops"
+      ]
+    },
+    "foyer_fireplace": {
+      "front": "right_wall",
+      "subject": "a Victorian fireplace against the wall: a carved stone or wood mantelpiece with a mantel shelf, a black iron grate with a cheerful crackling fire, brass fender in front",
+      "look": "cream marble mantel with soft carved scrolls, a warm glowing fire, two small candlesticks on the mantel shelf"
+    },
+    "foyer_portrait": {
+      "front": "left_wall",
+      "subject": "a family portrait in an ornate gilded frame hanging flat on the wall: a painted group of a kind Edwardian lady, her small daughter and a little ghost-like mint cat, painted in a soft old-master style, warm and friendly",
+      "look": "a heavy gold frame with carved corners, rich warm oil-painting colours, a tiny brass name plate with no readable text"
+    },
+    "foyer_plant": {
+      "front": "free",
+      "subject": "a potted plant on the floor: a tall leafy plant in a decorative pot",
+      "styles": [
+        "Classic: a kentia palm in a glazed honey-brown ceramic pot with a brass rim",
+        "Rose: a blooming rose bush with pink and red roses in a brick-red terracotta pot",
+        "Moonlit: a silvery-blue eucalyptus and fern arrangement in a blue-and-white porcelain pot"
+      ]
+    }
+  }
+}

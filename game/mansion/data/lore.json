@@ -1,0 +1,638 @@
+{
+  "_doc": "Lore & voice pack (readable version + integration notes: docs/LORE.md). Pure data, no code depends on it yet. rooms: <room_id> -> {haunted, restored, locked}: one-line house-map captions. mementos: one per ghost, earned when that ghost is freed (room = the room whose completion frees them; the Lady is freed by the ballroom). Fields: id, ghost (speaker name as in rooms.json), room, name, icon (brief for the artist; art hook suggestion: assets/art/album/<id>.png), memory (the album text). pages: collectible letters/diary pages in reading order. Fields: id, room, trigger ('intro' = shown before the first-launch intro; 'task' = shown when `task` is completed), task (a task id from rooms.json, or null), kind (letter | note | log | recipe | card | diary | drawing | score | programme | photo | invitation), title, from, date, text ('\\n' = new line). Ownership can be derived from save data (page owned = its task is in completed_tasks, or intro_seen; memento owned = its room is complete), so no new save fields are needed except optional 'read' flags. reconcile = true marks plot specifics that must be checked against docs/STORY.md (rooms 4-8 task ids come from the rooms branch and are not merged yet). wisp: Wisp's bubble lines, each 3-12 words. tips: shown once each (suggested flag 'tip_<key>'). idle: 'any' + per-room pools, swapped for late_game after the finale. minigame: before (any + per game id), win, perfect, lose, booster, quit. daily_gift: index = gift slot 0..6. ad_reward, not_enough_stars, room_complete (<room_id> -> line), milestone ('25' | '50' | '75' -> lines), page_found, memento, late_game.",
+  "version": 1,
+
+  "rooms": {
+    "foyer": {
+      "haunted": "Cobwebs on the chandelier, and a clock stopped at 11:59.",
+      "restored": "Polished brass, a ticking clock, and a door that opens for family.",
+      "locked": "The front door. It has been waiting for you."
+    },
+    "kitchen": {
+      "haunted": "A cold stove, rattling pots, and rats who think they own the place.",
+      "restored": "Warm bread, shining copper, and a kettle that's always on.",
+      "locked": "Something in here still smells faintly of cinnamon."
+    },
+    "library": {
+      "haunted": "Ten thousand books on the floor, and one letter missing.",
+      "restored": "Every book on its shelf, every lamp lit, and very, very quiet.",
+      "locked": "Behind this door: an extremely loud silence."
+    },
+    "music_room": {
+      "haunted": "A silent piano under dust sheets, holding its breath.",
+      "restored": "Every string in tune, and a waltz that never hurries.",
+      "locked": "Something behind this door is humming, very softly."
+    },
+    "nursery": {
+      "haunted": "Scattered toys, a cold little bed, and giggles from nowhere.",
+      "restored": "Paper stars, sleepy bears, and Wisp's old basket by the bed.",
+      "locked": "Giggling? No. Surely not. ...Giggling."
+    },
+    "garden": {
+      "haunted": "Purple vines over everything, and a fountain full of secrets.",
+      "restored": "Roses, birdsong, and a fountain that grants small wishes.",
+      "locked": "Purple vines press against the glass from outside."
+    },
+    "attic": {
+      "haunted": "Dark as a closed book, with a diary nobody can read.",
+      "restored": "Lantern-light, old trunks, and the whole sky in a round window.",
+      "locked": "Locked. The key is somewhere it really shouldn't be."
+    },
+    "ballroom": {
+      "haunted": "Faded streamers from a party that never finished.",
+      "restored": "Gold, roses and candlelight. The band is waiting for you.",
+      "locked": "Faint music, from a party that never quite ended."
+    }
+  },
+
+  "mementos": [
+    {
+      "id": "memento_doorkeeper_button",
+      "ghost": "The Doorkeeper",
+      "room": "foyer",
+      "name": "The Pink-Thread Button",
+      "icon": "A large polished brass coat button, still sewn to a scrap of navy wool with bright pink thread in a lopsided, very amateur cross. One warm gold glint on the rim.",
+      "memory": "On my first morning in this house I bowed so low to the Lady's mother that a button shot off my coat and rolled under the hall table. A doorkeeper with a gap in his buttons! I wished the floor would swallow me.\nThen a small girl crawled out from under that table with the button in her fist. The young Lady, eight years old, carrying the sewing box she was strictly forbidden to touch. She sewed it back on right there on the bottom stair, with pink thread, very crooked, and told me a doorkeeper should never be afraid of anybody.\nForty years I kept that button exactly as she sewed it. The tailor offered to fix it every spring, and every spring I said no.\nOn the night of the Midsummer Ball she ran past me up the stairs, laughing, and called back, \"Don't lock up yet. I'll be back for the song.\" So I held the door for her. I suppose I never quite stopped.",
+      "reconcile": false
+    },
+    {
+      "id": "memento_cook_biscuit_tin",
+      "ghost": "The Cook",
+      "room": "kitchen",
+      "name": "The Biscuit Tin",
+      "icon": "A round, dented red tin with little gold stars painted on the lid. The lid sits slightly ajar, and there is one tiny floury paw print on top.",
+      "memory": "I kept a biscuit tin by the stove for anyone who looked like they needed a biscuit, which in my experience is everybody.\nOne cold morning, that last spring, I lifted the lid and found it empty of biscuits and full of kitten. A tiny grey scrap of a thing, no bigger than a teacup, purring like a kettle about to sing. I never did find out who ate the biscuits, though I have my suspicions about a certain doorkeeper.\nLittle Pip took one look and named her Wisp, \"because she's only a wisp of a cat\". From that day the two of them were never apart, and I was never again allowed to put the lid on that tin.\nOn Midsummer morning I baked for a hundred guests, same as every year. But the Lady didn't touch her breakfast, and the Lady always touched her breakfast. I knew something was weighing on her. I thought a slice of honey cake would fix it. It usually did.",
+      "reconcile": true
+    },
+    {
+      "id": "memento_scholar_bookmark",
+      "ghost": "The Scholar",
+      "room": "library",
+      "name": "The Silver Bookmark",
+      "icon": "A slim silver bookmark shaped like a quill, a tiny house engraved near the tip and the Roman numeral C below it, with a soft lilac ribbon tassel.",
+      "memory": "The Lady gave me this bookmark the day I finished the ninety-ninth chapter of the house history: ninety-nine chapters of weddings, floods, birthdays, and one very memorable goose.\nChapter One Hundred was to be called \"The Last Midsummer\". I knew about the sale, you see. I filed the letters myself, on the top shelf, where I keep the things I would rather not read. So I laid this bookmark in the blank page and promised myself I would write it after the ball.\nI taught Pip to read at that desk. She learned \"cat\" first, then \"cake\", then \"secret\", which in hindsight ought to have worried me. I also lost my spectacles eleven times that summer, and found them once. On the cat.\nThe bookmark is still waiting at the blank page. Perhaps this house will give me a happier chapter to write instead.",
+      "reconcile": false
+    },
+    {
+      "id": "memento_musician_tuning_fork",
+      "ghost": "The Musician",
+      "room": "music_room",
+      "name": "The Silver Tuning Fork",
+      "icon": "A slender silver tuning fork with a small pale-blue ribbon bow on the stem, and three faint lilac sound-rings shimmering around the prongs.",
+      "memory": "When the Lady was a girl she played everything as though the piano were on fire. Scales, hymns, lullabies, all at a gallop. So I gave her this fork and told her: strike it, and listen until it has quite finished. Don't play a note until the silence has had its turn.\nShe rolled her eyes at me. Then she listened.\nAfter that her waltzes went slowly, so nobody ever had to hurry: not the dancers, not the Doorkeeper with his creaky knee, not the little ones dancing on their parents' shoes.\nEvery Midsummer I wrote her a new waltz. Thirty of them. The thirty-first was to be the last, played at midnight for the house itself.\nThat evening I struck this fork and tuned every string. I waited for the silence to have its turn. And by the time it had, she was gone up the stairs, and the silence simply kept it.",
+      "reconcile": true
+    },
+    {
+      "id": "memento_child_mouse",
+      "ghost": "The Child",
+      "room": "nursery",
+      "name": "Wisp's Knitted Mouse",
+      "icon": "A lumpy knitted mouse in pink and mint wool, one button eye, one chewed ear, and a ridiculously long yarn tail trailing off the edge of the icon.",
+      "memory": "I knitted this mouse all by myself. Cook helped with the hard bits. And the middle bits. It has one eye because the other one is hiding, which is my best joke.\nWisp loved it so much she carried it everywhere. Even into the soup, once.\nI am the best hider in the whole house. I hid the Scholar's glasses eleven times. I hid the Doorkeeper's keys in the bread bin. I hid a whole letter of Mama's once, a really important one, but I put it back! Mostly back. In the piano bench, which is nearly the same as back.\nThen the grown-ups started putting everything in boxes, and I didn't like it at all. Boxes are for hiding things, not for taking them away.\nSo I made a plan. A secret one. Wisp was in charge of guarding. She fell asleep, but she meant to.",
+      "reconcile": true
+    },
+    {
+      "id": "memento_gardener_seeds",
+      "ghost": "The Gardener",
+      "room": "garden",
+      "name": "A Packet of \"Pip's Pink\"",
+      "icon": "A small brown-paper seed packet tied with garden string, hand-lettered PIP'S PINK above a pencil sketch of a pink rose, with earthy thumbprints on one corner.",
+      "memory": "I bred this rose the summer Pip was born. Took me nine tries. Pinker than a sunset and stubborn as a mule, so it suited her. Don't go telling people I named a rose. Hmph.\nShe grew up on my shoulders, that one. Piggyback round the hedges, piggyback to the fountain, where I taught her to toss a pebble and make a wish. \"You've got to mean it,\" I told her, \"or the fountain won't bother.\"\nWell. She meant everything, that child. Her mother was the same.\nThat last night I looked up and saw the Lady at the attic window with the moon behind her, and I swear the whole garden held its breath. By morning the purple vines were creeping down the wall. Not from any seed of mine.\nI've kept these seeds dry for fifty years, just in case. Plant them where the vines were. It'll do the soil good.",
+      "reconcile": true
+    },
+    {
+      "id": "memento_lady_locket",
+      "ghost": "The Lady of the House",
+      "room": "ballroom",
+      "name": "The Household Locket",
+      "icon": "An oval gold locket hanging open on a lilac ribbon, a single pearl drop below. Inside, a tiny sepia photograph of seven round figures and one blurry kitten on a front step.",
+      "memory": "My mother told me a house is just walls until somebody loves it. I thought that was the sort of thing you say to children. Then I grew up in this one, and found out she was right.\nInside this locket is the tiniest copy of our photograph on the front steps, the one where Pip's kitten is escaping and the Gardener is losing his fight with a smile. After I signed the papers, I wore it every day.\nOn Midsummer night I climbed to the attic, held it tight, and wished with all my heart that the house would wait for us. I meant it the way Pip means things. The house heard. It kept every one of us, safe and stuck, like flowers pressed in a book.\nI never meant to keep anyone here. Now the rooms are full of light again, and I can finally let go. Hold on to it for me, dear. It's your family too.",
+      "reconcile": true
+    }
+  ],
+
+  "pages": [
+    {
+      "id": "page_solicitor",
+      "room": "foyer",
+      "trigger": "intro",
+      "task": null,
+      "kind": "letter",
+      "title": "A letter from Thimble, Thimble & Thimble",
+      "from": "F. Thimble, Solicitor",
+      "date": "This winter",
+      "text": "Dear Sir or Madam,\nIn accordance with the wishes of our client, Miss P., the house and everything in it now pass to you, her relative. The key is enclosed.\nI must be honest. Our firm has been unable to open the front door for fifty years. My grandfather tried. My father tried. I tried, and a stern voice from inside asked me to wipe my feet. Miss P. assured us it will open for family.\nAlso enclosed: a second envelope, sealed, marked \"For the ballroom\". She was most firm that you should not open it early.\nYours, with some nervousness,\nF. Thimble",
+      "reconcile": false
+    },
+    {
+      "id": "page_door_note",
+      "room": "foyer",
+      "trigger": "task",
+      "task": "foyer_door",
+      "kind": "note",
+      "title": "A note pushed under the front door",
+      "from": "A. Pike, clerk to Thimble, Thimble & Thimble",
+      "date": "Three weeks after Midsummer, fifty years ago",
+      "text": "To whoever is inside,\nThe buyer sends his regards and his deepest confusion. The key turns, but the door does not open. The windows will not budge. The purple vines along the drive grew a full yard while I ate my sandwich.\nI am fairly sure a small grey cat glared at me from the window. I am entirely sure a stern voice told me to wipe my feet.\nThe sale is postponed until further notice. If you could see your way to opening the door, the firm would be most grateful.\nA. Pike (clerk)",
+      "reconcile": true
+    },
+    {
+      "id": "page_doorkeeper_log",
+      "room": "foyer",
+      "trigger": "task",
+      "task": "foyer_clock",
+      "kind": "log",
+      "title": "The Doorkeeper's logbook, last page",
+      "from": "The Doorkeeper",
+      "date": "Midsummer night",
+      "text": "MIDSUMMER BALL. Weather: warm. Boots: polished.\n8:00  Guests arriving. Front steps swept twice.\n9:15  Miss Pip discovered under the coat pile. Returned to Cook.\n10:40  Gardener in the ballroom with two hundred roses. Muddy. Reminded him of the mat.\n11:52  The Lady ran up the stairs, toward the attic. Said: don't lock up yet, back for the song.\n11:58  Holding the door.\n11:59  The clock has stopped. Odd. The vines at the window are moving. Will report it in the morn",
+      "reconcile": true
+    },
+    {
+      "id": "page_cook_recipe",
+      "room": "kitchen",
+      "trigger": "task",
+      "task": "kitchen_stove",
+      "kind": "recipe",
+      "title": "Recipe: Midsummer Honey Cake",
+      "from": "The Cook",
+      "date": "Midsummer week",
+      "text": "Serves 100, or the Gardener and 99 others.\n12 cups of flour, sifted twice (once for luck).\n3 jars of the Gardener's honey. Ask nicely. Ask twice.\n24 eggs, 4 pounds of butter, a pinch of salt, and the zest of everything yellow in the larder.\nBake low and slow, until the whole house smells of summer.\nIce with cream. Scatter with Pip's Pink rose petals.\nPip's slice: extra cherries.\nDoorkeeper's slice: hide it, or the child will.\nWisp: NO CAKE. A saucer of cream and not one drop more, whatever she says.",
+      "reconcile": false
+    },
+    {
+      "id": "page_cook_note",
+      "room": "kitchen",
+      "trigger": "task",
+      "task": "kitchen_table",
+      "kind": "note",
+      "title": "A note on the warming drawer",
+      "from": "The Cook",
+      "date": "Midsummer week",
+      "text": "Mr. Doorkeeper,\nYour supper is in the warming drawer: kipper, potatoes and the good mustard. Eat it SITTING DOWN. A door can mind itself for ten minutes. Doors have been doing it for centuries.\nIf the child offers to carry your plate, say no. Last time the kipper went to the cat and the potatoes went in the umbrella stand.\nAnd stop fretting about after Midsummer. Whatever happens, I'll see you fed. I always have.\nCook\nP.S. I know it was you who ate the biscuits. There are crumbs on your famous coat.",
+      "reconcile": false
+    },
+    {
+      "id": "page_cook_letter",
+      "room": "kitchen",
+      "trigger": "task",
+      "task": "kitchen_lamp",
+      "kind": "letter",
+      "title": "A letter that was never posted",
+      "from": "The Cook",
+      "date": "Three weeks before Midsummer",
+      "text": "Dearest sister,\nIt's settled. The house is sold, and we all leave the morning after Midsummer. The Lady told us herself, in the kitchen, standing up, which she never does. She has written every one of us a reference in her own hand, and given us each a little purse I'm certain she can't spare.\nI'll come to you by the sea, if you'll have me. I'll bring my good pans.\nThe worst of it is the child. Pip keeps unpacking. Every box we fill, she empties. I haven't the heart to stop her.\nYour loving sister",
+      "reconcile": true
+    },
+    {
+      "id": "page_scholar_card",
+      "room": "library",
+      "trigger": "task",
+      "task": "library_desk",
+      "kind": "card",
+      "title": "Catalogue card, item 101",
+      "from": "The Scholar",
+      "date": "Midsummer Eve",
+      "text": "CORRESPONDENCE OF THE LADY OF THE HOUSE\nItem 101. Letter to the Musician, dated Midsummer Eve. One page, lilac paper, smells faintly of honey cake.\nStatus: MISSING.\nLast seen: on this desk at four o'clock, beside my spectacles (also missing).\nPrime suspect: P., aged seven, who asked me at five to four what \"confidential\" means.\nSecond suspect: the cat.\nAction: search the house after the ball.",
+      "reconcile": false
+    },
+    {
+      "id": "page_star_chart",
+      "room": "library",
+      "trigger": "task",
+      "task": "library_chart",
+      "kind": "note",
+      "title": "Notes in the margin of the star chart",
+      "from": "The Scholar",
+      "date": "The week before Midsummer",
+      "text": "Summer sky, observed from the attic window by myself and my assistant (P., aged seven, standing on a hatbox).\nMy assistant insists the bright cluster to the east is a cat. I have explained that it is a well-known constellation with a proper name. My assistant has explained that it has ears.\nIt is now labelled THE CAT on the chart, in crayon.\nThe Lady joined us at eleven and stayed until the candle ran out. She said that from up there the house looks as if it's dreaming. She didn't sound sad when she said it. Not quite.",
+      "reconcile": false
+    },
+    {
+      "id": "page_sale_letter",
+      "room": "library",
+      "trigger": "task",
+      "task": "library_shelves2",
+      "kind": "letter",
+      "title": "A letter filed on the very top shelf",
+      "from": "B. Thimble, Solicitor",
+      "date": "A month before Midsummer, fifty years ago",
+      "text": "Dear Madam,\nThe sale is agreed. The buyer, a quiet gentleman who collects houses the way other people collect stamps, will take possession on the morning after Midsummer. He has kindly agreed that your Midsummer Ball may go ahead as planned.\nI know this is not the letter you hoped for. The roof, the bank and the years have left us no other road.\nIf it is any comfort, he has promised in writing to keep the roses.\nWith real regret,\nB. Thimble",
+      "reconcile": true
+    },
+    {
+      "id": "page_letter_101",
+      "room": "music_room",
+      "trigger": "task",
+      "task": "music_bench",
+      "kind": "letter",
+      "title": "Letter 101, found inside the piano bench",
+      "from": "The Lady of the House",
+      "date": "Midsummer Eve",
+      "text": "My dear old friend,\nTomorrow night will be the last ball this house ever holds for us. I can't bring myself to make a speech. You know I'm hopeless at endings.\nSo I'm asking you instead: play one final song at midnight. Something for the house, so it's the last thing these walls hear before we go. Play it slowly. Nobody should have to hurry tonight.\nI'll be listening, wherever I am in the house.\nYours, ever since the tuning fork,\nL.",
+      "reconcile": true
+    },
+    {
+      "id": "page_waltz_score",
+      "room": "music_room",
+      "trigger": "task",
+      "task": "music_stand",
+      "kind": "score",
+      "title": "Sheet music: The Midsummer Waltz No. 31",
+      "from": "The Musician",
+      "date": "Midsummer",
+      "text": "THE MIDSUMMER WALTZ No. 31 (the last)\nFor the house, and everyone in it.\nTempo: slow. Slower than that. As slow as a cat crossing a warm floor.\nBars 1 to 16: the front door opening.\nBars 17 to 32: something baking.\nBars 33 to 48: a page turning.\nBars 49 to 64: a little girl laughing on the stairs.\nBars 65 to 80: roses.\nFinal bars: (blank)\nIn pencil, in the margin: I can't write the ending until she's listening. Leave it blank. She'll come down in time.",
+      "reconcile": true
+    },
+    {
+      "id": "page_programme",
+      "room": "music_room",
+      "trigger": "task",
+      "task": "music_gramophone",
+      "kind": "programme",
+      "title": "Programme for the Midsummer Ball",
+      "from": "The Lady of the House",
+      "date": "Midsummer night",
+      "text": "THE MIDSUMMER BALL\n8 o'clock: Guests welcomed by the Doorkeeper. Please wipe your feet.\n9 o'clock: Supper by Cook. Seconds encouraged. Thirds tolerated.\n10 o'clock: A short history of the house by the Scholar (chapters 1 to 99; it will not be short).\nHalf past 10: Miss Pip and Wisp perform a duet. (Wisp has not agreed to this.)\n11 o'clock: Roses presented by the Gardener, who will not make a speech.\nMidnight: The Final Song, played by the Musician.\nDancing until the candles give up.",
+      "reconcile": true
+    },
+    {
+      "id": "page_pip_drawing",
+      "room": "nursery",
+      "trigger": "task",
+      "task": "nursery_toy_chest",
+      "kind": "drawing",
+      "title": "A crayon drawing: OUR HOWSE",
+      "from": "Pip",
+      "date": "Undated (very)",
+      "text": "A crayon drawing on the back of a menu. Across the top, in big wobbly letters: OUR HOWSE.\nThe house is mostly a square with far too many windows. Everyone stands in front of it, labelled: DOORKEPER (very tall, very square), COOK (holding a cake bigger than she is), SKOLAR (a pair of glasses with legs), MUSISHUN (mostly bow tie), GARDNER (a hat with boots), MAMA (purple crown, extra sparkles) and ME.\nWisp is the biggest thing in the picture. She is larger than the house.\nAlong the bottom: WE ALL LIVE HERE FOR EVER.",
+      "reconcile": true
+    },
+    {
+      "id": "page_secret_plan",
+      "room": "nursery",
+      "trigger": "task",
+      "task": "nursery_dollhouse",
+      "kind": "note",
+      "title": "SEKRET PLAN (do not read)",
+      "from": "Pip",
+      "date": "Midsummer Eve",
+      "text": "SEKRET PLAN. TOP SEKRET. DO NOT READ. (That means you, Wisp.)\n1. Find Mamas atic key. It is on the blue ribbon in her sewing box.\n2. Hide it somewhere nobody will EVER look.\n3. Not the bread bin. Everybody looks in the bread bin now.\n4. Then nobody can go up and pack the atic, so we cant go.\n5. Wisp is in charge of garding.\n6. Make a wish. Mean it.\nSigned, Pip (age 7 and three quarters)",
+      "reconcile": true
+    },
+    {
+      "id": "page_lady_diary_bears",
+      "room": "nursery",
+      "trigger": "task",
+      "task": "nursery_bed",
+      "kind": "diary",
+      "title": "A diary page, found under the pillow",
+      "from": "The Lady of the House",
+      "date": "Three days before Midsummer",
+      "text": "Pip unpacked her bears again tonight. All eleven, back on the shelf, in order of who is most worried.\nShe asked me if the house will miss us. I said houses don't miss people, darling, houses are only bricks and boards. She looked at me exactly the way her grandmother used to, as if I'd said something very silly.\nThen she asked if we can come back one day. I said yes. I don't know how. I only know I have never wanted anything so much.\nI left the bears where they were.",
+      "reconcile": true
+    },
+    {
+      "id": "page_garden_book",
+      "room": "garden",
+      "trigger": "task",
+      "task": "garden_roses",
+      "kind": "note",
+      "title": "The Gardener's garden book",
+      "from": "The Gardener",
+      "date": "Midsummer week",
+      "text": "GARDEN BOOK. Midsummer week.\nRoses for the ballroom: two hundred. Pip's Pink the best of them, naturally.\nGreenfly: beaten. Slugs: winning.\nTaught Pip fountain wishes again. Toss the pebble, shut your eyes, mean it. She asked what happens if you mean it too much. Told her the fountain gets confused. Joke. Mostly.\nBuyer's man came to look at the beds. Said \"lovely\" four times and \"tennis court\" once. I said \"roses\" eleven times. Thimble's put it in writing: the roses stay.",
+      "reconcile": true
+    },
+    {
+      "id": "page_vine_tally",
+      "room": "garden",
+      "trigger": "task",
+      "task": "garden_wheelbarrow",
+      "kind": "note",
+      "title": "Scratched inside the wheelbarrow",
+      "from": "The Gardener",
+      "date": "After",
+      "text": "VINES PULLED.\nDay 1: 212. Grew back.\nDay 2: 418. Grew back thicker.\nDay 3: 1,006. Wrist hurts. Can a ghost's wrist hurt? Mine does.\nDay 40: still coming down from the attic window, not up from the soil. Not natural. Not mine.\nDay 365: one year. The roses are still under there somewhere. I can hear them sulking.\nDay ??: stopped counting days. Not stopped pulling.\nIf anyone reads this: they don't like daylight, they don't like singing, and they REALLY don't like being told off.",
+      "reconcile": true
+    },
+    {
+      "id": "page_treasure_map",
+      "room": "garden",
+      "trigger": "task",
+      "task": "garden_path",
+      "kind": "drawing",
+      "title": "A treasure map, folded very small",
+      "from": "Pip",
+      "date": "Midsummer night",
+      "text": "A crayon map on the back of a seed packet, folded into a tiny square.\nA big X sits in the middle of a circle labelled FOWNTAN. Arrows march to it from a square labelled HOWSE, past a tree with apples (red dots) and a bench (a brown line with legs).\nBeside the X: KEY HERE. Under that, crossed out very hard: KEY NOT HERE. Under that, small: (it is here).\nIn one corner, a round face with ears, labelled WISP GARDING. Next to it, the same face with its eyes shut.",
+      "reconcile": true
+    },
+    {
+      "id": "page_lady_diary_sale",
+      "room": "attic",
+      "trigger": "task",
+      "task": "attic_trunk",
+      "kind": "diary",
+      "title": "The Lady's diary, a month before Midsummer",
+      "from": "The Lady of the House",
+      "date": "A month before Midsummer",
+      "text": "I signed the papers today. Mr. Thimble was very kind about it, which somehow made it worse.\nThe roof leaks, the bank is patient no longer, and Mother's money is long gone. There is no clever way out. I looked for one for two years.\nI'll tell the household after the ball. No, that's cowardly. I'll tell them tomorrow, in the kitchen, where everything important gets said.\nI won't tell Pip until we're packed. She'll try to fix it. She's like me that way, except she might actually succeed.",
+      "reconcile": true
+    },
+    {
+      "id": "page_photograph",
+      "room": "attic",
+      "trigger": "task",
+      "task": "attic_photos",
+      "kind": "photo",
+      "title": "A photograph, and what's written on the back",
+      "from": "The Lady of the House",
+      "date": "The last summer",
+      "text": "A faded photograph of the household on the front steps one summer afternoon. Seven people, one kitten, and a great deal of squinting.\nThe Doorkeeper stands perfectly straight. Cook has flour on her nose. The Scholar is reading. The Musician is pretending not to pose. The Gardener is refusing to smile, and very nearly failing. Pip holds Wisp, who is halfway through an escape. The Lady is laughing at something just outside the picture.\nOn the back, in her handwriting: All of us. Keep this one.",
+      "reconcile": true
+    },
+    {
+      "id": "page_music_box_card",
+      "room": "attic",
+      "trigger": "task",
+      "task": "attic_music_box",
+      "kind": "card",
+      "title": "A card tucked inside the music box",
+      "from": "The Musician",
+      "date": "Pip's first Midsummer",
+      "text": "For Miss Pip, on her very first Midsummer.\nThis box plays one tune, and plays it slowly, because it has small brass teeth and cannot be hurried by anybody. Not even your mother, who has tried.\nWind it when you can't sleep. When you are old enough to hate scales, come and find me in the music room.\nI am told babies cannot read. I'm writing this anyway, for later.\nYour friend downstairs,\nThe Musician",
+      "reconcile": true
+    },
+    {
+      "id": "page_invitation",
+      "room": "ballroom",
+      "trigger": "task",
+      "task": "ballroom_doors",
+      "kind": "invitation",
+      "title": "A gold-edged invitation",
+      "from": "The Lady of the House",
+      "date": "Midsummer",
+      "text": "The Lady of the House requests the pleasure of the company of\nEVERYONE\nat the Midsummer Ball.\nYes, everyone. Staff included. Especially staff.\nMr. Doorkeeper: you will dance at least once. That is not a request.\nCook: someone else is serving tonight. Sit down.\nScholar: no books on the dance floor.\nGardener: boots off at the door, flowers welcome.\nMusician: you know what I'm asking for.\nPip: bedtime is cancelled.\nDancing until the final song.",
+      "reconcile": true
+    },
+    {
+      "id": "page_dance_card",
+      "room": "ballroom",
+      "trigger": "task",
+      "task": "ballroom_floor",
+      "kind": "card",
+      "title": "The Lady's dance card",
+      "from": "The Lady of the House",
+      "date": "Midsummer night",
+      "text": "A little dance card with a silk tassel, filled in with a tiny pencil.\n1. Waltz: the Doorkeeper (he protested; he will lose)\n2. Polka: Cook (she leads)\n3. Reel: the Gardener (boots OFF)\n4. Quadrille: the Scholar (she'll count out loud)\n5. Gavotte: the Musician, if somebody else will play\n6. Anything at all: Pip, standing on my feet\nThe final song: saved.\nThe pencil has pressed hard on that last word, as if she meant to write more and ran out of time.",
+      "reconcile": true
+    },
+    {
+      "id": "page_pip_letter",
+      "room": "ballroom",
+      "trigger": "task",
+      "task": "ballroom_banner",
+      "kind": "letter",
+      "title": "The sealed envelope: For the ballroom",
+      "from": "P.",
+      "date": "Last spring",
+      "text": "My dear,\nIf you're reading this, the ballroom is ready and the house is awake. I always knew it would wake for family.\nI was seven when we left. I'd hidden the attic key so we couldn't go, and of course we went anyway. Grown-ups always find another door. I've been sorry ever since, mostly for the house.\nPlease tell Mama I kept her wish all my life. Tell the Gardener the roses at my window were always his. And if a little grey cat with a pink ribbon finds you, scratch her behind the ears for me.\nWelcome home.\nWith love, P.",
+      "reconcile": true
+    }
+  ],
+
+  "wisp": {
+    "tips": {
+      "mansion_tasks": "Tap Tasks to see what needs fixing in here.",
+      "mansion_stars": "Win puzzles for stars. Stars fix the house!",
+      "mansion_decor": "Ooh, choices! Pick a style. You can change it later.",
+      "mansion_map": "The Map shows every room. Tap one to float there.",
+      "mansion_play": "Tap Play to pick a puzzle. They all pay stars!",
+      "potion_sort": "Tap a bottle, then another. Matching colours pour together!",
+      "seance": "One ghost per row, column and room. No touching!",
+      "seance_marks": "Tap once for an X, twice for a ghost.",
+      "cursed_vines": "Tap a vine to pull it. Check its path first!",
+      "cursed_vines_lives": "Blocked vines snap back and cost a life. Careful!",
+      "boosters": "Stuck? Boosters help, but perfect wins pay extra coins.",
+      "album": "Freed ghosts leave mementos. Peek in the album!",
+      "pages": "A page! Old letters are hiding all over the house.",
+      "daily_gift": "A gift every day! Come back tomorrow for more."
+    },
+
+    "idle": {
+      "any": [
+        "Mrrow. Is it nap time? It's always nap time.",
+        "I've counted every floorboard. Twice. Three thousand and four.",
+        "Fifty years alone, and now I can't stop talking!",
+        "Do ghosts get hairballs? Asking for a friend.",
+        "If you need me, I'll be floating. Majestically.",
+        "Fun fact: I can float through walls. Doors are optional.",
+        "That dust bunny just looked at me funny.",
+        "I'd help, but my paws go right through hammers.",
+        "The house creaked. That's a happy creak, I think.",
+        "Psst. A puzzle a day keeps the cobwebs away.",
+        "I used to chase moths. Now moths chase me!",
+        "Every room you fix, the house breathes a little easier.",
+        "Can you hear that? Me neither. Spooky, right?",
+        "Tail: still wispy. Ears: still pointy. All good.",
+        "Someone knitted me a mouse once. It had one eye."
+      ],
+      "foyer": [
+        "Wipe your paws! The Doorkeeper taught me that.",
+        "That clock stopped at one minute to midnight. Hmm.",
+        "The front door swings again! I missed that squeak."
+      ],
+      "kitchen": [
+        "Something smells amazing. Is it fish? Tell me it's fish.",
+        "Cook used to save me cream. Just a saucer.",
+        "Those rats never paid rent. Not once."
+      ],
+      "library": [
+        "Shhh. The books are napping.",
+        "I once napped on a very important letter.",
+        "So many books, and not one about cats. Rude."
+      ],
+      "music_room": [
+        "I used to sleep under this piano. Very soothing.",
+        "Hum along with me? Mrrm, mrrm, mrrrow...",
+        "A waltz is just a nap that moves."
+      ],
+      "nursery": [
+        "Pip's bears are watching us. Friendly ones. Mostly.",
+        "My old basket! It still smells like sunshine.",
+        "The toys are tidy now. Let's keep it that way."
+      ],
+      "garden": [
+        "Fresh air! Well, fresh-ish. Fifty-years-ish.",
+        "Butterflies! Must... not... pounce. I'm a ghost now.",
+        "The roses remember us. I can tell."
+      ],
+      "attic": [
+        "Mind the beams. Ghosts don't bump, but you do.",
+        "The stars look so close from up here.",
+        "This is where she made her wish."
+      ],
+      "ballroom": [
+        "Shall we dance? I'll lead. I have four paws.",
+        "Every candle in here is for someone we love.",
+        "Listen. Can you almost hear the music?"
+      ]
+    },
+
+    "minigame": {
+      "before": {
+        "any": [
+          "Puzzle time! I'll supervise from up here.",
+          "Paws crossed! Not that you need luck.",
+          "You've got this. I believe in you. Mostly. Kidding!",
+          "Go on. I'll keep the dust bunnies busy.",
+          "Ready? I'll be very quiet. Very, very... mrrow.",
+          "Every win is a star for the house!",
+          "Stretch those fingers. I'll stretch my tail.",
+          "Let's earn a star. The house is counting on us."
+        ],
+        "potion_sort": [
+          "Bubble, bubble! Mind the colours.",
+          "Potions! Don't drink any. Trust me.",
+          "Sort them nicely. I like tidy shelves."
+        ],
+        "seance": [
+          "Séance time. Ghosts, please take your seats!",
+          "One ghost per room. They're very particular.",
+          "Shhh. The spirits are thinking."
+        ],
+        "cursed_vines": [
+          "Vines again! Pull them out, one by one.",
+          "Look before you pull. Vines are sneaky.",
+          "Let's see what's hiding under there!"
+        ]
+      },
+      "win": [
+        "You did it! That's a star for the house.",
+        "Mrrow! Brilliant! The floorboards are clapping.",
+        "Star earned! Shall we go and spend it?",
+        "Clever human. I knew it all along.",
+        "Another win! I'm doing a little float-dance.",
+        "That's how it's done. Paws up!",
+        "The house felt that one. It's purring.",
+        "Ooh, a shiny star! Let's put it to work.",
+        "Well played! My whiskers are tingling."
+      ],
+      "perfect": [
+        "Perfect! Not one slip. I'm speechless. Almost.",
+        "Flawless! Even the Doorkeeper would nod at that.",
+        "No boosters, no mistakes. Pure purr-fection!",
+        "A perfect run! Extra coins for you!",
+        "Spotless! Cook would bake you a cake for that.",
+        "Not a single wobble. Are you secretly a cat?",
+        "Perfect! I'm telling every ghost in the house.",
+        "Wow. Wow! I need a nap after watching that."
+      ],
+      "lose": [
+        "Oops! The vines won that round. Try again?",
+        "Don't worry. Even cats miss a jump sometimes.",
+        "Close! So close. Let's shake it off.",
+        "That one was tricky. You'll get it next time.",
+        "Deep breath. In through the nose, out through the whiskers.",
+        "No stars lost. Just a tiny bit of pride.",
+        "The vines got lucky. Let's show them who's boss.",
+        "Mrrow... shake it off and try again!"
+      ],
+      "booster": [
+        "Ooh, a little help! No shame in that.",
+        "A booster! Smart thinking.",
+        "Hint deployed. I won't tell anyone.",
+        "Undo! Time is a ball of yarn, really.",
+        "An extra bottle! More room for sloshing.",
+        "Sometimes everyone needs a paw up.",
+        "Spending coins wisely. The Scholar would approve.",
+        "Help is on the way. Floating as fast as I can!"
+      ],
+      "quit": [
+        "Taking a break? The puzzle will wait.",
+        "Back so soon? I saved your spot.",
+        "No rush. The house isn't going anywhere."
+      ]
+    },
+
+    "daily_gift": [
+      "Day one! A little gift to start us off.",
+      "Day two! You came back. I'm purring.",
+      "Day three! I found these under a cushion.",
+      "Day four! Cook would say you look peaky. Coins!",
+      "Day five! I polished these with my tail.",
+      "Day six! Tomorrow's gift is the big one. Shh!",
+      "Day seven! The grand gift! You're officially family now."
+    ],
+
+    "ad_reward": [
+      "Double coins! The house thanks you kindly.",
+      "Ooh, extra shiny! Into the jar they go.",
+      "Thanks for watching! Here's your reward.",
+      "Coins doubled! I'd do a backflip, but... floating.",
+      "Bonus coins! Let's buy something fancy."
+    ],
+
+    "not_enough_stars": [
+      "Not enough stars yet. Puzzle time!",
+      "We need more stars. Let's go and win some!",
+      "Our star jar is looking empty. Play a round?",
+      "Almost! A few more stars and it's ours.",
+      "Stars first, hammer second. Tap Play!",
+      "Short on stars. The puzzles are waiting for you."
+    ],
+
+    "room_complete": {
+      "foyer": "The Foyer's done! Door open, clock ticking. Onward!",
+      "kitchen": "The Kitchen's warm again. My tummy is so happy.",
+      "library": "The Library's restored! Every book home, every lamp lit.",
+      "music_room": "The Music Room sings again! Just listen to it.",
+      "nursery": "The Nursery's cozy again. Pip would be so proud.",
+      "garden": "The Garden's blooming! Not a cursed vine in sight.",
+      "attic": "The Attic's bright at last. No more secrets up here.",
+      "ballroom": "The Ballroom is ready. It's time for the song."
+    },
+
+    "milestone": {
+      "25": [
+        "A quarter done! The room is waking up.",
+        "Look at that. It's starting to sparkle!"
+      ],
+      "50": [
+        "Halfway there! I can feel the warmth already.",
+        "Half fixed! The ghost smiled. I saw it."
+      ],
+      "75": [
+        "Nearly done! Just a few more touches.",
+        "So close! Let's finish this room together."
+      ]
+    },
+
+    "page_found": [
+      "A page! Somebody left us a note.",
+      "Old paper! Let's have a read.",
+      "Ooh, handwriting. I love a good secret.",
+      "Another page for the collection!",
+      "This was tucked away for fifty years."
+    ],
+
+    "memento": [
+      "A memento! Let's put it in the album.",
+      "They left something to remember them by.",
+      "For the album. Handle it gently, please."
+    ],
+
+    "late_game": [
+      "Every room glows now. I'm still not used to it.",
+      "The ghosts are resting. I tiptoe past, just in case.",
+      "Want to redecorate? I won't judge. Much.",
+      "I napped in all eight rooms today. Personal best.",
+      "The house hums at night now. A happy hum.",
+      "Puzzles just for fun? I'll always say yes.",
+      "I think the house likes you best. Don't tell.",
+      "Pip would love it here now. I'm sure of it.",
+      "Somewhere a door is still waiting. East, maybe?"
+    ]
+  }
+}

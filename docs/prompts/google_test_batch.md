@@ -85,6 +85,35 @@ Avoid: changing the design, extra characters, text, a watermark, a frame, a blac
 
 ---
 
+### Test 3, round 2: Wisp v2 (fixes after the first try)
+The first try was cute and consistent, but it missed the collar and bell (a story item), had teal eyes instead of plum, no chest star, teal blush, and a smooth sticker look that doesn't match the painterly clock and room. The watermark also landed on the tail.
+
+**Step A v2: sheet** · **Attach:** Image 1 = your first `wisp_sheet.png`, Image 2 = `docs/prompts/style_refs/item_style_clock.jpg` · **Aspect:** 16:9 · **Save as:** `art_inbox/wisp_sheet_v2.png`
+```
+Image 1 is a character reference sheet for Wisp, a small round ghost cat. Keep Wisp's overall body shape, ears with little flame tips, curled tail and pose from Image 1, and redraw the sheet with these changes:
+1. A thin lilac ribbon collar (#C9B6FF) around the neck with ONE small round tarnished silver bell hanging at the front, clearly visible in the front and three-quarter views.
+2. Eyes: two big tall ovals in deep plum (#1B1424), each with one small white highlight at the upper left.
+3. Soft PINK blush ovals (#FF9FB0) under the eyes.
+4. A small, lighter, star-shaped glow patch on the chest, under the bell.
+5. Whiskers: three thin wisps of pale mint light per side that drift like smoke, not stiff lines.
+6. Rendering: match the painterly brushwork, soft shading and warm storybook feel of Image 2 (a painted clock from the same game), while keeping Wisp's own mint colours (#A8F0E0 body, soft teal #4FB8A6 outline, never black).
+Front view, three-quarter view and back view side by side, the same size, on a plain light grey background, with colour swatches underneath and NO text or labels. Keep the bottom-right corner of the picture empty.
+
+Avoid: text, labels, a gold bell, a bow on the head, stripes or spots, a second tail, sharp claws, teal eyes, black outline, a sticker or vector look, a photo look, a 3D render look, anime eyes.
+```
+
+**Step B v2: neutral portrait** · **Attach:** Image 1 = `wisp_sheet_v2` · **Aspect:** 1:1 · **Save as:** `art_inbox/wisp_neutral.png`
+```
+Image 1 is the character reference sheet for Wisp, a ghost cat. Draw Wisp exactly as designed in Image 1 (same shapes, colours, plum eyes, pink blush, lilac collar with the small silver bell, chest star, smoky whiskers and painterly style) as a square portrait: head and upper body filling most of the picture, eyes about a third of the way down from the top, turned slightly toward the left, curled tail tip visible at the right side, centred. Expression: sitting like a loaf, eyes open and curious, cat mouth shaped like a "3", ears up, tail curled neatly.
+
+Leave a clear margin of empty background around Wisp, and keep the whole bottom-right corner of the picture empty (nothing of Wisp there).
+Background: one perfectly flat solid magenta colour (#FF00FF) everywhere, with no glow halo painted around Wisp (the game adds the glow), no shadow, no texture and nothing else.
+
+Avoid: changing the design, extra characters, text, a frame, a black outline, a sticker or vector look, a photo look, a 3D render look.
+```
+
+---
+
 ## What to check before telling Claude
 1. **Angle:** lay the result over the guide (or flick between them). Do the top and both sides line up? Is that close enough for most generations, or only 1 in 4?
 2. **Background:** is it flat magenta, with no gradient or shadow? (Small faults are fine; the cut-out tool handles them.)

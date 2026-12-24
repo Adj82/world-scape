@@ -501,7 +501,14 @@ func _draw_beams(p: float) -> void:
 ## Returns false when there's no shell art yet (placeholder shell is drawn instead).
 func _draw_shell_art(p: float) -> bool:
 	var haunted := _texture("%s_shell_haunted.png" % room.id)
-	var restored := _texture("%s_shell_restored.png" % room.id)
+	# A wall decor choice picks its own restored shell (<room>_shell_restored_<style>.png),
+	# falling back to the single <room>_shell_restored.png.
+	var restored: Texture2D = null
+	var wall = _task_of_kind("wall")
+	if wall != null and MansionData.style_count(wall) > 0:
+		restored = _texture("%s_shell_restored_%d.png" % [room.id, _style(wall) + 1])
+	if restored == null:
+		restored = _texture("%s_shell_restored.png" % room.id)
 	if haunted == null and restored == null:
 		return false
 	if haunted:

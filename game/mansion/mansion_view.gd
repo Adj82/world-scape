@@ -51,7 +51,7 @@ func _greet(index: int) -> void:
 		return
 	if MansionData.is_room_complete(room, GameState.completed_tasks):
 		return
-	await DialoguePopup.play(self, room.get("greeting", [])).closed
+	await DialoguePopup.play(self, room.get("greeting", []), false, "greeting").closed
 	GameState.set_flag(flag)
 
 
@@ -91,7 +91,7 @@ func _room_completed(index: int) -> void:
 	Audio.play("ghost")
 	Audio.play("fanfare")
 	await get_tree().create_timer(1.6).timeout     # let the ghost fade out
-	await DialoguePopup.play(self, _rooms[index].get("freed", [])).closed
+	await DialoguePopup.play(self, _rooms[index].get("freed", []), false, "freed").closed
 	for v in _room_views:
 		v.refresh()
 	if index + 1 < _rooms.size():
@@ -114,7 +114,7 @@ func _finale() -> void:
 	Audio.play("fanfare")
 	view.gather_guests(MansionData.ghost_names())
 	await get_tree().create_timer(2.0).timeout
-	await DialoguePopup.play(self, MansionData.finale(), true).closed
+	await DialoguePopup.play(self, MansionData.finale(), true, "finale").closed
 	Audio.play("ghost")
 	await view.send_off_guests()
 	GameState.set_flag("game_complete")
