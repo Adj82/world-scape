@@ -1,12 +1,17 @@
 extends MiniGame
 ## Potion Sort screen: input, layout and boosters.
 ## The rules live in PotionBoard; levels come from PotionGenerator.
-## Perfect = no undo and no extra bottle used (any undo counts, even free ones).
+## Perfect = no undo and no extra bottle used (any undo counts, even free ones;
+## an extra bottle from an ad counts too).
+## Levels are generated on a worker thread (LevelBrewer) with a "Brewing…"
+## note if it takes a moment, and the next level is pre-brewed during play.
 
 const FREE_UNDOS := 5
 const UNDOS_PER_PACK := 5
 const MAX_PER_ROW := 8
 const WIN_DELAY := 1.2
+const BREW_NOTE_DELAY := 0.15     # only mention brewing if it takes this long
+const AD_PLACEMENT := "potion_extra_bottle"
 
 var _start_board: PotionBoard
 var _board: PotionBoard
@@ -15,7 +20,9 @@ var _selected := -1
 var _undos_left := FREE_UNDOS
 var _extra_bottle := false
 var _boosters_used := false
-var _locked := false              # true once won
+var _locked := false              # true once won, or while the level brews
+var _brewing := false
+var _brew_time := 0.0
 
 var _bottle_rows: VBoxContainer
 var _bottle_views: Array[PotionBottleView] = []
@@ -23,19 +30,54 @@ var _level_label: Label
 var _coins_label: Label
 var _undo_btn: Button
 var _bottle_btn: Button
+var _bottle_ad_btn: Button
 var _message: Label
 
 
 func _ready() -> void:
 	_build_ui()
 	GameState.currency_changed.connect(func(_s, _c): _update_buttons())
+	# Ads load in the background: re-check now and then whether to offer one.
+	var t := Timer.new()
+	t.wait_time = 1.0
+	t.autostart = true
+	t.timeout.connect(_update_buttons)
+	add_child(t)
 
 
 func start(p_level: int) -> void:
 	super(p_level)
 	_level_label.text = "Potion Sort — Level %d" % level
-	_start_board = PotionGenerator.generate(level)
+	_locked = true
+	_brewing = true
+	_brew_time = 0.0
+	_update_buttons()
+	_poll_brew()
+
+
+func _process(delta: float) -> void:
+	if _brewing:
+		_brew_time += delta
+		if _brew_time >= BREW_NOTE_DELAY and not _message.visible:
+			_show_message("Brewing…", 0.0)
+		_poll_brew()
+
+
+static func _brew_key(lv: int) -> String:
+	return "potion:%d" % lv
+
+
+func _poll_brew() -> void:
+	var board = LevelBrewer.poll(_brew_key(level), PotionGenerator.generate.bind(level))
+	if board == null:
+		return
+	_brewing = false
+	_locked = false
+	_message.visible = false
+	_start_board = board   # shared with the cache: never changed, only copied
 	_reset_board()
+	# Pre-brew the next level while this one is played.
+	LevelBrewer.request(_brew_key(level + 1), PotionGenerator.generate.bind(level + 1))
 
 
 # ---------- play ----------
@@ -112,6 +154,21 @@ func _on_extra_bottle() -> void:
 	if not GameState.spend_coins(Economy.PRICE_EXTRA_BOTTLE):
 		_show_message("Not enough coins", 1.0)
 		return
+	_add_extra_bottle()
+
+
+func _on_extra_bottle_ad() -> void:
+	if _locked or _extra_bottle:
+		return
+	AdBooster.show(self, AD_PLACEMENT, func():
+		if _locked or _extra_bottle:
+			return
+		Audio.play("reward")
+		_add_extra_bottle())
+	_update_buttons()
+
+
+func _add_extra_bottle() -> void:
 	_extra_bottle = true
 	_boosters_used = true
 	_board.bottles.append([])
@@ -169,6 +226,8 @@ func _update_buttons() -> void:
 		_undo_btn.disabled = _locked
 	_bottle_btn.text = "+1 Bottle: %d coins" % Economy.PRICE_EXTRA_BOTTLE
 	_bottle_btn.disabled = _locked or _extra_bottle
+	_bottle_ad_btn.visible = not _extra_bottle and (AdBooster.available(self) or AdBooster.is_showing())
+	_bottle_ad_btn.disabled = _locked or AdBooster.is_showing()
 
 
 ## Shows text over the board; hide_after <= 0 keeps it up.
@@ -228,6 +287,9 @@ func _build_ui() -> void:
 	side_panel.add_child(_undo_btn)
 	_bottle_btn = _make_button("", _on_extra_bottle)
 	side_panel.add_child(_bottle_btn)
+	_bottle_ad_btn = _make_button("+1 Bottle: watch ad", _on_extra_bottle_ad)
+	_bottle_ad_btn.visible = false
+	side_panel.add_child(_bottle_ad_btn)
 	side_panel.add_child(_make_button("Restart", _on_restart))
 
 	_message = _make_label(96)

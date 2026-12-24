@@ -162,13 +162,22 @@ start(level: int)  ──►  player plays  ──►  finished(MiniGameResult{w
 
 Each game keeps its **own level counter**. The player picks any game from the hub, since they all pay the same ★.
 
+**Long game.** The mansion needs about 280 wins in total, so a player who mixes all three games reaches roughly level 90–100 in each, and one who plays a single game reaches about level 280. Every curve below is checked by the tests up to level 400 (no crash, always solvable or unique, bounded generation time).
+
+**Shared helpers** (`game/minigames/common/`):
+- `LevelBrewer` generates levels on a worker thread so the screen never stalls, shows a short "Brewing…" / "Growing vines…" note if it takes a moment, and **pre-brews the next level** while the current one is played. Generation is unchanged, so players get exactly the same levels.
+- `AdBooster` adds the "or watch an ad" option from §6. The ad button appears only when the `Ads` autoload exists and has an ad ready (re-checked every second). A booster from an ad **still breaks "perfect"**. Double taps are ignored while an ad shows, and nothing is granted if the player left the screen meanwhile. Placements: `potion_extra_bottle`, `seance_hint`, `seance_autox`, `vines_hint`, `vines_continue`. A granted reward plays the `reward` sound.
+
 ### 7.1 Potion Sort (water-sort genre) — *build first*
 - **Theme:** glowing potions and ectoplasm in old bottles in the mansion laboratory.
 - **Rules:** bottles hold 4 layers. Tap a bottle, then tap a target. You can pour only if the target is empty or its top colour matches and it has space. All matching top layers pour together, as far as there's room.
 - **Win:** every bottle is empty or full of one colour. **No fail state, no timer.**
-- **Perfect:** no boosters used.
-- **Difficulty:** levels 1–5: 2–3 colours; 6–20: 4–6; 21–50: 7–9; 50+: 10–12. Normally 2 empty bottles.
-- **Generation:** seeded random shuffle (seed = level number, so the same level for everyone) + a solver (search) that rejects unsolvable shuffles.
+- **Perfect:** no boosters used (any undo, even a free one, and the extra bottle, whether paid with coins or an ad).
+- **Boosters:** 5 free undos, then 50 🪙 for +5; +1 empty bottle for 150 🪙 **or an ad**.
+- **Difficulty:** levels 1–5: 2–3 colours; 6–20: 4–6; 21–50: 7–9; 51+: 10–12, reaching **12 colours (the palette size) at level 101** and staying there. Normally 2 empty bottles.
+- **Generation:** seeded random shuffle (seed = level × 1000 + attempt, so the same level for everyone) + a depth-first solver with a 60 000-state budget that rejects unsolvable shuffles and shuffles where a bottle starts sorted.
+- **Speed (phones):** the solver packs each bottle into one integer and visits states in exactly the original order, so it accepts the same shuffles: levels 1–400 are byte-identical to before. It is about 5× faster (worst level 1–400 on PC: 414 ms before, 82 ms now; phones are maybe 3–5× slower, which the background brewing hides). `test_potion_sort` keeps a fingerprint of levels 1–150 and the original solver as a reference, so any change to players' levels fails loudly.
+- **Late game [DECIDE]:** from level 101 every level has 12 colours and 2 empty bottles. That is the genre's usual hard mode, so nothing changes yet. Ideas if it feels samey after level ~150: an occasional "one empty bottle" level, "mystery" layers hidden until uncovered, or taller 5-layer bottles. Each of these changes levels and needs its own solver check.
 - **Feel:** bottle lifts when selected, tilt-and-pour animation, cork and glow when complete, a wisp floats out.
 - **Layout:** 1–2 wide rows of bottles; boosters on the side.
 
@@ -177,19 +186,25 @@ Each game keeps its **own level counter**. The player picks any game from the hu
 - **Rules:** N×N grid, N regions. Exactly one ghost per row, per column and per region. Ghosts can't touch, not even diagonally. One unique solution.
 - **Controls:** tap once = X mark, tap twice = ghost, tap again = clear. **Drag** to mark many X's.
 - **No lives.** Conflicts are shown in red.
-- **Perfect:** no hints and no wrong ghosts placed.
-- **Difficulty:** levels 1–5: 4×4–5×5; 6–30: 6×6; 31–60: 7×7; 60+: 8×8–9×9.
-- **Generation (offline tool):** place a valid solution → grow regions from each ghost → solver checks there's a **unique** solution → else retry. Pre-generate thousands and ship them as data.
+- **Perfect:** no hints and no wrong ghosts placed (coin or ad boosters both count).
+- **Boosters:** Hint (place one correct, locked ghost) for 100 🪙 **or an ad**; Auto-X (mark every cell the placed ghosts rule out) for 80 🪙 **or an ad**. The ad version of Auto-X isn't offered until a ghost is placed, so an ad is never wasted.
+- **Difficulty:** levels 1–2: 4×4; 3–5: 5×5; 6–30: 6×6; 31–60: 7×7; 61–120: 8×8; 121+: 9×9.
+- **Generation (offline tool):** place a valid solution → grow regions from each ghost → solver checks there's a **unique** solution → else repair and retry. 312 puzzles are shipped (12/30/50/60/80/80 for sizes 4–9). Once a pool runs out it is reused under the 8 square symmetries, so the 9×9 band covers levels 121–760 before anything repeats exactly. Tests check that levels 1–400 are all different and all unique.
+- **Late game [DECIDE]:** 9×9 from level 121 onwards. A 10×10 band (e.g. from level 201) could be added **without changing any existing level below it**. `gen_seance_levels.gd` uses one RNG stream in size order, so appending `10: N` to `COUNTS` leaves the 4–9 pools byte-identical. It also needs a 10th region colour and pattern in `SeanceGridView`. Not done yet.
 - **Accessibility:** every region has a pattern as well as a colour.
 - **Later:** Daily Séance (same puzzle for everyone, streak rewards).
 
 ### 7.3 Cursed Vines (arrow-escape genre)
-- **Theme:** cursed vines overgrow the mansion. Pull them out to reveal the object underneath. **The silhouette is the next item you'll restore** (chandelier, clock, key…).
+- **Theme:** cursed vines overgrow the mansion. Pull them out to reveal the object underneath. **The silhouette is one of your next restorations** (chandelier, clock, piano, rocking horse…). The screen says "Freeing: <task name>" and the win says "You freed the <item>!".
+- **Choosing the silhouette:** take the player's current room and list the unfinished tasks there, putting the ones they can buy right now first. Keep the tasks whose id/name matches a silhouette keyword (`VineMasks.KEYWORDS`, e.g. "candelabra", "rocking horse", "fountain"; the room word at the start of the id is ignored). Matching tasks **take turns by level number**, so back-to-back levels show different upcoming items. With no match (e.g. "Sweep the floor") or a finished mansion, levels fall back to the old key → chandelier → clock → door → teapot → plant cycle. 38 silhouettes ship (placeholders, 16×16): the original 6 plus piano, harp, violin, music note, gramophone, teddy bear, rocking horse, toy blocks, cradle, bed, tree, flower, fountain, watering can, candle, candelabra, lamp, book, cake, crown, mirror, chest, telescope, star, globe, chair, table, window, portrait frame, fireplace, masquerade mask and ladder.
+- **Same level, different picture:** the vine layout is still seeded by level number, but the mask now depends on the player's progress. Two players on the same level may get different boards. **[DECIDE]** This is fine for a single-player game. A future "daily vines" would use a fixed mask.
 - **Rules:** each vine is a bent path with a tip. Tap it: if every cell ahead of the tip up to the edge is clear, it slides out; otherwise it snaps back and you **lose 1 of 3 lives**.
-- **Win:** all vines cleared. **Lose:** 0 lives → retry, or continue with coins or an ad.
-- **Perfect:** no lives lost.
-- **Generation:** silhouette mask (small pixel image) → fill with random vine paths → check solvability by repeatedly removing any free vine (removal never blocks anything, so this check is exact) → if stuck, flip a stuck vine and recheck.
-- **Feel / UX:** pinch-zoom and pan on phones; optional grid overlay.
+- **Win:** all vines cleared. **Lose:** 0 lives → give up, or continue (+1 life) for 120 🪙 **or an ad**.
+- **Perfect:** no lives lost and no boosters (coin or ad).
+- **Hint:** highlights a free vine for 100 🪙 **or an ad**. It can't be bought again while a hinted vine is still waiting. When zoomed in, the view slides to it.
+- **Difficulty:** grid 8×8 (levels 1–5), 10×10 (6–20), 12×12 (21–50), 14×14 (51–100), **16×16 from level 101 [DECIDE]** (late-game variety; this changed levels 101+). Max vine length is 3 / 4 / 6.
+- **Generation:** silhouette mask (16×16 pixel image) → fill with random vine paths → check solvability by removing any free vine until stuck (removal never blocks anything, so this check is exact; it's computed in one pass with a dependency count, which gives the same answer a little faster. Worst level 1–400 is about 115 ms on PC, generated in the background) → if stuck, flip a stuck vine and recheck. Tests: every mask × every grid size is solvable; levels 1–100 and 101–130 are fingerprinted.
+- **Feel / UX:** **pinch-zoom and pan** (two fingers on phones; mouse wheel + drag on desktop; trackpad gestures). Max zoom grows a cell to about 130 px. A tap is a press that moves less than 18 px. The board can't be dragged out of view, and a "Fit board" button appears while zoomed. The grid overlay is still optional/unbuilt.
 
 ## 8. Screens
 

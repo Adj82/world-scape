@@ -3,13 +3,22 @@ extends SceneTree
 ## Run: godot --path game --headless -s res://tests/test_potion_sort.gd
 
 const LEVELS_TO_CHECK := 120
+## Late levels for a long game (the mansion needs ~280 wins across 3 games).
+const HIGH_LEVELS := [150, 200, 225, 250, 300, 332, 350, 400, 500]
+## md5 of str(bottles) for levels 1..150, one per line. If this fails, the
+## generator/solver changed EVERY player's levels: only update it on purpose.
+const GOLDEN_1_150 := "32337c6a97bf886c098dca989750ec19"
 
 var _failures := 0
 
 
 func _init() -> void:
 	_test_rules()
+	_test_solver_matches_reference()
 	_test_generator()
+	_test_golden_levels()
+	_test_high_levels()
+	_test_brewer()
 	if _failures:
 		printerr("Potion Sort: %d check(s) FAILED" % _failures)
 	else:
@@ -84,5 +93,113 @@ func _test_generator() -> void:
 			"same level gives the same board")
 	_check(PotionGenerator.generate(37).key() != PotionGenerator.generate(38).key(),
 			"different levels differ")
+	_check(PotionGenerator.color_count(101) == 12 and PotionGenerator.color_count(10000) == 12,
+			"colour count caps at 12 (palette size)")
 	print("Generated %d levels: worst %d ms, average %d ms"
 			% [LEVELS_TO_CHECK, worst_ms, total_ms / LEVELS_TO_CHECK])
+
+
+## The fast solver must make exactly the same decisions as the original
+## PotionBoard-based search (same move order, same state budget), including
+## giving up at the budget, or players' levels would change.
+func _test_solver_matches_reference() -> void:
+	var checked := 0
+	var nulls := 0
+	for colors in [3, 5, 7, 9, 12]:
+		for seed_value in 12:
+			var board := PotionGenerator._shuffled(colors, 777000 + colors * 100 + seed_value)
+			for budget in [400, 4000]:
+				var fast = PotionSolver.solve(board, budget)
+				var ref = _reference_solve(board, budget)
+				_check(str(fast) == str(ref), "solver matches reference (%d colours, seed %d, budget %d)"
+						% [colors, seed_value, budget])
+				checked += 1
+				if ref == null:
+					nulls += 1
+	_check(nulls > 0 and nulls < checked, "reference comparison covers both found and given-up cases")
+	print("Solver matches the reference on %d searches (%d gave up)" % [checked, nulls])
+
+
+func _test_golden_levels() -> void:
+	var s := ""
+	for level in range(1, 151):
+		s += str(PotionGenerator.generate(level).bottles) + "\n"
+	_check(s.md5_text() == GOLDEN_1_150,
+			"levels 1..150 unchanged (generator/solver changes alter every player's levels)")
+
+
+func _test_high_levels() -> void:
+	var worst := 0
+	for level in HIGH_LEVELS:
+		var t0 := Time.get_ticks_msec()
+		var board := PotionGenerator.generate(level)
+		worst = maxi(worst, Time.get_ticks_msec() - t0)
+		var tag := "level %d" % level
+		_check(board.bottles.size() == 12 + PotionGenerator.EMPTY_BOTTLES, tag + ": capped at 12 colours + 2 empty")
+		_check(not board.is_solved(), tag + ": starts unsolved")
+		_check(PotionSolver.solve(board) != null, tag + ": solvable")
+	_check(worst < 2000, "late levels generate in bounded time (worst %d ms)" % worst)
+	print("High levels %s: worst %d ms" % [str(HIGH_LEVELS), worst])
+
+
+## Background generation gives the same board as generating directly.
+func _test_brewer() -> void:
+	LevelBrewer.clear()
+	LevelBrewer.request("potion:41", PotionGenerator.generate.bind(41))
+	var b: PotionBoard = LevelBrewer.get_now("potion:41", PotionGenerator.generate.bind(41))
+	_check(b != null and b.key() == PotionGenerator.generate(41).key(), "brewed level matches")
+	var again = LevelBrewer.poll("potion:41", PotionGenerator.generate.bind(41))
+	_check(again == b, "brewed level stays cached")
+	LevelBrewer.clear()
+
+
+# ---------- reference: the original solver, kept only to test against ----------
+
+func _reference_solve(board: PotionBoard, max_states: int):
+	var b := board.duplicate_board()
+	var path: Array = []
+	var budget := [max_states]
+	if _ref_dfs(b, {}, path, budget):
+		return path
+	return null
+
+
+func _ref_dfs(b: PotionBoard, visited: Dictionary, path: Array, budget: Array) -> bool:
+	if b.is_solved():
+		return true
+	var k := b.key()
+	if visited.has(k) or budget[0] <= 0:
+		return false
+	visited[k] = true
+	budget[0] -= 1
+	for m in _ref_moves(b):
+		var amount := b.pour(m[0], m[1])
+		path.append(m)
+		if _ref_dfs(b, visited, path, budget):
+			return true
+		path.pop_back()
+		b.unpour(m[0], m[1], amount)
+	return false
+
+
+func _ref_moves(b: PotionBoard) -> Array:
+	var onto_colour := []
+	var into_empty := []
+	var n := b.bottles.size()
+	for from in n:
+		var src: Array = b.bottles[from]
+		if src.is_empty() or b.is_bottle_complete(from):
+			continue
+		var single_colour := b.top_run(from) == src.size()
+		var tried_empty := false
+		for to in n:
+			if not b.can_pour(from, to):
+				continue
+			if b.bottles[to].is_empty():
+				if single_colour or tried_empty:
+					continue
+				tried_empty = true
+				into_empty.append([from, to])
+			else:
+				onto_colour.append([from, to])
+	return onto_colour + into_empty

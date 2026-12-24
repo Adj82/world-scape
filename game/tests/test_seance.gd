@@ -8,6 +8,7 @@ var _failures := 0
 func _init() -> void:
 	_test_shipped_puzzles()
 	_test_level_mapping()
+	_test_long_game()
 	_test_board()
 	if _failures:
 		printerr("Séance: %d check(s) FAILED" % _failures)
@@ -61,6 +62,28 @@ func _test_level_mapping() -> void:
 	var a := SeanceLevels.puzzle_for(6 + 50).to_dict()   # first reuse of the 6×6 pool
 	var b := SeanceLevels.puzzle_for(6).to_dict()
 	_check(a.regions != b.regions, "reused puzzle looks different")
+
+
+## A long game (~280 wins across 3 games): every level up to 400 loads fast,
+## sizes never shrink and cap at 9×9, and every puzzle stays unique.
+func _test_long_game() -> void:
+	var prev := 0
+	var worst := 0
+	var t_all := Time.get_ticks_msec()
+	var seen := {}
+	for level in range(1, 401):
+		var t0 := Time.get_ticks_usec()
+		var p := SeanceLevels.puzzle_for(level)
+		worst = maxi(worst, Time.get_ticks_usec() - t0)
+		var n := SeanceLevels.size_for(level)
+		_check(p.n == n and n >= prev and n <= 9, "level %d size %d" % [level, n])
+		prev = n
+		_check(SeanceSolver.count_solutions(p, 2) == 1, "level %d unique" % level)
+		seen[p.to_dict().regions] = true
+	# Pools × 8 symmetries: no repeats within the first 400 levels.
+	_check(seen.size() == 400, "levels 1..400 all look different (%d distinct)" % seen.size())
+	_check(worst < 50000, "a level loads in < 50 ms (worst %d us)" % worst)
+	print("Levels 1..400 checked in %d ms" % (Time.get_ticks_msec() - t_all))
 
 
 func _test_board() -> void:

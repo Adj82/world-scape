@@ -1,7 +1,8 @@
 extends MiniGame
 ## Séance screen: one ghost per row, column and room; ghosts never touch.
 ## Tap cycles empty → X → ghost; drag marks many X's. No lives, conflicts show red.
-## Perfect = no wrong ghost placed and no boosters (Hint / Auto-X).
+## Perfect = no wrong ghost placed and no boosters (Hint / Auto-X, paid with
+## coins or an ad).
 
 const GRID_PX := 860.0
 const WIN_DELAY := 1.2
@@ -18,12 +19,20 @@ var _coins_label: Label
 var _status: Label
 var _hint_btn: Button
 var _autox_btn: Button
+var _hint_ad_btn: Button
+var _autox_ad_btn: Button
 var _message: Label
 
 
 func _ready() -> void:
 	_build_ui()
 	GameState.currency_changed.connect(func(_s, _c): _update_hud())
+	# Ads load in the background: re-check now and then whether to offer one.
+	var t := Timer.new()
+	t.wait_time = 1.0
+	t.autostart = true
+	t.timeout.connect(_update_hud)
+	add_child(t)
 
 
 func start(p_level: int) -> void:
@@ -95,6 +104,21 @@ func _on_hint() -> void:
 		if not _locked:
 			_flash("Not enough coins")
 		return
+	_give_hint()
+
+
+func _on_hint_ad() -> void:
+	if _locked:
+		return
+	AdBooster.show(self, "seance_hint", func():
+		if _locked:
+			return
+		Audio.play("reward")
+		_give_hint())
+	_update_hud()
+
+
+func _give_hint() -> void:
 	_boosters_used = true
 	var idx := _board.reveal_one()
 	Audio.play("sparkle")
@@ -108,16 +132,36 @@ func _on_hint() -> void:
 func _on_auto_x() -> void:
 	if _locked:
 		return
-	var cells := _board.ruled_out_cells()
-	if cells.is_empty():
+	if _board.ruled_out_cells().is_empty():
 		_flash("Place a ghost first")
 		return
 	if not GameState.spend_coins(Economy.PRICE_AUTO_X):
 		_flash("Not enough coins")
 		return
+	_give_auto_x()
+
+
+func _on_auto_x_ad() -> void:
+	if _locked:
+		return
+	if _board.ruled_out_cells().is_empty():
+		_flash("Place a ghost first")   # don't spend an ad on nothing
+		return
+	AdBooster.show(self, "seance_autox", func():
+		if _locked:
+			return
+		Audio.play("reward")
+		_give_auto_x())
+	_update_hud()
+
+
+## Marks every empty cell the placed ghosts rule out (re-checked, since the
+## board may have changed while an ad was showing).
+func _give_auto_x() -> void:
 	_boosters_used = true
-	for idx in cells:
+	for idx in _board.ruled_out_cells():
 		_board.set_state(idx, SeanceBoard.MARK)
+	Audio.play("sparkle", 1.2, -6.0)
 	_refresh()
 
 
@@ -138,6 +182,11 @@ func _update_hud() -> void:
 	_autox_btn.text = "Auto-X: %d coins" % Economy.PRICE_AUTO_X
 	_hint_btn.disabled = _locked
 	_autox_btn.disabled = _locked
+	var ad_ok := AdBooster.available(self) or AdBooster.is_showing()
+	_hint_ad_btn.visible = ad_ok
+	_autox_ad_btn.visible = ad_ok
+	_hint_ad_btn.disabled = _locked or AdBooster.is_showing()
+	_autox_ad_btn.disabled = _locked or AdBooster.is_showing()
 
 
 func _flash(text: String) -> void:
@@ -196,8 +245,14 @@ func _build_ui() -> void:
 	right.add_child(_coins_label)
 	_hint_btn = ModalPanel.button("", _on_hint, Vector2(320, 84))
 	right.add_child(_hint_btn)
+	_hint_ad_btn = ModalPanel.button("Hint: watch ad", _on_hint_ad, Vector2(320, 84))
+	_hint_ad_btn.visible = false
+	right.add_child(_hint_ad_btn)
 	_autox_btn = ModalPanel.button("", _on_auto_x, Vector2(320, 84))
 	right.add_child(_autox_btn)
+	_autox_ad_btn = ModalPanel.button("Auto-X: watch ad", _on_auto_x_ad, Vector2(320, 84))
+	_autox_ad_btn.visible = false
+	right.add_child(_autox_ad_btn)
 	right.add_child(ModalPanel.button("Clear board", _on_clear, Vector2(320, 84)))
 
 	_message = _label(88, UiTheme.GOLD)

@@ -2,13 +2,18 @@ class_name VineGenerator
 extends RefCounted
 ## Builds a level (GDD §7.3): take the silhouette mask, fill it with random
 ## bent vine paths, then flip stuck vines until greedy removal clears the board.
-## Seeded by level number, so everyone gets the same level.
+## Seeded by level number. The silhouette is picked per player (their next
+## restoration task, see VineMasks.pick), so two players on the same level get
+## the same seed but may get different masks; without a mask the level uses
+## the VineMasks.ORDER cycle and is the same for everyone.
 
 const MAX_ATTEMPTS := 30
 const MAX_FLIPS := 400
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 
 
+## GDD §7.3. Past level 100 the board grows to the mask's full 16×16
+## (late-game variety; pinch-zoom keeps the cells tappable on phones).
 static func grid_size(level: int) -> int:
 	if level <= 5:
 		return 8
@@ -16,7 +21,9 @@ static func grid_size(level: int) -> int:
 		return 10
 	if level <= 50:
 		return 12
-	return 14
+	if level <= 100:
+		return 14
+	return 16
 
 
 static func max_vine_length(level: int) -> int:
@@ -27,9 +34,12 @@ static func max_vine_length(level: int) -> int:
 	return 6
 
 
-static func generate(level: int) -> VineBoard:
+## mask_name "" = the default ORDER cycle for this level.
+static func generate(level: int, mask_name: String = "") -> VineBoard:
 	var n := grid_size(level)
-	var mask_cells := VineMasks.cells(VineMasks.name_for(level), n)
+	if mask_name == "" or not VineMasks.MASKS.has(mask_name):
+		mask_name = VineMasks.name_for(level)
+	var mask_cells := VineMasks.cells(mask_name, n)
 	var board: VineBoard
 	for attempt in MAX_ATTEMPTS:
 		var rng := RandomNumberGenerator.new()
