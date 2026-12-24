@@ -19,9 +19,14 @@ godot --path game -e              # open in the editor
 godot --path game --headless --import   # (re)import; registers new class_name scripts and shows parse errors
 godot --path game --headless -s res://tests/test_potion_sort.gd   # Potion Sort rules/solver/generator tests
 godot --path game --headless -s res://tests/test_mansion.gd       # rooms.json validation + progress rules
+godot --path game --headless -s res://tests/test_seance.gd        # every shipped Séance puzzle is unique, board rules
+godot --path game --headless -s res://tests/test_cursed_vines.gd  # vine rules + 80 generated levels solvable
+godot --path game --headless -s res://tools/gen_seance_levels.gd  # REGENERATES Séance levels.json (changes everyone's levels)
 ```
 
-After adding a new `class_name` script, run `--import` once before `-s` tests, or the class won't resolve. Autoloads (`GameState`, `SceneRouter`) can't be referenced at compile time from a `-s` script, or from any script it loads. That's why the tested logic (`MansionData`, the `Potion*` rule classes) never touches autoloads, and why progress is passed into it as plain dictionaries.
+GDScript rejects `:=` when the right-hand side is untyped (Dictionary/Array element, untyped return). It's a parse error, not a warning, so write `var x: T = ...` there. The `--import` run will report it.
+
+After adding a new `class_name` script, run `--import` once before `-s` tests, or the class won't resolve. Autoloads (`GameState`, `SceneRouter`) can't be referenced at compile time from a `-s` script, or from any script it loads. That's why the tested logic (`MansionData` and each mini-game's rule classes) never touches autoloads, and why progress is passed into it as plain dictionaries.
 
 ## Architecture
 
@@ -48,6 +53,22 @@ After adding a new `class_name` script, run `--import` once before `-s` tests, o
 
 **UI pattern.** Popups are built in code on `ModalPanel` (`ui/modal_panel.gd`): `ModalPanel.open(parent, title)` adds widgets to `.content`, and the caller can `await m.closed`. `TaskPanel`, `DecorPicker`, `GameHub`, `ResultPopup` and `DialoguePopup` are static builders on top of it. There are no `.tscn` files apart from scene roots.
 
-**Mini-game layout.** Potion Sort (`minigames/potion_sort/`) is the pattern to follow. Its rules are pure `RefCounted` classes with no nodes (`PotionBoard`, `PotionSolver`, `PotionGenerator`), so they can be tested headless. The scene script (`potion_sort.gd`, which extends `MiniGame`) handles only input, layout and boosters. Levels are seeded by level number (`level * 1000 + attempt`) and re-rolled until the solver proves them solvable. Changing the generator or the colour curve changes every player's levels. "Perfect" means no undo (free ones included) and no extra bottle.
+**Mini-game layout.** Potion Sort (`minigames/potion_sort/`) is the pattern to follow. Its rules are pure `RefCounted` classes with no nodes (`PotionBoard`, `PotionSolver`, `PotionGenerator`), so they can be tested headless. The scene script (`potion_sort.gd`, which extends `MiniGame`) handles only input, layout and boosters. Levels are seeded by level number (`level * 1000 + attempt`) and re-rolled until the solver proves them solvable. Changing the generator or the colour curve changes every player's levels. Across all games, "perfect" means no booster was used (free Potion Sort undos included) and no mistake was made (Séance: a wrong ghost; Cursed Vines: a lost life).
 
-**Current state.** M1 (Potion Sort) and M2 (the mansion loop with the Grand Foyer, plus a placeholder Kitchen) are done, using placeholder art drawn in code. Séance and Cursed Vines are not built yet. Ads ("×2 coins", "or ad" boosters) are not built either. The planned folders are `minigames/`, `mansion/` (view code), `assets/` and a top-level `tools/` for offline level generators. Séance puzzles are meant to be pre-generated offline and shipped as data. Potion Sort levels are seeded by level number and checked with a solver.
+**Level sources differ per game.**
+- **Potion Sort and Cursed Vines** generate levels at runtime, seeded by level number. A solver or greedy-removal check proves each one solvable.
+- **Séance** needs a uniqueness check that is too slow for phones, so its puzzles are generated offline by `tools/gen_seance_levels.gd` into `minigames/seance/data/levels.json`. These are pools per grid size, and `SeanceLevels` reuses them under the 8 square symmetries once a pool runs out.
+
+Size and difficulty curves (GDD §7) live in each game's generator or levels class.
+
+**Current state.** M1–M3 are done, all with placeholder art drawn in code:
+- M1: Potion Sort
+- M2: the mansion loop, with the Grand Foyer and a placeholder Kitchen
+- M3: Séance and Cursed Vines
+
+Not built yet:
+- Ads ("×2 coins", the "or ad" boosters)
+- Sound
+- Real art
+- Pinch-zoom in Cursed Vines
+- Cursed Vines silhouettes tied to the next mansion item (they currently cycle through `VineMasks.ORDER`) Offline tools live in `game/tools/`, not a top-level `tools/` as the GDD sketches, because they need the game's classes. Exclude that folder in export presets.
