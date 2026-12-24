@@ -80,6 +80,8 @@ def main():
             problems.append(f"{name}: not in the manifest (run make_art_guides.py).")
             continue
         size, folder, stretch = t
+        if not stretch:
+            one = cutout.fade_tint(one, bg)
         dest, warn = cutout.save_art(Image.fromarray(one, "RGBA"), name, size, folder, stretch)
         print(f"saved {name} ({size[0]}x{size[1]})")
         if warn:

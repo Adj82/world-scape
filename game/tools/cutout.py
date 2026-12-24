@@ -9,11 +9,13 @@
 What it does:
 1. Finds the background colour from the image border (prompts ask for a flat
    solid magenta #FF00FF; see docs/prompts/).
-2. Removes it where it connects to the border, so the same colour INSIDE the
-   object survives, with soft anti-aliased edges and colour un-mixing.
+2. Removes it where it connects to the border, plus any enclosed patch of it
+   bigger than a few pixels (gaps between chandelier arms, banisters, leaves),
+   with soft anti-aliased edges and colour un-mixing.
 3. Deletes small stray pieces: specks, and the AI tool's watermark sparkle in
    the bottom-right corner.
-4. Shaves 1 px off the outline and removes background-colour spill along it.
+4. Shaves 1 px off the outline and removes background-colour spill along it;
+   on items (not shells) it also fades strongly magenta-tinted pixels anywhere.
 5. Trims to the object and fits it into the exact size the game stretches the
    art over (art_guides/manifest.json, from make_art_guides.py), keeping its
    proportions, anchored bottom centre. Room shells
@@ -36,7 +38,8 @@ MANIFEST = os.path.join(os.path.dirname(GAME), "art_guides", "manifest.json")
 CHARACTERS = ("wisp", "doorkeeper", "cook", "scholar", "musician", "child", "gardener", "lady")
 HARD, SOFT = 38.0, 90.0      # colour distance: <= HARD is background, >= SOFT is object
 MIN_PIECE = 0.02             # pieces smaller than 2% of the biggest piece are dropped
-CORNER = (0.84, 0.80)        # watermark zone: right 16%, bottom 20% of the picture
+CORNER = (0.74, 0.72)        # watermark zone: right 26%, bottom 28% of the picture
+HOLE = 6                     # enclosed background patches at least this big are holes, not paint
 
 
 def load_rgb(path):
@@ -53,9 +56,11 @@ def remove_background(rgb):
     h, w, _ = rgb.shape
     bg = border_colour(rgb)
     d = np.sqrt(((rgb - bg) ** 2).sum(axis=2))
-    lab, _ = ndimage.label(d <= HARD)
+    lab, n = ndimage.label(d <= HARD)
     edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
-    hard = np.isin(lab, edge[edge > 0])
+    sizes = ndimage.sum(np.ones_like(d), lab, np.arange(1, n + 1)) if n else np.array([])
+    holes = np.nonzero(sizes >= HOLE)[0] + 1
+    hard = np.isin(lab, np.union1d(edge[edge > 0], holes))
     near = ndimage.binary_dilation(hard, iterations=3)
     soft = near & ~hard & (d < SOFT)
     alpha = np.full((h, w), 255.0, np.float32)
@@ -119,6 +124,26 @@ def clean_edges(rgba, bg):
         for i in hi:
             c[..., i] -= spill
         rgba[..., :3] = c.clip(0, 255).astype(np.uint8)
+    return rgba
+
+
+def fade_tint(rgba, bg, lo=50, hi=170):
+    """Items only: fade out pixels strongly tinted by the background colour anywhere in the
+    object (half-see-through leaves the AI blended with magenta). Mild tints, like pink
+    crystals or plum cloth, are below `lo` and stay as they are."""
+    hi_ch = [i for i in range(3) if bg[i] > 128]
+    lo_ch = [i for i in range(3) if bg[i] <= 128]
+    if not hi_ch or not lo_ch:
+        return rgba
+    rgba = rgba.copy()
+    c = rgba[..., :3].astype(np.float32)
+    s = c[..., hi_ch].min(axis=2) - c[..., lo_ch].max(axis=2)
+    k = np.clip((s - lo) / (hi - lo), 0, 1)
+    rgba[..., 3] = (rgba[..., 3] * (1 - k)).astype(np.uint8)
+    cut = np.clip(s - lo, 0, None)
+    for i in hi_ch:
+        c[..., i] -= cut
+    rgba[..., :3] = c.clip(0, 255).astype(np.uint8)
     return rgba
 
 
@@ -194,6 +219,8 @@ def main():
     rgba, bg = remove_background(load_rgb(src))
     rgba, dropped = drop_strays(rgba)
     rgba = clean_edges(rgba, bg)
+    if not stretch:
+        rgba = fade_tint(rgba, bg)
     print(f"background #{int(bg[0]):02x}{int(bg[1]):02x}{int(bg[2]):02x} removed; {dropped} stray piece(s) dropped")
     dest, warn = save_art(Image.fromarray(rgba, "RGBA"), name, size, folder, stretch)
     if warn:
