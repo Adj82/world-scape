@@ -28,7 +28,7 @@
     },
     "foyer_windows": {
       "front": "left_wall",
-      "subject": "a tall arched Victorian window set into the wall, with white-painted wooden frames and small panes, a deep window sill",
+      "subject": "a tall arched Victorian window: ONLY the window itself and its moulded frame, with no plaster panel, wall or recess around it, white-painted wooden frames and small panes, a deep window sill",
       "look": "clean sparkling glass panes with a hint of a starry evening sky beyond, cream painted frames, short velvet curtains tied back at the sides in deep green"
     },
     "foyer_rug": {
@@ -72,6 +72,78 @@
         "Rose: a blooming rose bush with pink and red roses in a brick-red terracotta pot",
         "Moonlit: a silvery-blue eucalyptus and fern arrangement in a blue-and-white porcelain pot"
       ]
+    }
+  },
+  "props": {
+    "foyer_coat_stand": {
+      "front": "free",
+      "subject": "a Victorian bentwood coat stand with curved hooks, a long dark coat, a bowler hat and a knitted scarf hanging on it",
+      "look": "dark polished wood, brass hook tips, a plum scarf"
+    },
+    "foyer_umbrella_stand": {
+      "front": "free",
+      "subject": "a tall ceramic umbrella stand holding two furled umbrellas and a walking cane",
+      "look": "glazed cream porcelain with a blue willow pattern, one black and one red umbrella with wooden crook handles"
+    },
+    "foyer_doormat": {
+      "front": "floor",
+      "subject": "a coir doormat lying flat on the floor",
+      "look": "natural brown bristle with a woven darker border and a simple leaf pattern, no letters"
+    },
+    "foyer_center_table": {
+      "front": "free",
+      "subject": "a round Victorian centre table with a marble top on a single carved pedestal with three curled feet",
+      "look": "white marble top with grey veins, polished walnut pedestal"
+    },
+    "foyer_vase": {
+      "front": "on_top",
+      "subject": "a big vase with a lush bouquet of fresh flowers",
+      "look": "a pale blue glass vase with white lilies, pink roses and trailing ivy"
+    },
+    "foyer_fire_tools": {
+      "front": "free",
+      "subject": "a fireside companion set: a poker, a brush, a shovel and tongs hanging from a little stand",
+      "look": "polished brass"
+    },
+    "foyer_armchair": {
+      "front": "left_wall_stand",
+      "subject": "a cosy wingback armchair",
+      "look": "deep green velvet upholstery with brass studs, carved walnut legs, a cream lace cover on the top of the back"
+    },
+    "foyer_side_table": {
+      "front": "free",
+      "subject": "a small round side table on a single carved pedestal with three feet",
+      "look": "polished walnut, a white lace doily on top"
+    },
+    "foyer_table_lamp": {
+      "front": "on_top",
+      "subject": "a small brass oil table lamp with a glowing frosted-glass shade",
+      "look": "polished brass base, warm glowing cream-white glass shade"
+    },
+    "foyer_mirror": {
+      "front": "right_wall",
+      "subject": "a tall wall mirror in an ornate gilded frame, hanging flat on the wall",
+      "look": "carved gold frame with a little crest on top, the glass softly reflecting warm light and nothing else"
+    },
+    "foyer_sconce": {
+      "front": "right_wall",
+      "subject": "a wall sconce: a brass candle holder fixed to the wall, holding one lit candle under a small glass chimney",
+      "look": "polished brass back plate and curved arm, a cream candle, a warm flame"
+    },
+    "foyer_bust": {
+      "front": "faces_left",
+      "subject": "a marble bust of a kindly old gentleman with big whiskers, on a tall marble pedestal",
+      "look": "creamy white marble with soft grey veins"
+    },
+    "foyer_fern": {
+      "front": "free",
+      "subject": "a lush Boston fern in a pot",
+      "look": "bright green arching fronds in a glazed green ceramic pot"
+    },
+    "foyer_armour": {
+      "front": "faces_left",
+      "subject": "a friendly suit of knight's armour standing on a small wooden base, holding a feather duster instead of a sword",
+      "look": "gleaming silver steel with brass rivets, a plum feather plume on the helmet"
     }
   }
 }

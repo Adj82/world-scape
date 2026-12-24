@@ -228,7 +228,15 @@ def main():
                     "size": list(c.size), "box_tiles": size, "at_tiles": at,
                     "guide": os.path.relpath(guide, os.path.dirname(OUT)).replace("\\", "/"),
                     "ai_guide": f"art_guides/{rid}/ai/{t['id']}_{tag}.png", "aspect": tag}
-        print(f"{rid}: shell {c.size if not items else ''} + {len(items)} items")
+        # Decor props with their own art (copies reuse another file and need nothing).
+        props = [p for p in room.get("props", []) if "art" not in p]
+        for p in props:
+            rect = bounds(box_corners(p["at"], p["size"]))
+            manifest["files"][f"{p['id']}.png"] = {
+                "room": rid, "kind": "prop", "task": p["id"], "name": p["name"], "style": 0, "styles": 0,
+                "size": [max(1, round((rect[2] - rect[0]) * SCALE)), max(1, round((rect[3] - rect[1]) * SCALE))],
+                "box_tiles": p["size"], "at_tiles": p["at"]}
+        print(f"{rid}: shell + {len(items)} items + {len(props)} props")
     mpath = os.path.join(OUT, "manifest.json")
     if only and os.path.exists(mpath):   # merge with the existing manifest
         old = json.load(open(mpath, encoding="utf-8"))

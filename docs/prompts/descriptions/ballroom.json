@@ -1,0 +1,144 @@
+{
+  "_doc": "What each art file shows (prompt input for game/tools/make_flow_task.py). Edit here, not in the generated prompts.",
+  "room": "ballroom",
+  "room_name": "Ballroom",
+  "shell": {
+    "haunted": "the empty Ballroom of an abandoned haunted Victorian mansion: tall walls with tarnished grey panel mouldings and faded paint, a scuffed dull parquet dance floor, cold blue moonlight and drifting dust",
+    "restored": "the same Ballroom gloriously restored: a glossy patterned parquet dance floor, tall walls with elegant panel mouldings, a grand crown moulding, warm golden candlelight",
+    "wall_styles": [
+      "cream walls with gilded panel mouldings",
+      "blush-pink walls with gold mouldings",
+      "pale duck-egg-blue walls with silver mouldings"
+    ]
+  },
+  "items": {
+    "ballroom_windows": {
+      "front": "left_wall",
+      "subject": "a pair of very tall arched ballroom windows with many small panes and gold-tasselled drapes",
+      "look": "sparkling glass with a starry night beyond, cream frames, deep gold drapes"
+    },
+    "ballroom_doors": {
+      "front": "right_wall",
+      "subject": "grand ballroom double doors with tall panels and a carved crest above",
+      "styles": [
+        "Classic: white with gilded mouldings",
+        "Rose: rose-red with gold mouldings",
+        "Moonlit: pale blue with silver mouldings"
+      ]
+    },
+    "ballroom_banner": {
+      "front": "right_wall",
+      "subject": "a long fabric banner swagged across the wall with ribbon bows at the ends, decorated with painted hearts and stars",
+      "look": "cream fabric, pink and gold decorations (no words or letters)"
+    },
+    "ballroom_portrait": {
+      "front": "left_wall",
+      "subject": "a large framed portrait of a gracious Victorian lady with kind eyes and dark hair pinned up, in a soft gold ball gown",
+      "look": "warm painterly colours in an ornate gold frame"
+    },
+    "ballroom_chandelier": {
+      "front": "hanging",
+      "subject": "a huge grand crystal chandelier with three tiers of lit candles, hanging from a short chain",
+      "styles": [
+        "Classic: gold arms with clear crystal drops",
+        "Rose: gold arms with rose-pink crystal drops",
+        "Moonlit: silver arms with pale blue crystal drops"
+      ]
+    },
+    "ballroom_stage": {
+      "front": "free",
+      "subject": "a low wooden band stage platform with a small step at the front and a gold-fringed skirt along its front edge",
+      "look": "polished honey wood, deep red skirt with gold fringe"
+    },
+    "ballroom_band_chairs": {
+      "front": "faces_left",
+      "subject": "two simple musicians' chairs side by side",
+      "look": "gilded wood with deep red seats"
+    },
+    "ballroom_harpsichord": {
+      "front": "free",
+      "subject": "a painted harpsichord with its lid open, a little landscape painted inside the lid",
+      "look": "cream and pale green painted wood with gold trim"
+    },
+    "ballroom_candelabras": {
+      "front": "free",
+      "subject": "a tall standing floor candelabra with seven lit candles",
+      "look": "gleaming gold, cream candles with warm flames"
+    },
+    "ballroom_buffet": {
+      "front": "left_wall_stand",
+      "subject": "a long buffet table covered with a tablecloth that falls to the floor",
+      "styles": [
+        "Classic: white linen with gold trim",
+        "Rose: pale pink linen with gold trim",
+        "Moonlit: pale blue linen with silver trim"
+      ]
+    },
+    "ballroom_cake": {
+      "front": "on_top",
+      "subject": "a three-tier celebration cake with white icing, pink sugar roses and a little sugar heart on top",
+      "look": "white, pink and gold"
+    },
+    "ballroom_roses": {
+      "front": "free",
+      "subject": "a big stone urn overflowing with garden roses, on a short pedestal",
+      "look": "pale stone, pink, cream and red roses"
+    },
+    "ballroom_guest_chairs": {
+      "front": "faces_left",
+      "subject": "a row of four gilded ballroom chairs side by side",
+      "styles": [
+        "Classic: gold frames with red velvet seats",
+        "Rose: gold frames with pink velvet seats",
+        "Moonlit: silver frames with blue velvet seats"
+      ]
+    }
+  },
+  "props": {
+    "ballroom_double_bass": {
+      "front": "faces_left",
+      "subject": "a double bass standing upright with its bow",
+      "look": "warm varnished wood"
+    },
+    "ballroom_punch_bowl": {
+      "front": "on_top",
+      "subject": "a crystal punch bowl with a silver ladle and little cups",
+      "look": "sparkling cut glass, pink punch"
+    },
+    "ballroom_cupcakes": {
+      "front": "on_top",
+      "subject": "a three-tier cake stand of iced cupcakes and macarons",
+      "look": "a silver stand, pastel pink, mint and lemon icing"
+    },
+    "ballroom_gilt_chair": {
+      "front": "left_wall_stand",
+      "subject": "an elegant gilded ballroom chair with a velvet seat",
+      "look": "gold-painted carved frame, deep red velvet seat"
+    },
+    "ballroom_palm": {
+      "front": "free",
+      "subject": "a tall kentia palm in a big brass urn",
+      "look": "glossy green fronds, polished brass urn with lion-head handles"
+    },
+    "ballroom_statue": {
+      "front": "free",
+      "subject": "a graceful marble statue of a dancing lady on a round plinth",
+      "look": "white marble"
+    },
+    "ballroom_garland": {
+      "front": "left_wall",
+      "subject": "a long swag garland of roses and greenery with ribbon bows, hanging along the top of the wall",
+      "look": "pink and cream roses, green leaves, gold ribbon"
+    },
+    "ballroom_chaise": {
+      "front": "faces_left",
+      "subject": "a velvet chaise longue with a curved back and gilded feet",
+      "look": "dusty rose velvet, gold feet"
+    },
+    "ballroom_lemonade": {
+      "front": "free",
+      "subject": "a small round table with a silver tray of sparkling glasses of lemonade",
+      "look": "a white tablecloth, crystal glasses"
+    }
+  }
+}

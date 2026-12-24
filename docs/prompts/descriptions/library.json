@@ -1,0 +1,149 @@
+{
+  "_doc": "What each art file shows (prompt input for game/tools/make_flow_task.py). Edit here, not in the generated prompts.",
+  "room": "library",
+  "room_name": "Library",
+  "shell": {
+    "haunted": "the empty Library of an abandoned haunted Victorian mansion: dark dusty wood panelling on the lower walls, peeling faded wallpaper above, a scuffed dull wooden plank floor, cold blue moonlight and drifting dust",
+    "restored": "the same Library fully restored: glossy wood panelling on the lower walls, a carved crown moulding, polished warm wooden floorboards, warm golden lamplight",
+    "wall_styles": [
+      "rich walnut panelling with deep green wallpaper above",
+      "warm cherry-red panelling with cream wallpaper patterned with tiny gold leaves",
+      "pale grey-blue painted panelling with midnight-blue wallpaper sprinkled with tiny silver stars"
+    ]
+  },
+  "items": {
+    "library_shelves": {
+      "front": "left_wall_stand",
+      "subject": "a tall built-in bookcase reaching almost to the ceiling, packed with old books",
+      "look": "dark walnut with a carved top, book spines in deep red, green, blue and brown with gold bands (no readable text)"
+    },
+    "library_shelves2": {
+      "front": "right_wall",
+      "subject": "a tall built-in bookcase reaching almost to the ceiling, packed with old books",
+      "look": "dark walnut with a carved top, book spines in deep red, green, blue and brown with gold bands (no readable text)"
+    },
+    "library_window": {
+      "front": "right_wall",
+      "subject": "a round window with leaded glass panes in a deep carved stone frame",
+      "look": "sparkling clear glass with a starry evening sky beyond, warm sandstone frame"
+    },
+    "library_candles": {
+      "front": "free",
+      "subject": "a tall standing floor candelabra holding five lit candles",
+      "look": "polished brass, cream candles with warm flames"
+    },
+    "library_chart": {
+      "front": "left_wall",
+      "subject": "a framed antique star chart showing constellations and a crescent moon",
+      "look": "cream parchment with fine ink lines and gold stars, a dark wooden frame (no readable text)"
+    },
+    "library_desk": {
+      "front": "free",
+      "subject": "a big writing desk with a tooled leather top and a bank of drawers at each end",
+      "styles": [
+        "Classic: walnut with a green leather top and brass handles",
+        "Rose: mahogany red with a burgundy leather top and gold handles",
+        "Moonlit: pale grey-blue painted wood with a navy leather top and silver handles"
+      ]
+    },
+    "library_lamp": {
+      "front": "on_top",
+      "subject": "a glowing banker's desk lamp with a curved glass shade",
+      "styles": [
+        "Classic: brass with a green glass shade",
+        "Rose: gold with a rose-pink glass shade",
+        "Moonlit: silver with a pale blue glass shade"
+      ]
+    },
+    "library_globe": {
+      "front": "free",
+      "subject": "an antique globe on a carved wooden stand with a brass ring around it",
+      "look": "cream and sepia map colours, warm walnut stand"
+    },
+    "library_armchair": {
+      "front": "faces_left",
+      "subject": "a deep wingback reading armchair",
+      "styles": [
+        "Classic: chestnut-brown leather with brass studs",
+        "Rose: dusty rose velvet with gold studs",
+        "Moonlit: navy velvet with silver buttons"
+      ]
+    },
+    "library_ladder": {
+      "front": "right_wall",
+      "subject": "a tall wooden library ladder leaning against the shelves, with a brass hook at the top and little wheels at the bottom",
+      "look": "honey oak with brass fittings"
+    },
+    "library_rug": {
+      "front": "floor",
+      "subject": "a rectangular oriental reading rug",
+      "styles": [
+        "Classic: deep red and gold pattern",
+        "Rose: dusty pink and cream pattern",
+        "Moonlit: navy and silver-grey pattern"
+      ]
+    }
+  },
+  "props": {
+    "library_low_shelf": {
+      "front": "left_wall_stand",
+      "subject": "a low bookcase packed with old leather-bound books",
+      "look": "dark walnut, book spines in deep red, green, blue and brown with gold bands (no readable text)"
+    },
+    "library_book_stack": {
+      "front": "free",
+      "subject": "two neat stacks of old books on the floor, one with a ribbon bookmark",
+      "look": "leather covers in red, green and brown"
+    },
+    "library_desk_chair": {
+      "front": "faces_left",
+      "subject": "a wooden desk chair with a padded seat and a curved back",
+      "look": "dark walnut, deep green leather seat with brass studs"
+    },
+    "library_inkwell": {
+      "front": "on_top",
+      "subject": "an open book with a feather quill and a glass inkwell beside it",
+      "look": "cream pages with faint lines, a white quill, a dark blue ink bottle"
+    },
+    "library_footstool": {
+      "front": "free",
+      "subject": "a round upholstered footstool",
+      "look": "tufted cream velvet on short turned walnut legs"
+    },
+    "library_side_table": {
+      "front": "free",
+      "subject": "a small round side table on one pedestal leg",
+      "look": "dark walnut"
+    },
+    "library_teacup": {
+      "front": "on_top",
+      "subject": "a teacup on a saucer with a biscuit",
+      "look": "white china with a gold rim"
+    },
+    "library_bust": {
+      "front": "faces_left",
+      "subject": "a marble bust of a thoughtful old scholar wearing round spectacles, on a marble pedestal",
+      "look": "white marble with soft grey veins"
+    },
+    "library_book_cart": {
+      "front": "faces_left",
+      "subject": "a little wooden library book trolley on wheels with two shelves of books",
+      "look": "warm oak, colourful book spines"
+    },
+    "library_atlases": {
+      "front": "free",
+      "subject": "a stack of big old atlases with a brass magnifying glass on top",
+      "look": "faded blue and green cloth covers"
+    },
+    "library_window_seat": {
+      "front": "right_wall",
+      "subject": "a cushioned window bench with a small pile of books and a folded tartan blanket on it",
+      "look": "walnut frame, deep green cushion, red tartan blanket"
+    },
+    "library_astrolabe": {
+      "front": "on_top",
+      "subject": "a small brass astrolabe on a little stand",
+      "look": "gleaming brass rings"
+    }
+  }
+}

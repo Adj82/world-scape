@@ -1,0 +1,134 @@
+{
+  "_doc": "What each art file shows (prompt input for game/tools/make_flow_task.py). Edit here, not in the generated prompts.",
+  "room": "music_room",
+  "room_name": "Music Room",
+  "shell": {
+    "haunted": "the empty Music Room of an abandoned haunted Victorian mansion: faded peeling striped wallpaper in dull greys, a dusty herringbone parquet floor with a few missing blocks, cold blue moonlight",
+    "restored": "the same Music Room fully restored: a glossy honey herringbone parquet floor, a white dado rail and an elegant crown moulding, warm golden lamplight",
+    "wall_styles": [
+      "cream and sage-green regency stripes",
+      "cream and rose-pink regency stripes",
+      "pale silver-grey and dusty blue regency stripes"
+    ]
+  },
+  "items": {
+    "music_curtains": {
+      "front": "right_wall",
+      "subject": "a tall window dressed with heavy velvet curtains tied back on both sides with tasselled ropes, a pelmet across the top",
+      "styles": [
+        "Classic: deep green velvet with gold tassels",
+        "Rose: rose-red velvet with gold tassels",
+        "Moonlit: midnight-blue velvet with silver tassels"
+      ]
+    },
+    "music_piano": {
+      "front": "faces_left",
+      "subject": "a grand piano with its lid propped open, its keyboard facing the lower left",
+      "styles": [
+        "Classic: polished walnut with brass pedals",
+        "Rose: glossy cream-white with gold trim",
+        "Moonlit: glossy black with silver details"
+      ]
+    },
+    "music_bench": {
+      "front": "faces_left",
+      "subject": "a piano bench with a tufted velvet seat",
+      "look": "walnut legs, deep red velvet seat"
+    },
+    "music_harp": {
+      "front": "free",
+      "subject": "a tall concert harp",
+      "look": "gleaming gold frame with a carved top, fine strings"
+    },
+    "music_cello": {
+      "front": "free",
+      "subject": "a cello standing upright on its spike, with its bow leaning against it",
+      "look": "warm varnished wood"
+    },
+    "music_stand": {
+      "front": "free",
+      "subject": "an ornate music stand holding open sheet music",
+      "look": "polished brass, cream pages with tiny note marks"
+    },
+    "music_gramophone": {
+      "front": "left_wall_stand",
+      "subject": "a gramophone with a big flower-shaped horn on a small wooden cabinet, the horn turned towards the lower right",
+      "look": "walnut cabinet, a brass horn"
+    },
+    "music_portrait": {
+      "front": "left_wall",
+      "subject": "a framed oil portrait of a cheerful composer with wild curly hair and a high collar",
+      "look": "warm painterly colours in an ornate gold frame"
+    },
+    "music_sconces": {
+      "front": "right_wall",
+      "subject": "a wall sconce: a brass arm holding three lit candles",
+      "look": "polished brass, cream candles with warm flames"
+    },
+    "music_chandelier": {
+      "front": "hanging",
+      "subject": "a crystal chandelier with lit candles, hanging from a short chain",
+      "styles": [
+        "Classic: gold arms with clear crystal drops",
+        "Rose: gold arms with rose-pink crystal drops",
+        "Moonlit: silver arms with pale blue crystal drops"
+      ]
+    },
+    "music_settee": {
+      "front": "faces_left",
+      "subject": "a small curved-back velvet settee with carved legs",
+      "styles": [
+        "Classic: emerald velvet with a walnut frame",
+        "Rose: rose velvet with a gilded frame",
+        "Moonlit: dove-blue velvet with a silver-grey frame"
+      ]
+    },
+    "music_rug": {
+      "front": "floor",
+      "subject": "a round rug with a border of musical notes and a wreath of leaves",
+      "look": "cream, gold and soft green (no letters)"
+    }
+  },
+  "props": {
+    "music_violin": {
+      "front": "free",
+      "subject": "a violin and its bow resting on a small round stool",
+      "look": "warm varnished violin, dark wood stool with a red velvet cushion"
+    },
+    "music_harp_stool": {
+      "front": "free",
+      "subject": "a small round stool with a tufted seat",
+      "look": "gilded legs, red velvet seat"
+    },
+    "music_metronome": {
+      "front": "on_top",
+      "subject": "a wooden pyramid-shaped metronome with a brass pendulum",
+      "look": "polished walnut and brass"
+    },
+    "music_record_cabinet": {
+      "front": "left_wall_stand",
+      "subject": "a small cabinet with open shelves full of gramophone records in paper sleeves",
+      "look": "dark walnut, record sleeves in cream, sepia and faded red"
+    },
+    "music_salon_chair": {
+      "front": "right_wall",
+      "subject": "an elegant salon chair with a padded seat and back",
+      "look": "gilded carved frame, rose-pink velvet upholstery"
+    },
+    "music_bust": {
+      "front": "faces_left",
+      "subject": "a marble bust of a composer with wild curly hair, on a fluted marble pedestal",
+      "look": "white marble with soft grey veins"
+    },
+    "music_lute": {
+      "front": "left_wall",
+      "subject": "a lute hanging flat on the wall from a ribbon",
+      "look": "honey-coloured wood with a carved rose sound hole, a cream ribbon"
+    },
+    "music_trumpet_case": {
+      "front": "faces_left",
+      "subject": "an open instrument case on the floor with a shiny brass trumpet lying on red velvet lining",
+      "look": "black leather case"
+    }
+  }
+}

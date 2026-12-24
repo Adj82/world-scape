@@ -52,4 +52,4 @@ Room shells: replace the subject with "an empty isometric room corner, two walls
 ## File naming
 `assets/art/<area>/<room>_<item>_<variant>.png`, for example `assets/art/rooms/foyer_chandelier_2.png`, `assets/art/rooms/foyer_shell_haunted.png`.
 
-The game picks up room art automatically: `assets/art/rooms/<task_id>_<style>.png` (style 1–3; items without styles use `_1`) and `assets/art/rooms/<room_id>_shell_haunted.png` / `_shell_restored.png`. Drop a file in with the right name and it replaces the placeholder.
+The game picks up room art automatically: `assets/art/rooms/<task_id>_<style>.png` (style 1–3; items without styles use `_1`) and `assets/art/rooms/<room_id>_shell_haunted.png` / `_shell_restored.png`. Drop a file in with the right name and it replaces the placeholder. Decor props (rooms.json `props`) use `assets/art/rooms/<prop_id>.png`; a prop with `art` reuses that file instead (`<art>_<style>.png` when `styled`), flipped when `mirror` is set. Hanging lights include their short chain in the picture: the chain's top touches the top of the box.

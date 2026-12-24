@@ -1,5 +1,5 @@
 {
-  "_doc": "Room/task data for the isometric room view (see mansion/iso.gd and docs/ART_STYLE.md). Story outline: docs/STORY.md. Room space is in floor tiles: x runs along the RIGHT back wall, y along the LEFT back wall, z is height; (0,0,0) is the back corner. size = [W, D] floor tiles, wall_height in tiles, map = [column, row] on the house map (row 0 = attic under the roof, then upper floor, then ground floor; outdoor rooms sit beside the house). Optional room flags: outdoor = true draws sky, hedges and grass instead of walls and boards (the wall task trims the hedges, the floor task mows the lawn); beams = true draws attic rafters. Task kinds: item = a box that appears when done (at = [x,y,z] of its back-bottom corner, size = [w,d,h]; anything above the floor must touch a wall, sit on another item, or be a hanging chandelier/lamp/lantern/mobile); remove = clutter that vanishes (clutter = cobwebs | critters | books | dust_sheets | toys | leaves | vines | crates | streamers; everything except cobwebs uses at/size as a floor area); wall / floor = recolours the room shell. styles: 0 = no choice, 3 = decor slot. tint = optional '#rrggbb' placeholder colour for items without styles (wood otherwise). Art hook: assets/art/rooms/<task_id>_<style+1>.png replaces the placeholder box. Top level: intro (first launch), wisp_cheers (bubble after a repair), finale (farewell lines after the last room), ending (the closing card).",
+  "_doc": "Room/task data for the isometric room view (see mansion/iso.gd and docs/ART_STYLE.md). Story outline: docs/STORY.md. Room space is in floor tiles: x runs along the RIGHT back wall, y along the LEFT back wall, z is height; (0,0,0) is the back corner. size = [W, D] floor tiles, wall_height in tiles, map = [column, row] on the house map (row 0 = attic under the roof, then upper floor, then ground floor; outdoor rooms sit beside the house). Optional room flags: outdoor = true draws sky, hedges and grass instead of walls and boards (the wall task trims the hedges, the floor task mows the lawn); beams = true draws attic rafters. Task kinds: item = a box that appears when done (at = [x,y,z] of its back-bottom corner, size = [w,d,h]; anything above the floor must touch a wall, sit on another item, or be a hanging chandelier/lamp/lantern/mobile); remove = clutter that vanishes (clutter = cobwebs | critters | books | dust_sheets | toys | leaves | vines | crates | streamers; everything except cobwebs uses at/size as a floor area); wall / floor = recolours the room shell. styles: 0 = no choice, 3 = decor slot. tint = optional '#rrggbb' placeholder colour for items without styles (wood otherwise). Art hook: assets/art/rooms/<task_id>_<style+1>.png replaces the placeholder box. props (per room, after tasks) = free decor pieces that drop in after their task is done and open that task when tapped: {id, task, name, at, size} plus optional art (reuse another prop's or a task's art, any room), mirror (flip it for the other wall), styled (follow the task's decor choice: <art>_<style+1>.png) and tint; their art is assets/art/rooms/<art or id>.png; at most 4 per task, ids must not end in _<number>. Top level: intro (first launch), wisp_cheers (bubble after a repair), finale (farewell lines after the last room), ending (the closing card).",
   "wisp_cheers": ["Purr-fect!", "Ooh, so cozy!", "The house is smiling!", "Mrrow, much better!", "Fancy!", "I can feel the warmth!", "Pawsitively lovely!", "Meow-velous!", "Fur real, that's gorgeous!", "Whisker-licking good!", "Paws for applause!", "Even the dust bunnies approve!", "The cat's pajamas!", "Purrfectly polished!", "My tail is wagging! Wait, that's dogs."],
   "intro": [
     {"speaker": "A letter", "text": "\"To my dear relative, whom I never got to meet: the old house is yours now. It has been asleep for far too long. Please wake it up for me. With love, P.\""},
@@ -28,7 +28,7 @@
       "id": "foyer",
       "name": "Grand Foyer",
       "ghost": "The Doorkeeper",
-      "ghost_pos": [6.5, 6.5, 1.4],
+      "ghost_pos": [7.6, 5.2, 1.4],
       "size": [10, 10],
       "wall_height": 4.5,
       "map": [1, 2],
@@ -49,10 +49,28 @@
         {"id": "foyer_wallpaper", "name": "New wallpaper", "cost": 2, "requires": ["foyer_windows"], "styles": 3, "kind": "wall"},
         {"id": "foyer_rug", "name": "Lay a rug", "cost": 1, "requires": ["foyer_sweep"], "styles": 3, "kind": "item", "at": [3.4, 4, 0], "size": [3.6, 3, 0.05]},
         {"id": "foyer_clock", "name": "Restore the grandfather clock", "cost": 2, "requires": ["foyer_stairs"], "styles": 0, "kind": "item", "at": [7.2, 0.2, 0], "size": [0.9, 0.7, 3.0], "tint": "#7a4a2e"},
-        {"id": "foyer_chandelier", "name": "Hang a chandelier", "cost": 2, "requires": ["foyer_wallpaper"], "styles": 3, "kind": "item", "at": [4.4, 4.6, 3.0], "size": [1.6, 1.6, 0.9]},
+        {"id": "foyer_chandelier", "name": "Hang a chandelier", "cost": 2, "requires": ["foyer_wallpaper"], "styles": 3, "kind": "item", "at": [4.8, 5, 2], "size": [2, 2, 2.2]},
         {"id": "foyer_fireplace", "name": "Light the fireplace", "cost": 1, "requires": ["foyer_sweep"], "styles": 0, "kind": "item", "at": [1, 0, 0], "size": [2.2, 0.8, 1.8]},
-        {"id": "foyer_portrait", "name": "Hang the family portrait", "cost": 2, "requires": ["foyer_wallpaper"], "styles": 0, "kind": "item", "at": [0, 4.0, 1.5], "size": [0.15, 1.3, 1.5], "tint": "#8a5a44"},
-        {"id": "foyer_plant", "name": "Place a plant", "cost": 1, "requires": ["foyer_rug"], "styles": 3, "kind": "item", "at": [8.8, 1.6, 0], "size": [0.8, 0.8, 1.4]}
+        {"id": "foyer_portrait", "name": "Hang the family portrait", "cost": 2, "requires": ["foyer_wallpaper"], "styles": 0, "kind": "item", "at": [1.45, 0, 2.05], "size": [1.3, 0.15, 1.5], "tint": "#8a5a44"},
+        {"id": "foyer_plant", "name": "Place a plant", "cost": 1, "requires": ["foyer_rug"], "styles": 3, "kind": "item", "at": [8.7, 1.5, 0], "size": [1.1, 1.1, 1.95]}
+      ],
+      "props": [
+        {"id": "foyer_coat_stand", "task": "foyer_door", "name": "Coat stand", "at": [3.35, 0.2, 0], "size": [0.55, 0.55, 2.3]},
+        {"id": "foyer_umbrella_stand", "task": "foyer_door", "name": "Umbrella stand", "at": [6.1, 0.15, 0], "size": [0.45, 0.45, 0.95]},
+        {"id": "foyer_doormat", "task": "foyer_sweep", "name": "Doormat", "at": [4.3, 0.45, 0], "size": [1.4, 0.8, 0.03]},
+        {"id": "foyer_center_table", "task": "foyer_sweep", "name": "Round centre table", "at": [5.6, 6.0, 0], "size": [1.0, 1.0, 0.85]},
+        {"id": "foyer_vase", "task": "foyer_sweep", "name": "Vase of flowers", "at": [5.85, 6.25, 0.85], "size": [0.5, 0.5, 0.8]},
+        {"id": "foyer_fire_tools", "task": "foyer_fireplace", "name": "Fireside tools", "at": [0.25, 0.25, 0], "size": [0.4, 0.4, 1.0]},
+        {"id": "foyer_armchair", "task": "foyer_fireplace", "name": "Wingback armchair", "at": [0.15, 1.7, 0], "size": [1.0, 1.1, 1.15]},
+        {"id": "foyer_side_table", "task": "foyer_windows", "name": "Side table", "at": [0.25, 3.0, 0], "size": [0.6, 0.6, 0.85]},
+        {"id": "foyer_table_lamp", "task": "foyer_windows", "name": "Table lamp", "at": [0.35, 3.1, 0.85], "size": [0.4, 0.4, 0.6]},
+        {"id": "foyer_mirror", "task": "foyer_wallpaper", "name": "Gilded mirror", "at": [8.4, 0, 1.4], "size": [1.3, 0.12, 1.6]},
+        {"id": "foyer_sconce", "task": "foyer_wallpaper", "name": "Wall sconce", "at": [2.85, 0, 2.4], "size": [0.4, 0.2, 0.6]},
+        {"id": "foyer_sconce_b", "task": "foyer_wallpaper", "name": "Wall sconce", "at": [1.0, 0, 2.4], "size": [0.4, 0.2, 0.6], "art": "foyer_sconce"},
+        {"id": "foyer_sconce_left", "task": "foyer_wallpaper", "name": "Wall sconce", "at": [0, 0.95, 2.0], "size": [0.2, 0.4, 0.6], "art": "foyer_sconce", "mirror": true},
+        {"id": "foyer_bust", "task": "foyer_stairs", "name": "Marble bust", "at": [2.4, 5.6, 0], "size": [0.6, 0.6, 1.7]},
+        {"id": "foyer_fern", "task": "foyer_stairs", "name": "Potted fern", "at": [2.45, 8.95, 0], "size": [0.6, 0.6, 1.0]},
+        {"id": "foyer_armour", "task": "foyer_cobwebs", "name": "Suit of armour", "at": [9.0, 4.2, 0], "size": [0.7, 0.7, 2.2]}
       ]
     },
     {
@@ -80,11 +98,28 @@
         {"id": "kitchen_shelves", "name": "Rebuild the shelves", "cost": 2, "requires": ["kitchen_scrub"], "styles": 0, "kind": "item", "at": [7, 0, 2.2], "size": [2.5, 0.5, 0.2]},
         {"id": "kitchen_pots", "name": "Polish the pots", "cost": 2, "requires": ["kitchen_shelves"], "styles": 0, "kind": "item", "at": [7.2, 0.05, 2.4], "size": [2.1, 0.4, 0.5], "tint": "#b87a4a"},
         {"id": "kitchen_table", "name": "Mend the table", "cost": 2, "requires": ["kitchen_scrub"], "styles": 3, "kind": "item", "at": [4, 3.6, 0], "size": [2.5, 1.6, 1.0]},
-        {"id": "kitchen_chairs", "name": "Add chairs", "cost": 2, "requires": ["kitchen_table"], "styles": 3, "kind": "item", "at": [6.8, 3.9, 0], "size": [0.8, 0.8, 1.3]},
+        {"id": "kitchen_chairs", "name": "Add chairs", "cost": 2, "requires": ["kitchen_table"], "styles": 3, "kind": "item", "at": [4.4, 2.75, 0], "size": [0.8, 0.8, 1.3]},
         {"id": "kitchen_sink", "name": "Unclog the sink", "cost": 2, "requires": ["kitchen_rats"], "styles": 0, "kind": "item", "at": [1.5, 0, 0], "size": [2, 0.9, 1.2]},
         {"id": "kitchen_herbs", "name": "Hang dried herbs", "cost": 1, "requires": ["kitchen_window"], "styles": 0, "kind": "item", "at": [0, 4, 2.2], "size": [0.15, 1, 1], "tint": "#5f8a45"},
         {"id": "kitchen_bread", "name": "Bake fresh bread", "cost": 3, "requires": ["kitchen_stove"], "styles": 0, "kind": "item", "at": [0.2, 1.4, 1.6], "size": [0.8, 1.0, 0.3], "tint": "#d9a45a"},
-        {"id": "kitchen_lamp", "name": "Light the lamp", "cost": 2, "requires": ["kitchen_shelves"], "styles": 3, "kind": "item", "at": [4.8, 4.0, 3.2], "size": [0.9, 0.9, 0.6]}
+        {"id": "kitchen_lamp", "name": "Light the lamp", "cost": 2, "requires": ["kitchen_shelves"], "styles": 3, "kind": "item", "at": [4.8, 4, 3], "size": [0.9, 0.9, 1]}
+      ],
+      "props": [
+        {"id": "kitchen_chair_b", "task": "kitchen_chairs", "name": "Kitchen chair", "at": [5.5, 2.75, 0], "size": [0.8, 0.8, 1.3], "art": "kitchen_chairs", "styled": true},
+        {"id": "kitchen_fruit_bowl", "task": "kitchen_table", "name": "Fruit bowl", "at": [4.5, 4.2, 1.0], "size": [0.6, 0.5, 0.3]},
+        {"id": "kitchen_teapot", "task": "kitchen_table", "name": "Teapot and cups", "at": [5.5, 4.4, 1.0], "size": [0.5, 0.45, 0.4]},
+        {"id": "kitchen_kettle", "task": "kitchen_stove", "name": "Copper kettle", "at": [0.3, 2.5, 1.6], "size": [0.45, 0.4, 0.4]},
+        {"id": "kitchen_coal_scuttle", "task": "kitchen_stove", "name": "Coal scuttle", "at": [0.15, 3.2, 0], "size": [0.5, 0.5, 0.6]},
+        {"id": "kitchen_cat_basket", "task": "kitchen_stove", "name": "Cat basket", "at": [1.5, 2.3, 0], "size": [0.75, 0.6, 0.35]},
+        {"id": "kitchen_dresser", "task": "kitchen_pots", "name": "Welsh dresser", "at": [0, 5.4, 0], "size": [0.7, 2.0, 2.6]},
+        {"id": "kitchen_flour_sacks", "task": "kitchen_bread", "name": "Flour sacks", "at": [0.15, 7.75, 0], "size": [0.9, 0.9, 0.9]},
+        {"id": "kitchen_dish_rack", "task": "kitchen_sink", "name": "Dish rack", "at": [2.9, 0.15, 1.2], "size": [0.5, 0.6, 0.45]},
+        {"id": "kitchen_mop_bucket", "task": "kitchen_scrub", "name": "Mop and bucket", "at": [3.9, 0.1, 0], "size": [0.55, 0.5, 1.4]},
+        {"id": "kitchen_rag_rug", "task": "kitchen_scrub", "name": "Rag rug", "at": [1.5, 1.2, 0], "size": [1.8, 1.4, 0.03]},
+        {"id": "kitchen_herb_planter", "task": "kitchen_window", "name": "Herb window box", "at": [4.65, 0, 1.15], "size": [1.7, 0.35, 0.35]},
+        {"id": "kitchen_counter", "task": "kitchen_shelves", "name": "Work counter", "at": [7.1, 0.05, 0], "size": [2.3, 0.85, 1.1]},
+        {"id": "kitchen_vegetables", "task": "kitchen_shelves", "name": "Chopping board", "at": [7.4, 0.2, 1.1], "size": [0.9, 0.55, 0.3]},
+        {"id": "kitchen_baskets", "task": "kitchen_rats", "name": "Baskets of apples", "at": [8.6, 2.0, 0], "size": [0.8, 0.7, 0.55]}
       ]
     },
     {
@@ -113,11 +148,27 @@
         {"id": "library_candles", "name": "Light the candelabra", "cost": 1, "requires": ["library_window"], "styles": 0, "kind": "item", "at": [8.2, 0.3, 0], "size": [0.6, 0.6, 1.8]},
         {"id": "library_chart", "name": "Hang the star chart", "cost": 2, "requires": ["library_panels"], "styles": 0, "kind": "item", "at": [0, 5.5, 1.6], "size": [0.15, 1.6, 1.4], "tint": "#3f4f7a"},
         {"id": "library_desk", "name": "Fix the writing desk", "cost": 3, "requires": ["library_floor"], "styles": 3, "kind": "item", "at": [4, 5, 0], "size": [2.4, 1.4, 1.0]},
-        {"id": "library_lamp", "name": "Light the reading lamp", "cost": 2, "requires": ["library_desk"], "styles": 3, "kind": "item", "at": [5.7, 5.3, 1.0], "size": [0.5, 0.5, 0.8]},
+        {"id": "library_lamp", "name": "Light the reading lamp", "cost": 2, "requires": ["library_desk"], "styles": 3, "kind": "item", "at": [4.15, 5.2, 1], "size": [0.5, 0.5, 0.8]},
         {"id": "library_globe", "name": "Spin the old globe", "cost": 2, "requires": ["library_floor"], "styles": 0, "kind": "item", "at": [1.8, 7, 0], "size": [0.8, 0.8, 1.2], "tint": "#5f7fbf"},
         {"id": "library_armchair", "name": "Reupholster the armchair", "cost": 3, "requires": ["library_floor"], "styles": 3, "kind": "item", "at": [6.8, 6, 0], "size": [1.3, 1.3, 1.2]},
         {"id": "library_ladder", "name": "Add a rolling ladder", "cost": 2, "requires": ["library_shelves2"], "styles": 0, "kind": "item", "at": [2.6, 0.85, 0], "size": [0.5, 0.25, 3.6]},
         {"id": "library_rug", "name": "Lay a reading rug", "cost": 2, "requires": ["library_floor"], "styles": 3, "kind": "item", "at": [3.5, 4.5, 0], "size": [3.5, 2.5, 0.05]}
+      ],
+      "props": [
+        {"id": "library_low_shelf", "task": "library_shelves", "name": "Low bookcase", "at": [0, 5.5, 0], "size": [0.6, 1.6, 1.3]},
+        {"id": "library_book_stack", "task": "library_books", "name": "Stacked books", "at": [1.2, 1.2, 0], "size": [0.6, 0.5, 0.5]},
+        {"id": "library_desk_chair", "task": "library_desk", "name": "Desk chair", "at": [5.0, 4.1, 0], "size": [0.8, 0.8, 1.3]},
+        {"id": "library_inkwell", "task": "library_desk", "name": "Quill and inkwell", "at": [5.45, 5.35, 1.0], "size": [0.6, 0.45, 0.25]},
+        {"id": "library_footstool", "task": "library_armchair", "name": "Footstool", "at": [7.0, 7.6, 0], "size": [0.7, 0.6, 0.5]},
+        {"id": "library_side_table", "task": "library_armchair", "name": "Side table", "at": [8.4, 6.2, 0], "size": [0.6, 0.6, 0.9]},
+        {"id": "library_teacup", "task": "library_armchair", "name": "Teacup", "at": [8.5, 6.3, 0.9], "size": [0.35, 0.35, 0.3]},
+        {"id": "library_bust", "task": "library_panels", "name": "Scholar's bust", "at": [9.1, 0.25, 0], "size": [0.6, 0.6, 1.7]},
+        {"id": "library_sconce", "task": "library_panels", "name": "Wall sconce", "at": [5.0, 0, 2.2], "size": [0.4, 0.2, 0.6], "art": "foyer_sconce"},
+        {"id": "library_sconce_left", "task": "library_panels", "name": "Wall sconce", "at": [0, 4.75, 2.2], "size": [0.2, 0.4, 0.6], "art": "foyer_sconce", "mirror": true},
+        {"id": "library_book_cart", "task": "library_floor", "name": "Book trolley", "at": [2.9, 3.0, 0], "size": [1.0, 0.6, 1.0]},
+        {"id": "library_atlases", "task": "library_globe", "name": "Atlases", "at": [2.75, 7.2, 0], "size": [0.5, 0.5, 0.45]},
+        {"id": "library_window_seat", "task": "library_window", "name": "Window seat", "at": [6.1, 0.15, 0], "size": [1.4, 0.6, 0.75]},
+        {"id": "library_astrolabe", "task": "library_chart", "name": "Astrolabe", "at": [0.2, 6.1, 1.3], "size": [0.4, 0.5, 0.5]}
       ]
     },
     {
@@ -150,9 +201,24 @@
         {"id": "music_gramophone", "name": "Wind up the gramophone", "cost": 3, "requires": ["music_floor"], "styles": 0, "kind": "item", "at": [0.1, 7.4, 0], "size": [0.9, 1.0, 1.7], "tint": "#c9a248"},
         {"id": "music_portrait", "name": "Hang the composer's portrait", "cost": 2, "requires": ["music_wallpaper"], "styles": 0, "kind": "item", "at": [0, 2.4, 2.0], "size": [0.15, 1.6, 1.6], "tint": "#8a5a44"},
         {"id": "music_sconces", "name": "Light the candle sconces", "cost": 1, "requires": ["music_wallpaper"], "styles": 0, "kind": "item", "at": [3.0, 0, 2.4], "size": [0.5, 0.2, 0.7], "tint": "#c9a248"},
-        {"id": "music_chandelier", "name": "Hang the crystal chandelier", "cost": 3, "requires": ["music_wallpaper"], "styles": 3, "kind": "item", "at": [5.0, 3.6, 3.2], "size": [1.6, 1.6, 0.9]},
+        {"id": "music_chandelier", "name": "Hang the crystal chandelier", "cost": 3, "requires": ["music_wallpaper"], "styles": 3, "kind": "item", "at": [2.5, 2.5, 2.8], "size": [1.6, 1.6, 1.8]},
         {"id": "music_settee", "name": "Restore the velvet settee", "cost": 3, "requires": ["music_floor"], "styles": 3, "kind": "item", "at": [6.4, 6.6, 0], "size": [2.4, 1.1, 1.1]},
         {"id": "music_rug", "name": "Lay a round rug", "cost": 2, "requires": ["music_floor"], "styles": 0, "kind": "item", "at": [3.4, 4.6, 0], "size": [3, 3, 0.05]}
+      ],
+      "props": [
+        {"id": "music_violin", "task": "music_stand", "name": "Violin", "at": [2.2, 5.3, 0], "size": [0.6, 0.5, 0.9]},
+        {"id": "music_harp_stool", "task": "music_harp", "name": "Harp stool", "at": [8.5, 1.4, 0], "size": [0.55, 0.55, 0.7]},
+        {"id": "music_side_table", "task": "music_piano", "name": "Side table", "at": [4.1, 2.0, 0], "size": [0.6, 0.6, 0.9], "art": "library_side_table"},
+        {"id": "music_metronome", "task": "music_piano", "name": "Metronome", "at": [4.2, 2.1, 0.9], "size": [0.35, 0.3, 0.5]},
+        {"id": "music_record_cabinet", "task": "music_gramophone", "name": "Record cabinet", "at": [0.1, 8.6, 0], "size": [0.7, 1.0, 1.1]},
+        {"id": "music_salon_chair", "task": "music_floor", "name": "Salon chair", "at": [3.55, 0.15, 0], "size": [0.8, 0.8, 1.2]},
+        {"id": "music_palm", "task": "music_curtains", "name": "Potted plant", "at": [5.05, 0.35, 0], "size": [0.8, 0.8, 1.42], "art": "foyer_plant", "styled": true},
+        {"id": "music_flower_table", "task": "music_settee", "name": "Side table", "at": [9.0, 6.8, 0], "size": [0.6, 0.6, 0.9], "art": "library_side_table"},
+        {"id": "music_flowers", "task": "music_settee", "name": "Vase of flowers", "at": [9.1, 6.9, 0.9], "size": [0.4, 0.4, 0.64], "art": "foyer_vase"},
+        {"id": "music_sconce_left", "task": "music_wallpaper", "name": "Candle sconce", "at": [0, 4.4, 2.4], "size": [0.2, 0.5, 0.7], "art": "music_sconces", "mirror": true},
+        {"id": "music_bust", "task": "music_portrait", "name": "Composer's bust", "at": [9.2, 3.4, 0], "size": [0.6, 0.6, 1.7]},
+        {"id": "music_lute", "task": "music_cello", "name": "Lute", "at": [0, 5.0, 2.3], "size": [0.15, 0.6, 1.0]},
+        {"id": "music_trumpet_case", "task": "music_floor", "name": "Trumpet case", "at": [6.8, 8.6, 0], "size": [1.0, 0.6, 0.4]}
       ]
     },
     {
@@ -185,12 +251,26 @@
         {"id": "nursery_rocking_horse", "name": "Repaint the rocking horse", "cost": 3, "requires": ["nursery_floor"], "styles": 3, "kind": "item", "at": [5.2, 5.6, 0], "size": [1.4, 0.6, 1.2]},
         {"id": "nursery_dollhouse", "name": "Rebuild the dollhouse", "cost": 3, "requires": ["nursery_window"], "styles": 0, "kind": "item", "at": [6.4, 0.2, 0], "size": [1.6, 0.9, 1.6], "tint": "#c88a9a"},
         {"id": "nursery_toy_chest", "name": "Mend the toy chest", "cost": 3, "requires": ["nursery_toys"], "styles": 0, "kind": "item", "at": [0, 4.0, 0], "size": [0.9, 1.4, 0.8], "tint": "#6b8f4e"},
-        {"id": "nursery_mobile", "name": "Hang the star mobile", "cost": 3, "requires": ["nursery_wallpaper"], "styles": 0, "kind": "item", "at": [3.8, 3.0, 3.0], "size": [1.0, 1.0, 0.8], "tint": "#c9b6ff"},
+        {"id": "nursery_mobile", "name": "Hang the star mobile", "cost": 3, "requires": ["nursery_wallpaper"], "styles": 0, "kind": "item", "at": [3.8, 3, 2.8], "size": [1, 1, 1.1], "tint": "#c9b6ff"},
         {"id": "nursery_shelf", "name": "Put up the toy shelf", "cost": 2, "requires": ["nursery_wallpaper"], "styles": 0, "kind": "item", "at": [0, 5.8, 2.0], "size": [0.4, 2.0, 0.3], "tint": "#8a6a52"},
         {"id": "nursery_teddy_bears", "name": "Seat the teddy bears", "cost": 2, "requires": ["nursery_shelf"], "styles": 0, "kind": "item", "at": [0.05, 5.9, 2.3], "size": [0.3, 1.8, 0.5], "tint": "#b07a46"},
         {"id": "nursery_rug", "name": "Lay a cloud rug", "cost": 2, "requires": ["nursery_floor"], "styles": 3, "kind": "item", "at": [2.6, 3.2, 0], "size": [3.2, 2.6, 0.05]},
         {"id": "nursery_tea_table", "name": "Set the teddy tea party", "cost": 3, "requires": ["nursery_rug"], "styles": 0, "kind": "item", "at": [5.6, 3.0, 0], "size": [1.2, 1.2, 0.7], "tint": "#f6eedc"},
         {"id": "nursery_blocks", "name": "Stack the alphabet blocks", "cost": 2, "requires": ["nursery_toy_chest"], "styles": 0, "kind": "item", "at": [7.4, 6.8, 0], "size": [0.9, 0.9, 0.9], "tint": "#e0b84a"}
+      ],
+      "props": [
+        {"id": "nursery_tea_chair", "task": "nursery_tea_table", "name": "Tiny chair", "at": [5.0, 3.35, 0], "size": [0.5, 0.5, 0.75]},
+        {"id": "nursery_teddy_guest", "task": "nursery_tea_table", "name": "Teddy guest", "at": [7.0, 3.3, 0], "size": [0.55, 0.55, 0.65]},
+        {"id": "nursery_tea_set", "task": "nursery_tea_table", "name": "Toy tea set", "at": [5.9, 3.3, 0.7], "size": [0.6, 0.6, 0.3]},
+        {"id": "nursery_drawers", "task": "nursery_floor", "name": "Chest of drawers", "at": [0, 6.0, 0], "size": [0.7, 1.5, 1.2]},
+        {"id": "nursery_pram", "task": "nursery_dollhouse", "name": "Doll's pram", "at": [0.2, 7.8, 0], "size": [0.7, 0.9, 0.95]},
+        {"id": "nursery_train", "task": "nursery_toys", "name": "Toy train", "at": [3.2, 6.6, 0], "size": [1.4, 0.5, 0.4]},
+        {"id": "nursery_jack_in_box", "task": "nursery_toy_chest", "name": "Jack-in-the-box", "at": [0.2, 4.4, 0.8], "size": [0.45, 0.45, 0.55]},
+        {"id": "nursery_bookcase", "task": "nursery_window", "name": "Picture-book shelf", "at": [3.6, 0.1, 0], "size": [1.4, 0.45, 0.9]},
+        {"id": "nursery_picture", "task": "nursery_wallpaper", "name": "Nursery picture", "at": [2.0, 0, 2.0], "size": [1.0, 0.12, 0.8]},
+        {"id": "nursery_garland", "task": "nursery_wallpaper", "name": "Bunting garland", "at": [0, 0.6, 3.3], "size": [0.15, 3.0, 0.5]},
+        {"id": "nursery_drum", "task": "nursery_blocks", "name": "Toy drum", "at": [7.5, 5.6, 0], "size": [0.6, 0.6, 0.5]},
+        {"id": "nursery_cushions", "task": "nursery_rug", "name": "Floor cushions", "at": [1.8, 5.9, 0], "size": [0.8, 0.8, 0.35]}
       ]
     },
     {
@@ -229,6 +309,21 @@
         {"id": "garden_arch", "name": "Raise the rose arch", "cost": 3, "requires": ["garden_roses"], "styles": 0, "kind": "item", "at": [0, 4.8, 0], "size": [0.5, 2.0, 2.4], "tint": "#5f8a45"},
         {"id": "garden_flower_beds", "name": "Plant the flower beds", "cost": 3, "requires": ["garden_lawn"], "styles": 3, "kind": "item", "at": [0.6, 7.0, 0], "size": [2, 2.4, 0.4]},
         {"id": "garden_wheelbarrow", "name": "Fix the wheelbarrow", "cost": 2, "requires": ["garden_leaves"], "styles": 0, "kind": "item", "at": [10.0, 7.8, 0], "size": [1.4, 0.8, 0.7], "tint": "#7a6a5a"}
+      ],
+      "props": [
+        {"id": "garden_topiary", "task": "garden_hedges", "name": "Topiary", "at": [4.2, 0.3, 0], "size": [0.6, 0.6, 1.3]},
+        {"id": "garden_topiary_r", "task": "garden_hedges", "name": "Topiary", "at": [7.0, 0.3, 0], "size": [0.6, 0.6, 1.3], "art": "garden_topiary"},
+        {"id": "garden_trellis", "task": "garden_arch", "name": "Sweet-pea trellis", "at": [0, 2.0, 0], "size": [0.3, 1.8, 2.2]},
+        {"id": "garden_watering_can", "task": "garden_flower_beds", "name": "Watering can", "at": [2.8, 8.4, 0], "size": [0.6, 0.4, 0.5]},
+        {"id": "garden_pots", "task": "garden_wheelbarrow", "name": "Flower pots", "at": [11.0, 6.6, 0], "size": [0.7, 0.7, 0.6]},
+        {"id": "garden_beehive", "task": "garden_arch", "name": "Beehive", "at": [0.1, 3.95, 0], "size": [0.6, 0.6, 0.8]},
+        {"id": "garden_apples", "task": "garden_tree", "name": "Basket of apples", "at": [10.6, 2.2, 0], "size": [0.6, 0.5, 0.45], "art": "kitchen_baskets"},
+        {"id": "garden_path_lantern", "task": "garden_lamppost", "name": "Path lantern", "at": [4.75, 8.6, 0], "size": [0.35, 0.35, 0.7]},
+        {"id": "garden_path_lantern_r", "task": "garden_lamppost", "name": "Path lantern", "at": [6.5, 8.6, 0], "size": [0.35, 0.35, 0.7], "art": "garden_path_lantern"},
+        {"id": "garden_cat_statue", "task": "garden_lawn", "name": "Stone cat", "at": [7.4, 8.8, 0], "size": [0.5, 0.5, 0.6]},
+        {"id": "garden_tea_table", "task": "garden_lawn", "name": "Garden tea table", "at": [2.0, 3.0, 0], "size": [0.9, 0.9, 0.9]},
+        {"id": "garden_picnic_basket", "task": "garden_bench", "name": "Picnic basket", "at": [8.5, 6.8, 0.9], "size": [0.6, 0.45, 0.4]},
+        {"id": "garden_birdhouse", "task": "garden_birdbath", "name": "Birdhouse", "at": [8.0, 0.35, 0], "size": [0.5, 0.5, 2.0]}
       ]
     },
     {
@@ -264,11 +359,24 @@
         {"id": "attic_diary", "name": "Find the Lady's diary", "cost": 3, "requires": ["attic_desk"], "styles": 0, "kind": "item", "at": [7.4, 0.45, 1.0], "size": [0.6, 0.5, 0.15], "tint": "#8a3a3a"},
         {"id": "attic_photos", "name": "Hang the family photographs", "cost": 3, "requires": ["attic_walls"], "styles": 0, "kind": "item", "at": [1.5, 0, 1.2], "size": [2.0, 0.15, 1.0], "tint": "#6a4a3a"},
         {"id": "attic_mirror", "name": "Polish the tall mirror", "cost": 3, "requires": ["attic_walls"], "styles": 3, "kind": "item", "at": [0, 4.6, 0], "size": [0.3, 1.2, 2.4]},
-        {"id": "attic_dress_form", "name": "Mend the ball-gown dress form", "cost": 3, "requires": ["attic_floor"], "styles": 0, "kind": "item", "at": [1.2, 6.4, 0], "size": [0.8, 0.8, 1.9], "tint": "#e8dcc0"},
+        {"id": "attic_dress_form", "name": "Mend the ball-gown dress form", "cost": 3, "requires": ["attic_floor"], "styles": 0, "kind": "item", "at": [2.2, 6, 0], "size": [0.8, 0.8, 1.9], "tint": "#e8dcc0"},
         {"id": "attic_lantern", "name": "Light the hanging lantern", "cost": 3, "requires": ["attic_window"], "styles": 3, "kind": "item", "at": [4.4, 3.6, 2.2], "size": [0.7, 0.7, 0.8]},
         {"id": "attic_rocking_chair", "name": "Fix the rocking chair", "cost": 3, "requires": ["attic_floor"], "styles": 0, "kind": "item", "at": [5.6, 5.6, 0], "size": [1.0, 1.2, 1.2]},
         {"id": "attic_telescope", "name": "Restore the brass telescope", "cost": 3, "requires": ["attic_window"], "styles": 0, "kind": "item", "at": [8.4, 4.0, 0], "size": [0.9, 0.9, 1.8], "tint": "#c9a248"},
         {"id": "attic_rug", "name": "Lay a patchwork rug", "cost": 3, "requires": ["attic_floor"], "styles": 3, "kind": "item", "at": [3.2, 3.4, 0], "size": [2.6, 2.2, 0.05]}
+      ],
+      "props": [
+        {"id": "attic_hatboxes", "task": "attic_trunk", "name": "Hat boxes", "at": [0.1, 2.8, 0], "size": [0.7, 0.7, 0.9]},
+        {"id": "attic_suitcases", "task": "attic_crates", "name": "Old suitcases", "at": [2.2, 0.3, 0], "size": [1.0, 0.6, 0.8]},
+        {"id": "attic_birdcage", "task": "attic_crates", "name": "Open birdcage", "at": [9.2, 1.4, 0], "size": [0.6, 0.6, 1.6]},
+        {"id": "attic_stool", "task": "attic_desk", "name": "Stool", "at": [7.4, 1.45, 0], "size": [0.5, 0.5, 0.6]},
+        {"id": "attic_candle", "task": "attic_desk", "name": "Candle", "at": [6.95, 0.5, 1.0], "size": [0.3, 0.3, 0.45]},
+        {"id": "attic_sewing_basket", "task": "attic_dress_form", "name": "Sewing basket", "at": [1.3, 6.9, 0], "size": [0.6, 0.5, 0.45]},
+        {"id": "attic_sewing_machine", "task": "attic_dress_form", "name": "Sewing machine", "at": [0.1, 7.4, 0], "size": [0.7, 1.1, 1.1]},
+        {"id": "attic_knitting", "task": "attic_rocking_chair", "name": "Knitting basket", "at": [6.75, 6.2, 0], "size": [0.55, 0.5, 0.45]},
+        {"id": "attic_star_table", "task": "attic_telescope", "name": "Star-chart table", "at": [8.6, 5.2, 0], "size": [0.8, 0.8, 1.0]},
+        {"id": "attic_window_seat", "task": "attic_window", "name": "Window seat", "at": [4.1, 0.15, 0], "size": [1.4, 0.6, 0.7], "art": "library_window_seat"},
+        {"id": "attic_sampler", "task": "attic_walls", "name": "Embroidered sampler", "at": [0, 3.4, 1.2], "size": [0.12, 0.8, 0.8]}
       ]
     },
     {
@@ -297,7 +405,7 @@
         {"id": "ballroom_doors", "name": "Fix the double doors", "cost": 3, "requires": [], "styles": 3, "kind": "item", "at": [4.5, 0, 0], "size": [2.6, 0.3, 3.4]},
         {"id": "ballroom_banner", "name": "Hang the welcome-home banner", "cost": 3, "requires": ["ballroom_walls"], "styles": 0, "kind": "item", "at": [1.2, 0, 3.8], "size": [2.8, 0.15, 0.8], "tint": "#c8553d"},
         {"id": "ballroom_portrait", "name": "Hang the Lady's portrait", "cost": 3, "requires": ["ballroom_walls"], "styles": 0, "kind": "item", "at": [0, 5.4, 2.0], "size": [0.15, 1.6, 2.0], "tint": "#8a5a44"},
-        {"id": "ballroom_chandelier", "name": "Raise the great chandelier", "cost": 3, "requires": ["ballroom_walls"], "styles": 3, "kind": "item", "at": [5.6, 4.6, 3.6], "size": [2.0, 2.0, 1.2]},
+        {"id": "ballroom_chandelier", "name": "Raise the great chandelier", "cost": 3, "requires": ["ballroom_walls"], "styles": 3, "kind": "item", "at": [5.8, 5.2, 2.9], "size": [2.2, 2.2, 2.4]},
         {"id": "ballroom_stage", "name": "Rebuild the band stage", "cost": 3, "requires": ["ballroom_floor"], "styles": 0, "kind": "item", "at": [8.5, 0.3, 0], "size": [3.2, 2.6, 0.5], "tint": "#6a4a32"},
         {"id": "ballroom_band_chairs", "name": "Set out chairs for the band", "cost": 3, "requires": ["ballroom_stage"], "styles": 0, "kind": "item", "at": [8.8, 0.6, 0.5], "size": [1.2, 0.8, 0.9], "tint": "#7a4a2e"},
         {"id": "ballroom_harpsichord", "name": "Tune the harpsichord", "cost": 3, "requires": ["ballroom_stage"], "styles": 0, "kind": "item", "at": [10.2, 0.5, 0.5], "size": [1.4, 1.8, 1.0], "tint": "#5a3a2a"},
@@ -306,6 +414,23 @@
         {"id": "ballroom_cake", "name": "Bake the celebration cake", "cost": 3, "requires": ["ballroom_buffet"], "styles": 0, "kind": "item", "at": [0.6, 7.5, 1.0], "size": [0.8, 0.8, 0.9], "tint": "#f0c8d0"},
         {"id": "ballroom_roses", "name": "Arrange the garden roses", "cost": 3, "requires": ["ballroom_floor"], "styles": 0, "kind": "item", "at": [0.3, 10.4, 0], "size": [1.0, 1.0, 1.5], "tint": "#d06a7a"},
         {"id": "ballroom_guest_chairs", "name": "Set out the guest chairs", "cost": 3, "requires": ["ballroom_floor"], "styles": 3, "kind": "item", "at": [8.0, 10.2, 0], "size": [3.2, 0.8, 1.0]}
+      ],
+      "props": [
+        {"id": "ballroom_candelabra_r", "task": "ballroom_candelabras", "name": "Candelabra", "at": [11.0, 7.4, 0], "size": [0.6, 0.6, 2.0], "art": "ballroom_candelabras"},
+        {"id": "ballroom_double_bass", "task": "ballroom_stage", "name": "Double bass", "at": [8.7, 2.25, 0.5], "size": [0.5, 0.5, 2.0]},
+        {"id": "ballroom_punch_bowl", "task": "ballroom_buffet", "name": "Punch bowl", "at": [1.0, 6.5, 1.0], "size": [0.6, 0.6, 0.5]},
+        {"id": "ballroom_cupcakes", "task": "ballroom_buffet", "name": "Cupcake stand", "at": [0.6, 8.9, 1.0], "size": [0.6, 0.6, 0.7]},
+        {"id": "ballroom_gilt_chair", "task": "ballroom_walls", "name": "Gilded chair", "at": [0.25, 2.0, 0], "size": [0.8, 0.8, 1.2]},
+        {"id": "ballroom_gilt_chair_b", "task": "ballroom_walls", "name": "Gilded chair", "at": [0.25, 3.3, 0], "size": [0.8, 0.8, 1.2], "art": "ballroom_gilt_chair"},
+        {"id": "ballroom_sconce", "task": "ballroom_walls", "name": "Wall sconce", "at": [3.85, 0, 2.6], "size": [0.6, 0.3, 0.9], "art": "foyer_sconce"},
+        {"id": "ballroom_sconce_b", "task": "ballroom_walls", "name": "Wall sconce", "at": [7.15, 0, 2.6], "size": [0.6, 0.3, 0.9], "art": "foyer_sconce"},
+        {"id": "ballroom_palm", "task": "ballroom_doors", "name": "Potted palm", "at": [7.5, 0.3, 0], "size": [0.8, 0.8, 2.2]},
+        {"id": "ballroom_palm_r", "task": "ballroom_windows", "name": "Potted palm", "at": [0.3, 4.7, 0], "size": [0.8, 0.8, 2.2], "art": "ballroom_palm"},
+        {"id": "ballroom_statue", "task": "ballroom_doors", "name": "Dancer statue", "at": [3.65, 0.3, 0], "size": [0.7, 0.7, 2.3]},
+        {"id": "ballroom_mirror", "task": "ballroom_portrait", "name": "Gilded mirror", "at": [0, 7.9, 2.0], "size": [0.12, 1.5, 1.7], "art": "foyer_mirror", "mirror": true},
+        {"id": "ballroom_garland", "task": "ballroom_banner", "name": "Rose garland", "at": [0, 1.4, 4.6], "size": [0.15, 3.2, 0.6]},
+        {"id": "ballroom_chaise", "task": "ballroom_floor", "name": "Chaise longue", "at": [1.8, 10.5, 0], "size": [2.0, 0.9, 1.0]},
+        {"id": "ballroom_lemonade", "task": "ballroom_guest_chairs", "name": "Lemonade table", "at": [7.0, 10.3, 0], "size": [0.7, 0.7, 0.95]}
       ]
     }
   ]

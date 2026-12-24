@@ -15,6 +15,10 @@ To change one, just tell Claude, e.g. "D-12: make it reset-to-day-1". The item n
 | A-4 | Focused rooms + a house map, not one continuous house |
 | A-5 | Art made with AI image tools; Wisp reacts when an item is restored |
 | A-6 | Claude works as a partner: honest opinions, asks before deciding game-affecting things (CLAUDE.md rules) |
+| A-7 | Bigger rooms get **bonus decor props**: 1–4 free extra pieces per task that drop in after it (109 in all), so star prices and game length don't change |
+| A-8 | Paint the 8 existing rooms before adding any new ones (no East Wing yet) |
+| A-9 | Art is made in Google Flow by the Claude in Chrome, in 4 parts (`make_flow_task.py`), at most 2 tries per job |
+| A-10 | Foyer fixes: portrait moved above the fireplace, a bigger chandelier hung over the rug (with a centre table under it), a bigger plant; the window is regenerated without its plaster panel |
 
 ## ⭐ The big ones (please answer these first)
 | # | Question | Claude's recommendation |

@@ -1,0 +1,144 @@
+{
+  "_doc": "What each art file shows (prompt input for game/tools/make_flow_task.py). Edit here, not in the generated prompts.",
+  "room": "garden",
+  "room_name": "Garden",
+  "shell": {
+    "haunted": "the overgrown walled Garden behind an abandoned haunted Victorian mansion, seen as a cut-away diorama: instead of walls, two tall wild overgrown hedges run along the two back sides, a patchy brown lawn full of weeds instead of a floor, a thick layer of soil and stone as the base, a dark night-sky glow",
+    "restored": "the same Garden lovingly restored: two neatly clipped tall green hedges along the back sides, a lush trimmed green lawn, warm golden evening sunlight",
+    "wall": "the hedges clipped smooth and bright green"
+  },
+  "items": {
+    "garden_gate": {
+      "front": "right_wall",
+      "subject": "an arched wrought-iron double garden gate set into the hedge",
+      "styles": [
+        "Classic: black iron with brass finials",
+        "Rose: iron painted brick red with little gold roses",
+        "Moonlit: silvery-blue iron with crescent-moon tops"
+      ]
+    },
+    "garden_roses": {
+      "front": "right_wall",
+      "subject": "a long bed of rose bushes in full bloom along the foot of the hedge",
+      "styles": [
+        "Classic: deep red roses",
+        "Rose: pink roses",
+        "Moonlit: white and lavender roses"
+      ]
+    },
+    "garden_tree": {
+      "front": "free",
+      "subject": "an old apple tree with a gnarled trunk and a round leafy crown dotted with red apples",
+      "look": "fresh green leaves, warm brown bark"
+    },
+    "garden_fountain": {
+      "front": "free",
+      "subject": "a round two-tier stone fountain with water splashing into the basin",
+      "look": "soft grey stone with a little moss, sparkling blue water"
+    },
+    "garden_path": {
+      "front": "floor",
+      "subject": "a straight path of flat stepping stones set into the grass",
+      "styles": [
+        "Classic: warm sandstone slabs",
+        "Rose: red bricks in a herringbone pattern",
+        "Moonlit: pale blue-grey slate"
+      ]
+    },
+    "garden_lamppost": {
+      "front": "free",
+      "subject": "a Victorian iron garden lamp post with a glowing lantern on top",
+      "look": "black iron, a warm golden glow"
+    },
+    "garden_bench": {
+      "front": "faces_left",
+      "subject": "a garden bench with a curved back and armrests",
+      "styles": [
+        "Classic: honey-coloured teak wood",
+        "Rose: brick-red wrought iron with wooden slats",
+        "Moonlit: white wrought iron with pale blue cushions"
+      ]
+    },
+    "garden_birdbath": {
+      "front": "free",
+      "subject": "a stone birdbath on a pedestal with a little bluebird on the rim",
+      "look": "soft grey stone, clear water"
+    },
+    "garden_sundial": {
+      "front": "free",
+      "subject": "a stone sundial on a short pedestal with a brass dial",
+      "look": "pale stone, gleaming brass (no numbers)"
+    },
+    "garden_arch": {
+      "front": "left_wall_stand",
+      "subject": "a garden arch covered in climbing roses, standing against the hedge with its opening facing the lower right",
+      "look": "white painted wood, pink climbing roses and green leaves"
+    },
+    "garden_flower_beds": {
+      "front": "free",
+      "subject": "a low raised flower bed full of flowers",
+      "styles": [
+        "Classic: wooden edging with red and yellow tulips",
+        "Rose: brick edging with pink peonies",
+        "Moonlit: stone edging with blue and white flowers"
+      ]
+    },
+    "garden_wheelbarrow": {
+      "front": "faces_left",
+      "subject": "a wooden wheelbarrow with a red wheel, carrying a sack of soil and a little spade",
+      "look": "weathered wood, a red wheel, a burlap sack"
+    }
+  },
+  "props": {
+    "garden_topiary": {
+      "front": "free",
+      "subject": "a round clipped topiary ball on a short trunk, in a square planter box",
+      "look": "glossy dark green box hedge, white painted wooden planter"
+    },
+    "garden_trellis": {
+      "front": "left_wall",
+      "subject": "a wooden trellis panel standing against the hedge, covered in climbing sweet peas",
+      "look": "white painted lattice, pink and lilac sweet pea flowers, green tendrils"
+    },
+    "garden_watering_can": {
+      "front": "faces_left",
+      "subject": "a watering can",
+      "look": "green-painted metal with a brass rose spout"
+    },
+    "garden_pots": {
+      "front": "free",
+      "subject": "a stack of empty terracotta flower pots with a small trowel",
+      "look": "warm orange terracotta, a wooden-handled trowel"
+    },
+    "garden_beehive": {
+      "front": "free",
+      "subject": "a traditional straw beehive (a skep) on a little wooden stand, with two tiny cartoon bees",
+      "look": "golden woven straw"
+    },
+    "garden_path_lantern": {
+      "front": "free",
+      "subject": "a small iron garden lantern standing on the ground, a lit candle inside",
+      "look": "black iron with glass panes, a warm glow"
+    },
+    "garden_cat_statue": {
+      "front": "faces_left",
+      "subject": "a small stone statue of a sitting cat with its tail curled round its paws",
+      "look": "soft grey weathered stone with a little moss"
+    },
+    "garden_tea_table": {
+      "front": "free",
+      "subject": "a round wrought-iron garden table with a teapot and two cups on it",
+      "look": "white painted iron with a lace pattern"
+    },
+    "garden_picnic_basket": {
+      "front": "on_top",
+      "subject": "a wicker picnic basket with a red gingham cloth peeking out",
+      "look": "honey-coloured wicker"
+    },
+    "garden_birdhouse": {
+      "front": "free",
+      "subject": "a little wooden birdhouse on a tall post, with a bluebird at the round door",
+      "look": "a cottage-style birdhouse with a red roof, cream walls"
+    }
+  }
+}

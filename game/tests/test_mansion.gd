@@ -17,6 +17,7 @@ const MAX_LINE_CHARS := 240      # longer lines overflow the dialogue box on pho
 const MAX_CHEER_CHARS := 40      # Wisp's one-line speech bubble
 
 var _failures := 0
+var _own_art := {}
 
 
 func _init() -> void:
@@ -40,6 +41,10 @@ func _check(cond: bool, what: String) -> void:
 func _test_data() -> void:
 	var seen_ids := {}
 	var rooms := MansionData.rooms()
+	for room in rooms:   # props drawn with their own art, which other props (in any room) may reuse
+		for pr in MansionData.props(room):
+			if not pr.has("art"):
+				_own_art[pr.get("id", "")] = pr
 	_check(rooms.size() == ROOM_ORDER.size(), "%d rooms (expected %d)" % [rooms.size(), ROOM_ORDER.size()])
 	for i in mini(rooms.size(), ROOM_ORDER.size()):
 		_check(rooms[i].id == ROOM_ORDER[i], "room %d is %s" % [i, ROOM_ORDER[i]])
@@ -105,6 +110,7 @@ func _test_data() -> void:
 		_check(decor_slots >= 3 and decor_slots <= 5, "%s has 3-5 decor slots (%d)" % [rid, decor_slots])
 		_check(kind_count.get("wall", 0) <= 1 and kind_count.get("floor", 0) <= 1,
 				"%s has at most one wall and one floor task" % rid)
+		_check_props(room, in_room, seen_ids, boxes)
 		# Solid furniture must not intersect (touching is fine), or depth sorting breaks.
 		for i in boxes.size():
 			for j in range(i + 1, boxes.size()):
@@ -137,6 +143,63 @@ func _test_data() -> void:
 					done[t.id] = true
 					progressed = true
 		_check(MansionData.is_room_complete(room, done), "%s can be completed (no requirement cycles)" % rid)
+
+
+## Decor props (free extras that arrive with a task). Solid ones join `boxes`,
+## so the overlap and support checks above cover them too.
+func _check_props(room: Dictionary, in_room: Dictionary, seen_ids: Dictionary, boxes: Array) -> void:
+	var rid: String = room.id
+	var W: float = room.size[0]
+	var D: float = room.size[1]
+	var H: float = room.get("wall_height", 4.5)
+	var per_task := {}
+	for pr in MansionData.props(room):
+		var pid: String = pr.get("id", "")
+		_check(pid != "" and not seen_ids.has(pid), "unique prop id " + pid)
+		seen_ids[pid] = true
+		_check(pid.begins_with(rid.split("_")[0] + "_"), "%s is prefixed with its room" % pid)
+		_check(not (pid.get_slice("_", pid.get_slice_count("_") - 1)).is_valid_int(),
+				"%s doesn't end in _<number> (that's how style art is named)" % pid)
+		var task_id: String = pr.get("task", "")
+		_check(in_room.has(task_id), "%s comes with a task of its own room" % pid)
+		per_task[task_id] = per_task.get(task_id, 0) + 1
+		_check(pr.has("name") and pr.has("at") and pr.has("size") and pr.at.size() == 3 and pr.size.size() == 3,
+				"%s has name, at [x,y,z] and size [w,d,h]" % pid)
+		if not (pr.has("at") and pr.has("size")):
+			continue
+		var at := Vector3(pr.at[0], pr.at[1], pr.at[2])
+		var sz := Vector3(pr.size[0], pr.size[1], pr.size[2])
+		_check(at.x >= 0 and at.y >= 0 and at.z >= 0 and at.x + sz.x <= W and at.y + sz.y <= D and at.z + sz.z <= H,
+				"%s fits inside the room" % pid)
+		if pr.has("tint"):
+			_check(Color.html_is_valid(str(pr.tint)), "%s tint is a #rrggbb colour" % pid)
+		if pr.get("styled", false):
+			_check(MansionData.style_count(MansionData.task(task_id)) == 3, "%s is styled, so its task has 3 styles" % pid)
+		if sz.z > 0.1:
+			boxes.append([pid, at, sz])
+	for task_id in per_task:
+		_check(per_task[task_id] <= 4, "%s brings at most 4 props (%d)" % [task_id, per_task[task_id]])
+	# Reused art: an item's art or another prop's own art (any room), with the same
+	# proportions (and the mirror image's when "mirror" is set).
+	for pr in MansionData.props(room):
+		if not pr.has("art") or not pr.has("size"):
+			continue
+		var src: Dictionary = _own_art.get(pr.art, {})
+		if src.is_empty():
+			var t := MansionData.task(pr.art)
+			_check(t.get("kind", "") == "item", "%s reuses the art of an item or a prop (%s)" % [pr.id, pr.art])
+			_check(pr.get("styled", false) == (MansionData.style_count(t) > 0), "%s is styled exactly when %s has styles" % [pr.id, pr.art])
+			src = t
+		else:
+			_check(not pr.get("styled", false), "%s can't be styled: %s has a single look" % [pr.id, pr.art])
+		if src.has("size"):
+			var a := Vector3(src.size[0], src.size[1], src.size[2])
+			var b := Vector3(pr.size[0], pr.size[1], pr.size[2])
+			if pr.get("mirror", false):
+				b = Vector3(b.y, b.x, b.z)
+			var hull := func(s: Vector3) -> float: return (s.x + s.y) * 64.0 / ((s.x + s.y) * 32.0 + s.z * 78.38)
+			_check(absf(hull.call(a) / hull.call(b) - 1.0) < 0.12 and absf(a.x / (a.x + a.y) - b.x / (b.x + b.y)) < 0.15,
+					"%s has the proportions of the art it reuses (%s)" % [pr.id, pr.art])
 
 
 func _check_lines(lines: Array, what: String) -> void:

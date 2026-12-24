@@ -1,0 +1,150 @@
+{
+  "_doc": "What each art file shows (prompt input for game/tools/make_flow_task.py). Edit here, not in the generated prompts.",
+  "room": "nursery",
+  "room_name": "Nursery",
+  "shell": {
+    "haunted": "the empty Nursery of an abandoned haunted Victorian mansion: faded grey wallpaper with peeling little stars, a scuffed dusty wooden floor, cold blue moonlight",
+    "restored": "the same Nursery fully restored and snug: a white skirting board and picture rail, clean pale wooden floorboards, soft warm lamplight",
+    "wall_styles": [
+      "pale buttercream wallpaper with tiny gold stars",
+      "soft pink wallpaper with little white stars and moons",
+      "dusky blue wallpaper with silver stars"
+    ]
+  },
+  "items": {
+    "nursery_window": {
+      "front": "right_wall",
+      "subject": "a small arched nursery window with white frames",
+      "look": "sparkling glass with a starry night sky and a crescent moon beyond"
+    },
+    "nursery_bed": {
+      "front": "left_wall_stand",
+      "subject": "a small child's bed with a rounded headboard against the wall, a plump pillow and a quilt",
+      "styles": [
+        "Classic: white painted wood with a patchwork quilt",
+        "Rose: pink painted wood with a rose quilt and gold stars",
+        "Moonlit: pale blue painted wood with a navy quilt of silver moons"
+      ]
+    },
+    "nursery_nightlight": {
+      "front": "free",
+      "subject": "a little bedside table with a glowing crescent-moon night lamp on it",
+      "look": "white wood, a soft golden glowing moon"
+    },
+    "nursery_rocking_horse": {
+      "front": "faces_left",
+      "subject": "a wooden rocking horse seen from the side, on curved rockers",
+      "styles": [
+        "Classic: dapple-grey with a red saddle and a cream mane",
+        "Rose: cream with a pink saddle and gold trim",
+        "Moonlit: white with a blue saddle and silver stars"
+      ]
+    },
+    "nursery_dollhouse": {
+      "front": "right_wall",
+      "subject": "a pretty three-storey dollhouse with a pointed roof, tiny windows and a little front door",
+      "look": "cream walls, a rose-red roof, white trim"
+    },
+    "nursery_toy_chest": {
+      "front": "left_wall_stand",
+      "subject": "a wooden toy chest with its lid shut, painted with stars",
+      "look": "pale blue with yellow stars"
+    },
+    "nursery_mobile": {
+      "front": "hanging",
+      "subject": "a baby's mobile: felt stars and a crescent moon dangling from a wooden ring, on a short cord",
+      "look": "soft yellow, pink and mint felt, a pale wooden ring"
+    },
+    "nursery_shelf": {
+      "front": "left_wall",
+      "subject": "a long empty wall shelf on scalloped brackets",
+      "look": "white painted wood"
+    },
+    "nursery_teddy_bears": {
+      "front": "on_top",
+      "subject": "three teddy bears sitting side by side in a row, facing the lower right",
+      "look": "honey, cream and chocolate-brown bears with little bow ties"
+    },
+    "nursery_rug": {
+      "front": "floor",
+      "subject": "a fluffy cloud-shaped rug",
+      "styles": [
+        "Classic: creamy white",
+        "Rose: pale pink",
+        "Moonlit: pale blue with tiny white stars"
+      ]
+    },
+    "nursery_tea_table": {
+      "front": "free",
+      "subject": "a small round child's tea table with a frilly tablecloth",
+      "look": "white wood, a pale pink cloth"
+    },
+    "nursery_blocks": {
+      "front": "free",
+      "subject": "a small stack of wooden toy blocks painted with pictures: stars, hearts and a duck",
+      "look": "red, blue, yellow and green painted wood (no letters)"
+    }
+  },
+  "props": {
+    "nursery_tea_chair": {
+      "front": "faces_right",
+      "subject": "a tiny child's chair",
+      "look": "painted white wood with a pink heart cut-out in the back"
+    },
+    "nursery_teddy_guest": {
+      "front": "faces_left",
+      "subject": "a teddy bear sitting on a round floor cushion, holding a tiny teacup",
+      "look": "honey-brown teddy with a blue bow tie, a pale pink cushion"
+    },
+    "nursery_tea_set": {
+      "front": "on_top",
+      "subject": "a tiny toy tea set: a little teapot, cups and a plate of pink iced biscuits",
+      "look": "white porcelain with pink flowers"
+    },
+    "nursery_drawers": {
+      "front": "left_wall_stand",
+      "subject": "a small chest of drawers for a child's clothes",
+      "look": "painted pale blue with white star-shaped knobs"
+    },
+    "nursery_pram": {
+      "front": "left_wall_stand",
+      "subject": "a toy doll's pram seen from the side, with a folding hood and a baby doll tucked under a blanket",
+      "look": "cream wicker with pink trim"
+    },
+    "nursery_train": {
+      "front": "faces_left",
+      "subject": "a wooden toy train: a little engine pulling two carriages, seen from the side",
+      "look": "red, blue and yellow painted wood"
+    },
+    "nursery_jack_in_box": {
+      "front": "on_top",
+      "subject": "a jack-in-the-box with a smiling jester popping out on a spring",
+      "look": "a box painted with stars, the jester in red and gold"
+    },
+    "nursery_bookcase": {
+      "front": "right_wall",
+      "subject": "a low open bookcase under the window, full of picture books, with a toy rabbit sitting on top",
+      "look": "white painted wood, colourful book spines"
+    },
+    "nursery_picture": {
+      "front": "right_wall",
+      "subject": "a framed nursery picture of a smiling moon and a sleepy owl",
+      "look": "soft watercolour in a simple white frame"
+    },
+    "nursery_garland": {
+      "front": "left_wall",
+      "subject": "a paper bunting garland of little stars and flags hanging along the wall",
+      "look": "pastel yellow, pink, mint and lilac"
+    },
+    "nursery_drum": {
+      "front": "free",
+      "subject": "a toy drum with two drumsticks resting on top",
+      "look": "red and gold sides, a white skin, cream ropes"
+    },
+    "nursery_cushions": {
+      "front": "free",
+      "subject": "two plump floor cushions stacked, with a picture book lying on top",
+      "look": "pale pink and mint fabric"
+    }
+  }
+}

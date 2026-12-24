@@ -76,6 +76,26 @@ static func room_total_cost(room: Dictionary) -> int:
 	return total
 
 
+## Decor props: extra pieces that appear for free when their task ("task") is done.
+## Each is a box like an item (at, size); see the rooms.json _doc.
+static func props(room: Dictionary) -> Array:
+	return room.get("props", [])
+
+
+## The props a task brings with it.
+static func props_of_task(room: Dictionary, task_id: String) -> Array:
+	return props(room).filter(func(p): return p.task == task_id)
+
+
+## Art file (in assets/art/rooms/) a prop is drawn with. "art" reuses another
+## prop's or a task's art; "styled" follows the task's decor choice (<art>_<style+1>.png).
+static func prop_art(p: Dictionary, style: int) -> String:
+	var art: String = p.get("art", p.id)
+	if p.get("styled", false):
+		return "%s_%d.png" % [art, style + 1]
+	return art + ".png"
+
+
 # ---------- progress rules ----------
 
 static func is_room_unlocked(index: int, done: Dictionary) -> bool:

@@ -6,8 +6,12 @@ extends Control
 ##
 ## Art hooks (docs/ART_STYLE.md): if these PNGs exist they replace placeholders:
 ##   assets/art/rooms/<task_id>_<style+1>.png   drawn over the item's box outline
+##   assets/art/rooms/<prop art>.png            decor props (MansionData.prop_art)
 ##   assets/art/rooms/<room>_shell_haunted.png / <room>_shell_restored.png
 ##                                              drawn over the room shell, crossfaded by progress
+##
+## Decor props (rooms.json "props") arrive with their "task": they drop in one
+## after another just after the item itself, and tapping one opens its task.
 ##
 ## Room flags: "outdoor" draws sky, hedges and a lawn instead of walls and
 ## floorboards (Garden); "beams" adds attic rafters. The finale's dancing
@@ -27,6 +31,8 @@ const HAUNTED_FLOOR := Color("2e2633")
 const CLEAN_FLOOR := Color("8a6440")
 const SLAB_COLOR := Color("1f1828")
 const WOOD := Color("9c6b43")
+const PROP_WOOD := Color("a88462")   # placeholder props: a lighter wood, no gold outline
+const PROP_STAGGER := 0.5          # props land over the first half of their animation
 const ITEM_STYLES: Array[Color] = [Color("9c6b43"), Color("c8553d"), Color("5f7fbf")]
 const WALL_STYLES: Array[Color] = [Color("6b4e71"), Color("3f6b5e"), Color("8a5a44")]
 
@@ -57,6 +63,8 @@ var _ghost_alpha := 1.0
 var _t := 0.0
 var _textures: Dictionary = {}
 var _particles: Array = []         # {p, v, life, max, col, r} in world px
+var _props: Array = []             # rooms.json props, each with kind "prop" and its place in its task's group
+var _xf := Transform2D.IDENTITY    # camera transform of the current _draw()
 
 # Finale: every ghost dancing in a ring, then floating away.
 var _guests: Array = []
@@ -103,6 +111,14 @@ func setup(p_room: Dictionary, p_index: int) -> void:
 		Vector3(0, 0, H), Vector3(W, 0, H), Vector3(0, D, H),
 		Vector3(W, D, -SLAB), Vector3(W, 0, -SLAB), Vector3(0, D, -SLAB)]))
 	_cam = _bounds.get_center()
+	_props = []
+	for t in room.tasks:
+		var group := MansionData.props_of_task(room, t.id)
+		for i in group.size():
+			var pr: Dictionary = group[i].duplicate()
+			pr["kind"] = "prop"
+			pr["_k"] = float(i) / maxf(1.0, group.size() - 1.0)   # 0..1: when it lands within the group
+			_props.append(pr)
 	_wisp_home = Iso.to_screen(Vector3(W * 0.82, D * 0.92, 1.6))
 	_wisp = _wisp_home
 	refresh(false)
@@ -138,14 +154,32 @@ func refresh(animate: bool = true) -> void:
 func play_restore(task_id: String) -> void:
 	var t := MansionData.task(task_id)
 	var focus := _task_focus(t)
-	focus_on(focus, FOCUS_ZOOM)
-	await get_tree().create_timer(0.45).timeout
+	var zoom := FOCUS_ZOOM
+	# Hidden until it drops in (the task is already marked done by now).
 	_appear[task_id] = 0.0
+	var props_key := "props:" + task_id
+	var has_props := not MansionData.props_of_task(room, task_id).is_empty()
+	if has_props:
+		_appear[props_key] = 0.0
+		# Frame the item and the props it brings, zooming out if they're spread apart.
+		var area := _restore_area(t)
+		focus = area.get_center()
+		var view := size * 0.8 / _fit
+		zoom = clampf(minf(view.x / maxf(area.size.x, 1.0), view.y / maxf(area.size.y, 1.0)), 1.0, FOCUS_ZOOM)
+	focus_on(focus, zoom)
+	await get_tree().create_timer(0.45).timeout
 	var tw := create_tween()
 	tw.tween_method(func(v: float):
 		_appear[task_id] = v
 		queue_redraw(), 0.0, 1.0, 0.75).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(func(): _appear.erase(task_id))
+	if has_props:   # its props follow, one after another
+		var tp := create_tween()
+		tp.tween_interval(0.35)
+		tp.tween_method(func(v: float):
+			_appear[props_key] = v
+			queue_redraw(), 0.0, 1.0, 0.6 + 0.15 * MansionData.props_of_task(room, task_id).size())
+		tp.tween_callback(func(): _appear.erase(props_key))
 	await get_tree().create_timer(0.3).timeout
 	_burst(t)
 	_wisp_react(focus)
@@ -219,9 +253,18 @@ func _wisp_react(target: Vector2) -> void:
 	tw.tween_property(self, "_wisp", _wisp_home, 0.8).set_trans(Tween.TRANS_SINE)
 
 
-func _burst(t: Dictionary) -> void:
+## Screen area of a task's item (or a stand-in around its focus) plus its props.
+func _restore_area(t: Dictionary) -> Rect2:
 	var outline := _task_outline(t)
 	var area := Iso.bounds(outline) if outline.size() > 0 else Rect2(_task_focus(t) - Vector2(150, 100), Vector2(300, 200))
+	for pr in _props:
+		if pr.task == t.id:
+			area = area.merge(Iso.bounds(Iso.box_hull(_v3(pr.at), _v3(pr.size))))
+	return area
+
+
+func _burst(t: Dictionary) -> void:
+	var area := _restore_area(t)   # sparkle over the props it brings too
 	# Dust puff at the base, sparkles all over.
 	var base_y := area.end.y
 	for i in 16:
@@ -321,7 +364,7 @@ func _tap(local: Vector2) -> void:
 		var t: Dictionary = order[i]
 		var outline := _task_outline(t)
 		if outline.size() >= 3 and Geometry2D.is_point_in_polygon(p, outline):
-			task_tapped.emit(t.id)
+			task_tapped.emit(t.task if t.get("kind") == "prop" else t.id)
 			return
 	# Walls and floor last (they're behind everything).
 	for kind in ["wall", "floor"]:
@@ -336,7 +379,8 @@ func _tap(local: Vector2) -> void:
 func _draw() -> void:
 	if room.is_empty():
 		return
-	draw_set_transform(size / 2.0 - _cam * _fit * _zoom, 0.0, Vector2.ONE * _fit * _zoom)
+	_xf = Transform2D(0.0, Vector2.ONE * _fit * _zoom, 0.0, size / 2.0 - _cam * _fit * _zoom)
+	draw_set_transform_matrix(_xf)
 	var p := _progress_shown
 	if not _draw_shell_art(p):
 		if outdoor:
@@ -355,6 +399,8 @@ func _draw() -> void:
 		match t.get("kind", "item"):
 			"item":
 				_draw_item(t)
+			"prop":
+				_draw_prop(t)
 			"remove":
 				_draw_clutter(t)
 	# Haunted → restored mood, over the whole diorama.
@@ -547,6 +593,40 @@ func _draw_item(t: Dictionary) -> void:
 	_draw_box(at + drop, sz, col, alpha)
 
 
+## A decor prop: invisible until its task is done, then drops in after the item.
+func _draw_prop(pr: Dictionary) -> void:
+	var a := _prop_appear(pr)
+	if a <= 0.0:
+		return
+	var at := _v3(pr.at)
+	var sz := _v3(pr.size)
+	var drop := Vector3(0, 0, (1.0 - a) * 1.5)
+	var alpha := minf(1.0, a * 3.0)
+	var tex := _texture(MansionData.prop_art(pr, _style(MansionData.task(pr.task))))
+	if tex:
+		var r := Iso.bounds(Iso.box_hull(at + drop, sz))
+		if pr.get("mirror", false):   # reuse art made for the other wall: flip around the box's centre
+			draw_set_transform_matrix(_xf * Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(2.0 * r.get_center().x, 0)))
+		draw_texture_rect(tex, r, false, Color(1, 1, 1, alpha))
+		draw_set_transform_matrix(_xf)
+		return
+	var col := Color(pr.tint) if pr.has("tint") else PROP_WOOD
+	if _hangs(pr):
+		var top := at + drop + Vector3(sz.x * 0.5, sz.y * 0.5, sz.z)
+		draw_line(Iso.to_screen(top), Iso.to_screen(Vector3(top.x, top.y, H)), Color(Color("2a2018"), 0.85 * alpha), 4.0)
+	_draw_box(at + drop, sz, col, alpha, false)
+
+
+## 0..1: how far a prop has dropped in. Props of a task land one after another.
+func _prop_appear(pr: Dictionary) -> float:
+	if not _done.has(pr.task) or _appear.get(pr.task, 1.0) <= 0.0:
+		return 0.0
+	var v: float = _appear.get("props:" + pr.task, 1.0)
+	var start: float = pr._k * PROP_STAGGER
+	var a := clampf((v - start) / (1.0 - PROP_STAGGER), 0.0, 1.0)
+	return 1.0 - pow(1.0 - a, 3.0)   # ease out
+
+
 ## Placeholder furniture: a shaded box (top lightest, right side darkest).
 func _draw_box(at: Vector3, sz: Vector3, col: Color, alpha: float = 1.0, outline: bool = true) -> void:
 	var x0 := at.x
@@ -731,28 +811,47 @@ func _draw_wisp() -> void:
 
 # ---------- helpers ----------
 
-## Items and clutter in back-to-front order. Flat things (rugs, debris) go first.
+## Items, visible props and clutter in back-to-front order. Flat things (rugs, debris) go first.
 func _draw_order() -> Array:
 	var items := []
 	for t in room.tasks:
 		if t.has("at"):
 			items.append(t)
+	for pr in _props:
+		if _done.has(pr.task):
+			items.append(pr)
 	var flat := items.filter(func(t): return _is_flat(t))
 	var solid := items.filter(func(t): return not _is_flat(t))
 	# Topological sort on "behind" (n is small): repeatedly take a box nothing else is behind.
+	# Only boxes whose outlines overlap on screen constrain each other; a rare cycle is
+	# broken by the box nearest the back corner.
 	var placed := []
 	var left := solid.duplicate()
 	while not left.is_empty():
-		var pick := 0
+		var pick := -1
 		for i in left.size():
 			var free := true
+			var ai := _v3(left[i].at)
+			var si := _v3(left[i].size)
 			for j in left.size():
-				if i != j and Iso.behind(_v3(left[j].at), _v3(left[j].size), _v3(left[i].at), _v3(left[i].size)) == true:
+				if i == j:
+					continue
+				var aj := _v3(left[j].at)
+				var sj := _v3(left[j].size)
+				if Iso.hulls_overlap(aj, sj, ai, si) and Iso.behind(aj, sj, ai, si) == true:
 					free = false
 					break
 			if free:
 				pick = i
 				break
+		if pick < 0:
+			pick = 0
+			var best := INF
+			for i in left.size():
+				var c := _v3(left[i].at) + _v3(left[i].size) * 0.5
+				if c.x + c.y + c.z < best:
+					best = c.x + c.y + c.z
+					pick = i
 		placed.append(left[pick])
 		left.remove_at(pick)
 	return flat + placed
@@ -760,26 +859,36 @@ func _draw_order() -> Array:
 
 ## Soft shadows on the floor under hanging lights, so they read as up in the air.
 func _draw_hanging_shadows() -> void:
+	var lights := []
 	for t in room.tasks:
 		if t.get("kind", "item") == "item" and t.has("at") and _done.has(t.id) and _hangs(t):
-			var at := _v3(t.at)
-			var sz := _v3(t.size)
-			var c := Iso.to_screen(Vector3(at.x + sz.x * 0.5, at.y + sz.y * 0.5, 0))
-			var r := (sz.x + sz.y) * 0.3
-			var a := minf(1.0, _appear_of(t) * 2.0)
-			draw_colored_polygon(GhostArt._ellipse(c, Vector2(r * Iso.TILE_W, r * Iso.TILE_H)), Color(0, 0, 0, 0.22 * a))
-			draw_colored_polygon(GhostArt._ellipse(c, Vector2(r * Iso.TILE_W, r * Iso.TILE_H) * 0.6), Color(UiTheme.GOLD, 0.10 * a))
+			lights.append([t, minf(1.0, _appear_of(t) * 2.0)])
+	for pr in _props:
+		if _done.has(pr.task) and _hangs(pr):
+			lights.append([pr, _prop_appear(pr)])
+	for l in lights:
+		var at := _v3(l[0].at)
+		var sz := _v3(l[0].size)
+		var a: float = l[1]
+		var c := Iso.to_screen(Vector3(at.x + sz.x * 0.5, at.y + sz.y * 0.5, 0))
+		var r := (sz.x + sz.y) * 0.3
+		draw_colored_polygon(GhostArt._ellipse(c, Vector2(r * Iso.TILE_W, r * Iso.TILE_H)), Color(0, 0, 0, 0.22 * a))
+		draw_colored_polygon(GhostArt._ellipse(c, Vector2(r * Iso.TILE_W, r * Iso.TILE_H) * 0.6), Color(UiTheme.GOLD, 0.10 * a))
 
 
-## Hanging from the ceiling: raised, not against a wall, and named like a light.
+## Hanging from the ceiling: raised, not against a wall, and named like a light
+## (props are also checked by the name of the art they reuse).
 func _hangs(t: Dictionary) -> bool:
 	var at := _v3(t.at)
 	if at.z <= 0.0 or at.x <= 0.0 or at.y <= 0.0:
 		return false
-	if not ["chandelier", "lamp", "lantern", "mobile"].any(func(w: String): return (t.id as String).contains(w)):
+	var names := [t.id as String, str(t.get("art", ""))]
+	if not ["chandelier", "lamp", "lantern", "mobile"].any(func(w: String): return names.any(func(n: String): return n.contains(w))):
 		return false
-	for o in room.tasks:   # a lamp standing on a desk doesn't hang
-		if o != t and o.get("kind", "item") == "item" and o.has("at"):
+	var others: Array = room.tasks.filter(func(o): return o.get("kind", "item") == "item" and o.has("at"))
+	others.append_array(_props)
+	for o in others:   # a lamp standing on a desk doesn't hang
+		if o.id != t.id:
 			var oat := _v3(o.at)
 			var osz := _v3(o.size)
 			if is_equal_approx(oat.z + osz.z, at.z) and at.x >= oat.x and at.x < oat.x + osz.x and at.y >= oat.y and at.y < oat.y + osz.y:

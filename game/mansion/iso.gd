@@ -46,6 +46,20 @@ static func bounds(points: PackedVector2Array) -> Rect2:
 	return r
 
 
+## Do two boxes' screen outlines overlap? Outlines only have edges along the three
+## projected axes, so it's enough to compare ranges on those edges' normals.
+static func hulls_overlap(a_at: Vector3, a_size: Vector3, b_at: Vector3, b_size: Vector3) -> bool:
+	var k := Z_PX * 2.0 / TILE_W
+	var a1 := a_at + a_size
+	var b1 := b_at + b_size
+	var a_rng := [a_at.x - a1.y, a1.x - a_at.y, a_at.y - k * a1.z, a1.y - k * a_at.z, a_at.x - k * a1.z, a1.x - k * a_at.z]
+	var b_rng := [b_at.x - b1.y, b1.x - b_at.y, b_at.y - k * b1.z, b1.y - k * b_at.z, b_at.x - k * b1.z, b1.x - k * b_at.z]
+	for i in [0, 2, 4]:
+		if a_rng[i + 1] <= b_rng[i] + 0.02 or b_rng[i + 1] <= a_rng[i] + 0.02:
+			return false
+	return true
+
+
 ## Draw order for boxes that don't intersect: returns true if box a is behind box b.
 ## Separated along an axis = the one with the smaller coordinate is behind.
 ## Returns null when they don't separate (they shouldn't overlap; data tests check that).

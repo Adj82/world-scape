@@ -1,0 +1,144 @@
+{
+  "_doc": "What each art file shows (prompt input for game/tools/make_flow_task.py). Edit here, not in the generated prompts.",
+  "room": "attic",
+  "room_name": "Attic",
+  "shell": {
+    "haunted": "the empty Attic of an abandoned haunted Victorian mansion: rough grey plaster walls with the roof timbers showing (thick dark wooden posts standing against both walls every few steps, and one long horizontal beam running along each wall near the top), bare dusty floorboards, one cold beam of moonlight",
+    "restored": "the same Attic fully restored and snug: the same dark wooden posts and beams, now oiled and glowing, clean honey floorboards, warm golden lamplight",
+    "wall_styles": [
+      "fresh white limewash",
+      "soft blush-pink limewash",
+      "pale blue-grey limewash"
+    ]
+  },
+  "items": {
+    "attic_window": {
+      "front": "right_wall",
+      "subject": "a round attic window with little wooden shutters folded open",
+      "look": "sparkling glass with a starry sky beyond, weathered wood shutters"
+    },
+    "attic_trunk": {
+      "front": "left_wall_stand",
+      "subject": "a big old steamer trunk with brass corners and leather straps, its lid closed",
+      "look": "tan leather and dark wood, brass fittings"
+    },
+    "attic_music_box": {
+      "front": "on_top",
+      "subject": "a small wooden music box with its lid open and a tiny ballerina inside",
+      "look": "rosewood with gold inlay, a pink ballerina"
+    },
+    "attic_desk": {
+      "front": "right_wall",
+      "subject": "a small lady's writing table with slender legs and one drawer",
+      "styles": [
+        "Classic: walnut with brass handles",
+        "Rose: painted cream with pink and gold trim",
+        "Moonlit: painted pale blue with silver handles"
+      ]
+    },
+    "attic_diary": {
+      "front": "on_top",
+      "subject": "a closed leather diary tied with a ribbon, a dried rose lying on it",
+      "look": "burgundy leather, a faded pink ribbon"
+    },
+    "attic_photos": {
+      "front": "right_wall",
+      "subject": "a group of old family photographs in small oval and square frames hung together on the wall",
+      "look": "sepia photographs with soft blurry figures, little gold and wooden frames"
+    },
+    "attic_mirror": {
+      "front": "left_wall_stand",
+      "subject": "a tall standing cheval mirror on a stand, its glass facing the lower right",
+      "styles": [
+        "Classic: walnut frame",
+        "Rose: gilded frame with little roses",
+        "Moonlit: silver frame with little stars"
+      ]
+    },
+    "attic_dress_form": {
+      "front": "free",
+      "subject": "a dressmaker's dress form wearing a half-finished pale ball gown, on a wooden tripod stand",
+      "look": "ivory silk with lace, a few pins in it"
+    },
+    "attic_lantern": {
+      "front": "hanging",
+      "subject": "a hanging lantern with a glowing candle inside, on a short chain",
+      "styles": [
+        "Classic: brass with clear glass",
+        "Rose: gold with rose-tinted glass",
+        "Moonlit: silver with pale blue glass"
+      ]
+    },
+    "attic_rocking_chair": {
+      "front": "faces_left",
+      "subject": "a wooden rocking chair with a knitted blanket over one arm",
+      "look": "honey oak, a soft cream and pink blanket"
+    },
+    "attic_telescope": {
+      "front": "free",
+      "subject": "a brass telescope on a wooden tripod, pointing up to the upper right",
+      "look": "gleaming brass, dark wood legs"
+    },
+    "attic_rug": {
+      "front": "floor",
+      "subject": "a patchwork rag rug",
+      "styles": [
+        "Classic: warm browns, reds and creams",
+        "Rose: soft pinks and creams",
+        "Moonlit: soft blues and creams"
+      ]
+    }
+  },
+  "props": {
+    "attic_hatboxes": {
+      "front": "free",
+      "subject": "a stack of three round vintage hat boxes tied with ribbons",
+      "look": "striped and floral pastel cardboard"
+    },
+    "attic_suitcases": {
+      "front": "faces_left",
+      "subject": "two old leather suitcases stacked on each other, with brass corners and faded travel stickers (no readable text)",
+      "look": "tan and brown leather"
+    },
+    "attic_birdcage": {
+      "front": "free",
+      "subject": "an empty brass birdcage on a tall stand, its little door wide open",
+      "look": "gleaming brass, a tiny swing inside"
+    },
+    "attic_stool": {
+      "front": "free",
+      "subject": "a small wooden three-legged stool",
+      "look": "worn honey-coloured oak"
+    },
+    "attic_candle": {
+      "front": "on_top",
+      "subject": "a brass chamberstick candle holder with a lit candle",
+      "look": "brass, a cream candle, a warm flame"
+    },
+    "attic_sewing_basket": {
+      "front": "free",
+      "subject": "an open sewing basket with spools of thread, a pincushion and a strip of lace",
+      "look": "wicker, colourful threads"
+    },
+    "attic_sewing_machine": {
+      "front": "left_wall_stand",
+      "subject": "an antique treadle sewing machine on its cast-iron stand",
+      "look": "a black and gold sewing machine, a dark wood table top, curly cast-iron legs"
+    },
+    "attic_knitting": {
+      "front": "free",
+      "subject": "a small basket of yarn balls with knitting needles",
+      "look": "wicker with soft pink, cream and mint yarn"
+    },
+    "attic_star_table": {
+      "front": "free",
+      "subject": "a small wooden table covered with star charts, a brass compass and a candle",
+      "look": "dark wood, cream parchment charts with drawn constellations"
+    },
+    "attic_sampler": {
+      "front": "left_wall",
+      "subject": "a framed embroidered sampler showing a little house, flowers and a heart (no letters)",
+      "look": "cream linen with red, green and blue cross-stitch in a simple wooden frame"
+    }
+  }
+}

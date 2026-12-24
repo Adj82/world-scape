@@ -1,0 +1,159 @@
+{
+  "_doc": "What each art file shows (prompt input for game/tools/make_flow_task.py). Edit here, not in the generated prompts.",
+  "room": "kitchen",
+  "room_name": "Kitchen",
+  "shell": {
+    "haunted": "the empty Kitchen of an abandoned haunted Victorian mansion: grimy cracked cream tiles on the lower half of the walls, faded greenish plaster above with damp stains, a dull worn terracotta tile floor with grime and a few cracked tiles, cold blue moonlight",
+    "restored": "the same Kitchen fully restored and cosy: glossy clean cream tiles on the lower walls, fresh plaster above, polished warm terracotta floor tiles, a wooden shelf rail along the top of the walls, warm morning light",
+    "wall": "warm buttery-yellow plaster above the cream tiles"
+  },
+  "items": {
+    "kitchen_window": {
+      "front": "right_wall",
+      "subject": "a cottage kitchen window with small square panes and a wide wooden sill",
+      "look": "white painted frame, sparkling glass with a soft blue morning sky beyond"
+    },
+    "kitchen_curtains": {
+      "front": "right_wall",
+      "subject": "a short gathered curtain valance hanging from a rod, the kind that runs across the top of a window",
+      "styles": [
+        "Classic: cream linen with a walnut rod and brass end knobs",
+        "Rose: brick-red and white gingham (#C8553D) with a gold rod",
+        "Moonlit: soft blue linen with tiny white stars and a silver rod"
+      ]
+    },
+    "kitchen_stove": {
+      "front": "left_wall_stand",
+      "subject": "a big old kitchen range: an oven door and a fire door on the front, a flat hot-plate top, a tall back panel with a little shelf",
+      "styles": [
+        "Classic: black cast iron with polished brass rails and knobs",
+        "Rose: cream enamel with brick-red trim and gold knobs",
+        "Moonlit: duck-egg blue enamel with silver chrome trim"
+      ]
+    },
+    "kitchen_shelves": {
+      "front": "right_wall",
+      "subject": "a long empty wooden wall shelf on curly iron brackets",
+      "look": "warm oak plank, black iron brackets"
+    },
+    "kitchen_pots": {
+      "front": "on_top",
+      "subject": "a row of copper pots and pans of different sizes standing side by side",
+      "look": "shiny polished copper with brass handles, one small blue enamel jug at the end"
+    },
+    "kitchen_table": {
+      "front": "free",
+      "subject": "a sturdy farmhouse kitchen table",
+      "styles": [
+        "Classic: a scrubbed pale oak top on turned walnut legs",
+        "Rose: brick-red painted legs with a red-and-white checked tablecloth",
+        "Moonlit: soft blue painted legs with a white lace tablecloth"
+      ]
+    },
+    "kitchen_chairs": {
+      "front": "faces_left",
+      "subject": "a wooden kitchen chair with a spindle back and a seat cushion",
+      "styles": [
+        "Classic: honey oak with a cream cushion",
+        "Rose: painted brick red with a red gingham cushion",
+        "Moonlit: painted soft blue with a white cushion"
+      ]
+    },
+    "kitchen_sink": {
+      "front": "right_wall",
+      "subject": "a deep white porcelain farmhouse sink set into a wooden cupboard with a worktop, a curved brass tap",
+      "look": "white porcelain, warm oak worktop, cream cupboard doors with brass knobs"
+    },
+    "kitchen_herbs": {
+      "front": "left_wall",
+      "subject": "bunches of dried herbs and lavender hanging upside down from a small wooden rack on the wall",
+      "look": "sage green, lavender purple and golden bunches tied with string"
+    },
+    "kitchen_bread": {
+      "front": "on_top",
+      "subject": "two loaves of fresh golden bread and a few rolls on a wooden board",
+      "look": "golden crusty bread with a dusting of flour"
+    },
+    "kitchen_lamp": {
+      "front": "hanging",
+      "subject": "a hanging kitchen lamp: a wide round shade with a warm glowing bulb, on a short chain",
+      "styles": [
+        "Classic: brass with a frosted glass shade",
+        "Rose: brick-red enamel shade with a gold rim",
+        "Moonlit: pale blue enamel shade with a silver rim"
+      ]
+    }
+  },
+  "props": {
+    "kitchen_fruit_bowl": {
+      "front": "on_top",
+      "subject": "a wide pottery bowl heaped with red apples, pears and a bunch of grapes",
+      "look": "glazed honey-yellow pottery"
+    },
+    "kitchen_teapot": {
+      "front": "on_top",
+      "subject": "a round teapot with two teacups on saucers",
+      "look": "white china with little blue flowers and gold rims"
+    },
+    "kitchen_kettle": {
+      "front": "on_top",
+      "subject": "a round copper kettle",
+      "look": "shiny copper with a black handle"
+    },
+    "kitchen_coal_scuttle": {
+      "front": "free",
+      "subject": "a coal scuttle bucket full of coal, with a small shovel",
+      "look": "black iron with brass trim"
+    },
+    "kitchen_cat_basket": {
+      "front": "free",
+      "subject": "an empty round wicker cat basket with a soft patchwork cushion and a little ball of yarn",
+      "look": "warm honey wicker, a faded mint-green and cream cushion"
+    },
+    "kitchen_dresser": {
+      "front": "left_wall_stand",
+      "subject": "a tall Welsh kitchen dresser: open shelves on top displaying rows of plates and hanging cups, cupboard doors below",
+      "look": "painted soft sage green, blue-and-white plates, cream jugs"
+    },
+    "kitchen_flour_sacks": {
+      "front": "free",
+      "subject": "two plump cloth flour sacks leaning on a small wooden barrel",
+      "look": "cream burlap sacks tied with string and dusted with flour, a warm oak barrel with iron hoops"
+    },
+    "kitchen_dish_rack": {
+      "front": "on_top",
+      "subject": "a wooden dish rack holding clean plates",
+      "look": "pale wood, white plates with a blue rim"
+    },
+    "kitchen_mop_bucket": {
+      "front": "free",
+      "subject": "a wooden mop standing in a tin bucket",
+      "look": "galvanised grey bucket, a cream cotton mop head, a wooden handle"
+    },
+    "kitchen_rag_rug": {
+      "front": "floor",
+      "subject": "an oval braided rag rug lying flat on the floor",
+      "look": "soft coils of faded red, cream and blue fabric"
+    },
+    "kitchen_herb_planter": {
+      "front": "right_wall",
+      "subject": "a long window-box planter fixed to the wall, full of herbs: basil, rosemary, parsley and chives",
+      "look": "painted white wood"
+    },
+    "kitchen_counter": {
+      "front": "right_wall",
+      "subject": "a long kitchen work counter with drawers and cupboards below and a thick butcher-block top",
+      "look": "scrubbed pale oak top, cream painted cupboards with brass knobs"
+    },
+    "kitchen_vegetables": {
+      "front": "on_top",
+      "subject": "a wooden chopping board with fresh carrots, onions and a cabbage",
+      "look": "warm wood board, bright vegetables"
+    },
+    "kitchen_baskets": {
+      "front": "free",
+      "subject": "two wicker baskets side by side, one of red apples and one of potatoes",
+      "look": "honey-coloured wicker"
+    }
+  }
+}
