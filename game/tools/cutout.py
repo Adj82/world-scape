@@ -1,178 +1,172 @@
 """Turn an AI image on a plain background into a game-ready transparent PNG.
 
     python game/tools/cutout.py <generated.png> <art file name> [--keep-bg]
-    python game/tools/cutout.py ~/Downloads/clock.png foyer_clock_1.png
-    python game/tools/cutout.py ~/Downloads/hall.png foyer_shell_haunted.png --keep-bg
+    python game/tools/cutout.py art_inbox/clock.png foyer_clock_1.png
+    python game/tools/cutout.py art_inbox/hall.png foyer_shell_haunted.png
+
+(For 4-objects-per-image sheets use split_batch.py, which shares this code.)
 
 What it does:
-1. Finds the background colour from the image border (ask the tool for a flat
-   solid background, e.g. pure magenta #FF00FF; see docs/prompts/).
-2. Removes it by flood-filling from the edges, so the same colour INSIDE the
-   object survives, with soft anti-aliased edges and colour-spill cleanup.
-3. Deletes small stray islands (watermark sparkles, specks) and keeps the
-   object (the largest pieces).
-4. Trims to the object and fits it into the exact size the game stretches the
-   art over (from art_guides/manifest.json, made by make_art_guides.py),
-   keeping its proportions and anchoring it to the bottom centre. A warning is
-   printed when the proportions differ a lot from the guide box.
-5. Writes game/assets/art/<rooms|characters>/<art file name>.
-
-Room shells (<room>_shell_haunted/restored.png) get the background removed
-too (the corners around the diorama must be transparent), then the trimmed
-room is STRETCHED to the exact target size so its corners line up with the
-game's floor and walls. --keep-bg skips background removal entirely. Character portraits (wisp_happy.png etc.)
-are fitted into 1024x1024.
+1. Finds the background colour from the image border (prompts ask for a flat
+   solid magenta #FF00FF; see docs/prompts/).
+2. Removes it where it connects to the border, so the same colour INSIDE the
+   object survives, with soft anti-aliased edges and colour un-mixing.
+3. Deletes small stray pieces: specks, and the AI tool's watermark sparkle in
+   the bottom-right corner.
+4. Shaves 1 px off the outline and removes background-colour spill along it.
+5. Trims to the object and fits it into the exact size the game stretches the
+   art over (art_guides/manifest.json, from make_art_guides.py), keeping its
+   proportions, anchored bottom centre. Room shells
+   (<room>_shell_haunted/restored[_N].png) are stretched instead, so their
+   corners line up with the game's floor and walls.
+6. Writes game/assets/art/<rooms|characters>/<art file name>.
+Character portraits (wisp_happy.png etc.) are fitted into 1024x1024.
+--keep-bg skips background removal and only resizes.
 """
 import json
 import os
 import sys
-from collections import deque
 
-from PIL import Image, ImageFilter
+import numpy as np
+from PIL import Image
+from scipy import ndimage
 
 GAME = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MANIFEST = os.path.join(os.path.dirname(GAME), "art_guides", "manifest.json")
 CHARACTERS = ("wisp", "doorkeeper", "cook", "scholar", "musician", "child", "gardener", "lady")
 HARD, SOFT = 38.0, 90.0      # colour distance: <= HARD is background, >= SOFT is object
-MIN_ISLAND = 0.02            # pieces smaller than 2% of the biggest piece are removed
+MIN_PIECE = 0.02             # pieces smaller than 2% of the biggest piece are dropped
+CORNER = (0.84, 0.80)        # watermark zone: right 16%, bottom 20% of the picture
 
 
-def dist(a, b):
-    return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2) ** 0.5
+def load_rgb(path):
+    return np.asarray(Image.open(path).convert("RGB")).astype(np.float32)
 
 
-def border_colour(img):
-    w, h = img.size
-    px = img.load()
-    samples = []
-    for x in range(0, w, max(1, w // 64)):
-        samples += [px[x, 0][:3], px[x, h - 1][:3]]
-    for y in range(0, h, max(1, h // 64)):
-        samples += [px[0, y][:3], px[w - 1, y][:3]]
-    return tuple(sorted(s[i] for s in samples)[len(samples) // 2] for i in range(3))
+def border_colour(rgb):
+    b = np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]])
+    return np.median(b, axis=0)
 
 
-def remove_background(img):
-    img = img.convert("RGBA")
-    w, h = img.size
-    px = img.load()
-    bg = border_colour(img)
-    alpha = [[255] * w for _ in range(h)]
-    seen = [[False] * w for _ in range(h)]
-    q = deque()
-    for x in range(w):
-        q.extend([(x, 0), (x, h - 1)])
-    for y in range(h):
-        q.extend([(0, y), (w - 1, y)])
-    while q:   # flood fill through background-like pixels connected to the border
-        x, y = q.popleft()
-        if x < 0 or y < 0 or x >= w or y >= h or seen[y][x]:
-            continue
-        seen[y][x] = True
-        d = dist(px[x, y][:3], bg)
-        if d >= SOFT:
-            continue
-        alpha[y][x] = 0 if d <= HARD else int(255 * (d - HARD) / (SOFT - HARD))
-        if d <= HARD:
-            q.extend([(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)])
-    for y in range(h):
-        for x in range(w):
-            a = alpha[y][x]
-            r, g, b, _ = px[x, y]
-            if 0 < a < 255:   # un-mix the background colour from edge pixels (despill)
-                t = a / 255.0
-                r, g, b = (max(0, min(255, int((c - bg[i] * (1 - t)) / t))) for i, c in enumerate((r, g, b)))
-            px[x, y] = (r, g, b, a)
-    return img, bg
+def remove_background(rgb):
+    """-> (RGBA uint8 array, background colour)."""
+    h, w, _ = rgb.shape
+    bg = border_colour(rgb)
+    d = np.sqrt(((rgb - bg) ** 2).sum(axis=2))
+    lab, _ = ndimage.label(d <= HARD)
+    edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+    hard = np.isin(lab, edge[edge > 0])
+    near = ndimage.binary_dilation(hard, iterations=3)
+    soft = near & ~hard & (d < SOFT)
+    alpha = np.full((h, w), 255.0, np.float32)
+    alpha[hard] = 0
+    alpha[soft] = 255 * (d[soft] - HARD) / (SOFT - HARD)
+    out = rgb.copy()
+    t = (alpha / 255.0)[..., None]
+    semi = (alpha > 0) & (alpha < 255)
+    out[semi] = np.clip((rgb[semi] - bg * (1 - t[semi])) / np.maximum(t[semi], 1e-3), 0, 255)
+    rgba = np.dstack([out, alpha]).clip(0, 255).astype(np.uint8)
+    return rgba, bg
 
 
-def drop_islands(img):
-    w, h = img.size
-    a = img.getchannel("A").load()
-    label = [[0] * w for _ in range(h)]
-    sizes = {}
-    n = 0
-    for y in range(h):
-        for x in range(w):
-            if a[x, y] < 128 or label[y][x]:
-                continue
-            n += 1
-            size = 0
-            q = deque([(x, y)])
-            label[y][x] = n
-            while q:
-                cx, cy = q.popleft()
-                size += 1
-                for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
-                    if 0 <= nx < w and 0 <= ny < h and not label[ny][nx] and a[nx, ny] >= 128:
-                        label[ny][nx] = n
-                        q.append((nx, ny))
-            sizes[n] = size
-    if not sizes:
-        return img, 0
-    biggest = max(sizes.values())
-    keep = {k for k, s in sizes.items() if s >= biggest * MIN_ISLAND}
-    removed = len(sizes) - len(keep)
-    mask = Image.new("L", (w, h), 0)
-    mp = mask.load()
-    for y in range(h):
-        for x in range(w):
-            if label[y][x] in keep:
-                mp[x, y] = 255
-    mask = mask.filter(ImageFilter.MaxFilter(5))   # keep the soft edge around kept pieces
-    out_a = Image.composite(img.getchannel("A"), Image.new("L", (w, h), 0), mask)
-    img.putalpha(out_a)
-    return img, removed
+def pieces(alpha, merge=2):
+    """Label the opaque pieces (pieces closer than `merge` px count as one)."""
+    solid = alpha >= 128
+    grown = ndimage.binary_dilation(solid, iterations=merge) if merge else solid
+    lab, n = ndimage.label(grown)
+    lab[~solid] = 0
+    idx = np.arange(1, n + 1)
+    sizes = ndimage.sum(solid, lab, idx) if n else np.array([])
+    return lab, n, sizes
 
 
-def clean_edges(img, bg):
-    """Shave 1 px off the outline and remove background-colour spill in a thin band
-    along it, so no magenta fringe shows in game. Pixels deeper inside are untouched
-    (purple wallpaper stays purple)."""
-    a = img.getchannel("A")
-    a = a.filter(ImageFilter.MinFilter(3))
-    img.putalpha(a)
-    band = a.point(lambda v: 255 if v > 0 else 0).filter(ImageFilter.MinFilter(9))   # interior
-    px = img.load()
-    bp = band.load()
-    w, h = img.size
-    # Spill is the background's dominant channels exceeding the rest; for magenta, r & b over g.
+def is_watermark(lab, i, h, w):
+    ys, xs = np.nonzero(lab == i)
+    return xs.min() > w * CORNER[0] and ys.min() > h * CORNER[1] and len(xs) < 0.01 * w * h
+
+
+def keep_mask(lab, keep_ids):
+    return ndimage.binary_dilation(np.isin(lab, list(keep_ids)), iterations=3)
+
+
+def drop_strays(rgba):
+    """Keeps the object; drops specks and the corner watermark. -> (rgba, dropped)."""
+    h, w = rgba.shape[:2]
+    lab, n, sizes = pieces(rgba[..., 3])
+    if n == 0:
+        return rgba, 0
+    big = sizes.max()
+    keep = {i + 1 for i in range(n) if sizes[i] >= big * MIN_PIECE and not is_watermark(lab, i + 1, h, w)}
+    rgba = rgba.copy()
+    rgba[..., 3] = np.where(keep_mask(lab, keep), rgba[..., 3], 0)
+    return rgba, n - len(keep)
+
+
+def clean_edges(rgba, bg):
+    """Shave 1 px off the outline and remove background spill in a thin band along it."""
+    rgba = rgba.copy()
+    a = ndimage.minimum_filter(rgba[..., 3], size=3)
+    rgba[..., 3] = a
+    interior = ndimage.binary_erosion(a > 0, iterations=4)
+    band = (a > 0) & ~interior
     hi = [i for i in range(3) if bg[i] > 128]
     lo = [i for i in range(3) if bg[i] <= 128]
-    if not hi or not lo:
-        return img
-    for y in range(h):
-        for x in range(w):
-            r, g, b, al = px[x, y]
-            if al == 0 or bp[x, y]:
-                continue
-            c = [r, g, b]
-            m = min(c[i] for i in hi)
-            ref = max(c[i] for i in lo)
-            if m > ref:
-                for i in hi:
-                    c[i] -= (m - ref)
-            px[x, y] = (c[0], c[1], c[2], al)
-    return img
+    if hi and lo:
+        c = rgba[..., :3].astype(np.int16)
+        m = c[..., hi].min(axis=2)
+        ref = c[..., lo].max(axis=2)
+        spill = np.where(band & (m > ref), m - ref, 0)
+        for i in hi:
+            c[..., i] -= spill
+        rgba[..., :3] = c.clip(0, 255).astype(np.uint8)
+    return rgba
 
 
-def fit(img, size, keep_bg, stretch=False):
+def fit(img, size, stretch=False):
+    """Trim to the object, then fit (bottom centre) or stretch into size. -> (image, ratio)."""
     tw, th = size
-    if keep_bg:
-        return img.convert("RGB").resize((tw, th), Image.LANCZOS), 1.0
     box = img.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
     if box:
         img = img.crop(box)
+    ratio = (img.width / img.height) / (tw / th)
     if stretch:
-        ratio = (img.width / img.height) / (tw / th)
         return img.resize((tw, th), Image.LANCZOS), ratio
-    w, h = img.size
-    ratio = (w / h) / (tw / th)
-    k = min(tw / w, th / h)
-    img = img.resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS)
+    k = min(tw / img.width, th / img.height)
+    img = img.resize((max(1, round(img.width * k)), max(1, round(img.height * k))), Image.LANCZOS)
     canvas = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
-    canvas.paste(img, ((tw - img.width) // 2, th - img.height), img)   # bottom centre
+    canvas.paste(img, ((tw - img.width) // 2, th - img.height), img)
     return canvas, ratio
+
+
+def manifest():
+    return json.load(open(MANIFEST, encoding="utf-8"))["files"] if os.path.exists(MANIFEST) else {}
+
+
+def target_for(name, files=None):
+    """-> (size, folder, stretch) for an art file name, or None if unknown."""
+    if name.split("_")[0] in CHARACTERS:
+        return (1024, 1024), "characters", False
+    files = files if files is not None else manifest()
+    if name not in files:
+        return None
+    stretch = "_shell_" in name
+    return tuple(files[name]["size"]), "rooms", stretch
+
+
+def save_art(img, name, size, folder, stretch, ratio_check=True):
+    out, ratio = fit(img, size, stretch)
+    warn = ""
+    if ratio_check and stretch and not 0.9 <= ratio <= 1.1:
+        warn = (f"WARNING {name}: the room's proportions are {ratio:.2f}x the guide's; stretching distorts "
+                "it. Regenerate with the guide's exact framing.")
+    elif ratio_check and not stretch and not 0.8 <= ratio <= 1.25:
+        warn = (f"WARNING {name}: the object's proportions are {ratio:.2f}x its box's, so it will look "
+                "smaller than its box. Regenerate closer to the guide, or adjust the box in rooms.json.")
+    dest_dir = os.path.join(GAME, "assets", "art", folder)
+    os.makedirs(dest_dir, exist_ok=True)
+    dest = os.path.join(dest_dir, name)
+    out.save(dest)
+    return dest, warn
 
 
 def main():
@@ -184,34 +178,26 @@ def main():
     src, name = args
     if not name.endswith(".png"):
         name += ".png"
-    if name.split("_")[0] in CHARACTERS:
-        size, folder = (1024, 1024), "characters"
-    else:
-        files = json.load(open(MANIFEST, encoding="utf-8"))["files"] if os.path.exists(MANIFEST) else {}
-        if name not in files:
-            print(f"'{name}' isn't in {MANIFEST}. Run make_art_guides.py, and check the name "
-                  "(e.g. foyer_clock_1.png, foyer_shell_haunted.png).")
-            sys.exit(1)
-        size, folder = tuple(files[name]["size"]), "rooms"
-    stretch = name.split(".")[0].endswith(("_shell_haunted", "_shell_restored"))
-
-    img = Image.open(src)
-    if not keep_bg:
-        img, bg = remove_background(img)
-        img, removed = drop_islands(img)
-        img = clean_edges(img, bg)
-        print(f"background #{bg[0]:02x}{bg[1]:02x}{bg[2]:02x} removed; {removed} stray piece(s) dropped")
-    out, ratio = fit(img, size, keep_bg, stretch)
-    if stretch and not 0.9 <= ratio <= 1.1:
-        print(f"WARNING: the room's proportions are {ratio:.2f}x the guide's, so stretching distorts it. "
-              "Regenerate with the guide's exact framing (the room must touch all four edges).")
-    elif not keep_bg and not stretch and not 0.8 <= ratio <= 1.25:
-        print(f"WARNING: the object's proportions are {ratio:.2f}x the guide box's. It will look "
-              "smaller than its box. Regenerate closer to the guide, or adjust the box in rooms.json.")
-    dest_dir = os.path.join(GAME, "assets", "art", folder)
-    os.makedirs(dest_dir, exist_ok=True)
-    dest = os.path.join(dest_dir, name)
-    out.save(dest)
+    t = target_for(name)
+    if t is None:
+        print(f"'{name}' isn't in {MANIFEST}. Run make_art_guides.py, and check the name "
+              "(e.g. foyer_clock_1.png, foyer_shell_haunted.png).")
+        sys.exit(1)
+    size, folder, stretch = t
+    if keep_bg:
+        img = Image.open(src).convert("RGB").resize(size, Image.LANCZOS)
+        dest = os.path.join(GAME, "assets", "art", folder, name)
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        img.save(dest)
+        print(f"saved {dest}")
+        return
+    rgba, bg = remove_background(load_rgb(src))
+    rgba, dropped = drop_strays(rgba)
+    rgba = clean_edges(rgba, bg)
+    print(f"background #{int(bg[0]):02x}{int(bg[1]):02x}{int(bg[2]):02x} removed; {dropped} stray piece(s) dropped")
+    dest, warn = save_art(Image.fromarray(rgba, "RGBA"), name, size, folder, stretch)
+    if warn:
+        print(warn)
     print(f"saved {dest} ({size[0]}x{size[1]})")
 
 
