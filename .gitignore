@@ -1,3 +1,17 @@
-# Godot 4 editor cache / imports (regenerated automatically)
+# Godot 4 editor cache / imports (regenerated automatically).
+# Also holds .godot/export_credentials.cfg (keystore paths + passwords): never commit it.
 .godot/
 *.tmp
+
+# Export output and Android signing. Keep keystores OUTSIDE the repo and back them up.
+/build/
+*.apk
+*.aab
+*.idsig
+*.keystore
+*.jks
+export_credentials.cfg
+
+# Android build template (Project > Install Android Build Template...). Each
+# checkout installs its own; commit it only if we start customising it.
+/game/android/

@@ -115,10 +115,40 @@ Camera and art rules for this view are in `docs/ART_STYLE.md`.
 | Starting coins | 500 |
 | Win any level | 1 ★ + 20 🪙 |
 | "Perfect" bonus (no boosters / no mistakes) | +10 🪙 |
-| Watch ad after a win | Double the coins |
+| Watch ad after a win | Double that level's coins (once per result; stars never doubled) |
 | Room 1 | ≈18 levels to finish |
 
 Pacing goal: about **1 room per 1–2 days** of casual play.
+
+All of these numbers live in `game/core/economy.gd`. Change them there.
+
+### Daily gift
+Retention bonus, shown when the mansion opens. Pure rules in `core/daily_rewards.gd` (tested by `tests/test_daily.gd`); popup in `ui/daily_reward_popup.gd`.
+
+| Day | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| 🪙 coins **[DECIDE]** | 50 | 75 | 100 | 125 | 150 | 200 | 300 |
+
+- **Coins only.** Stars are never given away (they come only from winning levels).
+- One claim per **local calendar day** (a new gift at midnight, not 24 h after the last one).
+- After day 7 the row starts again at day 1 (1,000 🪙 per full week).
+- **Missing a day pauses the calendar** **[DECIDE]**: the next claim continues where you left off. That's kinder for a cozy game; set `DAILY_STREAK_RESETS = true` to restart at day 1 instead (the classic "streak" pressure).
+- Clock changes: moving back a day (timezone travel) waits for the next new day; a big jump back (the clock had been set ahead and was corrected) lets you claim again instead of locking you out. Moving the clock forward can't be stopped offline; it's only coins, so we accept it.
+
+### Rewarded ads
+Optional, player-initiated videos only: **no interstitials, no banners** **[DECIDE]**. Ads give coins or one booster, never stars.
+
+| Placement | Reward |
+|---|---|
+| `double_coins` | ×2 coins on the result popup after a win |
+| `potion_extra_bottle` | +1 empty bottle (Potion Sort) |
+| `seance_hint` / `seance_autox` | Hint / Auto-X (Séance) |
+| `vines_hint` / `vines_continue` | Hint / +1 life (Cursed Vines) |
+
+- **Daily cap: 20 rewarded ads per local day** across all placements **[DECIDE]**; no cooldown between ads (`AD_COOLDOWN_SEC = 0`) **[DECIDE]**. Past the cap, ad buttons hide. The count is saved, so restarting the game or resetting progress doesn't clear it.
+- Using an ad-paid booster still counts as a booster, so the level is no longer "perfect".
+- When no ad is ready (no network, no ad SDK, cap reached) the ad buttons are hidden; the coin price stays available.
+- Debug builds without the AdMob plugin show a fake 3-second ad, so testers can try the flow. Release builds without the plugin show no ad buttons at all.
 
 ### Boosters
 | Game | Booster | Free | Cost after |
@@ -204,15 +234,17 @@ tools/            offline level generators
 
 ## 11. Roadmap
 
-| Milestone | Content | Weeks (rough) |
-|---|---|---|
-| **M0 Setup** | Godot installed, repo skeleton, GDD, style guide | 1 |
-| **M1 Potion Sort** | Playable with placeholder art, generator + solver | 2–3 |
-| **M2 The loop** ⭐ | Mansion view + Grand Foyer tasks + save, linked to Potion Sort | 3–5 |
-| **M3 More games** | Séance + Cursed Vines | 5–8 |
-| **M4 Content & feel** | Kitchen + Library, ghost dialogue, sound, animations, real art | 8–12 |
-| **M5 Launch prep** | Android build, rewarded ads, privacy policy, Play closed test (**≥12 testers × 14 days** for new personal accounts) | 12+ |
-| **Phase 3** | More rooms, backend + cloud save, coin packs, events, PC release | after launch |
+| Milestone | Content | Weeks (rough) | Status |
+|---|---|---|---|
+| **M0 Setup** | Godot installed, repo skeleton, GDD, style guide | 1 | ✅ done |
+| **M1 Potion Sort** | Playable with placeholder art, generator + solver | 2–3 | ✅ done |
+| **M2 The loop** ⭐ | Mansion view + Grand Foyer tasks + save, linked to Potion Sort | 3–5 | ✅ done |
+| **M3 More games** | Séance + Cursed Vines | 5–8 | ✅ done |
+| **M4 Content & feel** | Kitchen + Library, ghost dialogue, sound, animations, real art | 8–12 | 🟡 in progress: Kitchen + Library (placeholder content), dialogue, SFX, haptics, settings, near-isometric rooms + house map, restore animation are done; music, more rooms and **real art** are still to do |
+| **M5 Launch prep** | Android build, rewarded ads, privacy policy, Play closed test (**≥12 testers × 14 days** for new personal accounts) | 12+ | 🟡 groundwork done: Android + Windows export presets, placeholder icon/splash, `Ads` autoload (AdMob adapter + dev stub), ×2 coins, daily gift, build guide, privacy-policy and store-listing drafts. Still to do: install the AdMob plugin and test on a device, ad consent (UMP), real ad ids + package name, hosted privacy policy, Play account and closed test |
+| **Phase 3** | More rooms, backend + cloud save, coin packs, events, PC release | after launch | — |
+
+Launch docs: `docs/ANDROID_BUILD.md` (step-by-step build + Play Console), `docs/PRIVACY_POLICY.md` (draft + the Families-policy decision), `docs/STORE_LISTING.md`.
 
 ## 12. Work split [DECIDE]
 
@@ -231,5 +263,14 @@ tools/            offline level generators
 - [ ] Final character names and designs
 - [ ] Premium decor: coins or event-only?
 - [ ] Add an energy system or not?
-- [ ] Which ad network (AdMob is the usual first pick)?
+- [x] Which ad network? → **AdMob** via the Poing Studios Godot plugin (code in `core/ads.gd`; swap the adapter if we pick another network)
 - [ ] Languages at launch (English + Hindi?)
+- [ ] **Target audience (big one):** 13+ vs mixed vs children (Google Play Families policy). Recommendation: 13+ at launch. See `docs/PRIVACY_POLICY.md`.
+- [ ] **Package name** (permanent once published): replace `com.example.worldscape`.
+- [ ] Personal or organisation Play developer account? (Personal accounts need the 12-tester × 14-day closed test.)
+- [ ] Daily gift amounts, and whether a missed day pauses (current) or resets the calendar.
+- [ ] Rewarded-ad daily cap (20) and cooldown (none): right numbers?
+- [ ] Do we ever want interstitial ads? (Current plan: no, rewarded only; better for a cozy game.)
+- [ ] Upgrade Godot before launch if Play's target-API requirement moves past what 4.4.1's Android template supports?
+- [ ] Final app icon and splash art (placeholders now: Wisp on deep purple).
+- [ ] Privacy policy hosting (GitHub Pages / Google Sites) and contact email.
