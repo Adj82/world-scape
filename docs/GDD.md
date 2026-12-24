@@ -59,7 +59,11 @@ Tone: **cozy-spooky** (cute, not scary). Ghosts are soft, round and expressive. 
 
 ## 5. The mansion
 
-Shown as a **side-scrolling dollhouse cross-section**: the camera pans left and right across rooms and up and down between floors. Locked rooms are dark, with fog and vines.
+Shown as **one focused room at a time**, in an angled 2D (near-isometric) view: a diorama with two back walls and a floor, like a cutaway model. The player can drag to pan and pinch to zoom. A **house map** (the Map button) shows every room as a card laid out like the floor plan: restored rooms glow warm, locked rooms are fogged, and tapping an open room travels there.
+
+When a task is bought, the camera zooms onto that spot, the item drops into place with dust and sparkles, and **Wisp** floats over and cheers. When the last task in a room is done, the ghost is freed, the house map gains a new room, and the camera travels to it.
+
+Camera and art rules for this view are in `docs/ART_STYLE.md`.
 
 ### Room order
 | # | Room | Stars to complete (approx.) | Phase |
@@ -181,7 +185,7 @@ Each game keeps its **own level counter**. The player picks any game from the hu
 
 ## 9. Art direction (summary)
 
-See `docs/ART_STYLE.md`. Key points: 2D painted, cozy-spooky; every room needs a **haunted** and a **restored** version; furniture is drawn as **separate layers** so it can be swapped.
+See `docs/ART_STYLE.md`. Key points: 2D painted, cozy-spooky, one fixed near-isometric camera; every room needs a **haunted** and a **restored** shell; furniture is drawn as **separate images** so it can be swapped.
 
 ## 10. Tech architecture
 

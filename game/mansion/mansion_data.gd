@@ -6,7 +6,6 @@ extends RefCounted
 ## so the rules can be tested without GameState.
 
 const PATH := "res://mansion/data/rooms.json"
-const ROOM_SIZE := Vector2(1600, 900)   # room canvas; task pos rects live in it
 
 static var _data: Dictionary = {}
 

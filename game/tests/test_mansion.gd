@@ -5,6 +5,7 @@ extends SceneTree
 ## Star totals per room from docs/GDD.md §5. Update both together.
 const EXPECTED_STARS := {"foyer": 18, "kitchen": 24, "library": 30}
 const KINDS := ["item", "remove", "wall", "floor"]
+const CLUTTER := ["cobwebs", "critters", "books"]
 
 var _failures := 0
 
@@ -32,8 +33,15 @@ func _test_data() -> void:
 		var rid: String = room.id
 		_check(not seen_ids.has(rid), "unique room id " + rid)
 		seen_ids[rid] = true
-		for key in ["name", "ghost", "tasks", "greeting", "freed", "ghost_pos"]:
+		for key in ["name", "ghost", "tasks", "greeting", "freed", "ghost_pos", "size", "map"]:
 			_check(room.has(key), "%s has '%s'" % [rid, key])
+		var W: float = room.size[0]
+		var D: float = room.size[1]
+		var H: float = room.get("wall_height", 4.5)
+		var map_key := str(room.map)
+		_check(not seen_ids.has(map_key), "%s has its own house-map spot" % rid)
+		seen_ids[map_key] = true
+		var boxes := []
 		if EXPECTED_STARS.has(rid):
 			_check(MansionData.room_total_cost(room) == EXPECTED_STARS[rid],
 					"%s costs %d ★ (GDD says %d)" % [rid, MansionData.room_total_cost(room), EXPECTED_STARS[rid]])
@@ -50,13 +58,27 @@ func _test_data() -> void:
 			var kind: String = t.get("kind", "item")
 			_check(kind in KINDS, "%s has a known kind" % t.id)
 			kind_count[kind] = kind_count.get(kind, 0) + 1
-			if kind in ["item", "remove"]:
-				_check(t.has("pos") and t.pos.size() == 4, "%s has pos [x,y,w,h]" % t.id)
-				if t.has("pos"):
-					var r := Rect2(t.pos[0], t.pos[1], t.pos[2], t.pos[3])
-					_check(Rect2(Vector2.ZERO, MansionData.ROOM_SIZE).encloses(r), "%s fits in the room" % t.id)
+			if kind == "remove":
+				_check(t.get("clutter", "") in CLUTTER, "%s has a known clutter type" % t.id)
+			var needs_box: bool = kind == "item" or (kind == "remove" and t.get("clutter", "") != "cobwebs")
+			if needs_box:
+				_check(t.has("at") and t.has("size") and t.at.size() == 3 and t.size.size() == 3,
+						"%s has at [x,y,z] and size [w,d,h]" % t.id)
+			if t.has("at"):
+				var at := Vector3(t.at[0], t.at[1], t.at[2])
+				var sz := Vector3(t.size[0], t.size[1], t.size[2])
+				_check(at.x >= 0 and at.y >= 0 and at.z >= 0 and at.x + sz.x <= W and at.y + sz.y <= D
+						and at.z + sz.z <= H, "%s fits inside the room" % t.id)
+				if kind == "item" and sz.z > 0.1:
+					boxes.append([t.id, at, sz])
 		_check(kind_count.get("wall", 0) <= 1 and kind_count.get("floor", 0) <= 1,
 				"%s has at most one wall and one floor task" % rid)
+		# Solid furniture must not intersect (touching is fine), or depth sorting breaks.
+		for i in boxes.size():
+			for j in range(i + 1, boxes.size()):
+				var a: Array = boxes[i]
+				var b: Array = boxes[j]
+				_check(Iso.behind(a[1], a[2], b[1], b[2]) != null, "%s and %s don't overlap" % [a[0], b[0]])
 
 		# Requirements must be tasks in the same room, and the room must be completable.
 		for t in room.tasks:

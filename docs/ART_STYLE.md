@@ -17,23 +17,39 @@ Keep every image in the game looking like it came from the same artist. When gen
 | Restored warmth | `#F4C77B` lamp gold, `#C8553D` brick red, `#6B8F4E` leaf green, `#F6EEDC` cream |
 | UI | `#2A1F38` panels, `#F4C77B` buttons and highlights, `#FFFFFF` text |
 
+## The camera (every image must match it)
+The mansion uses one fixed **near-isometric** camera, the classic 2:1 game view:
+- **Parallel projection** (orthographic): no vanishing points, so things far away are the same size as things close by.
+- Camera rotated **45°** around the room and tilted **30°** down. A 1×1 floor tile is a diamond **twice as wide as it is tall** (128×64 px on screen at 1920×1080).
+- Room space: **x** runs along the right back wall, **y** along the left back wall, **z** points up. The back corner of the room is at the top-centre of the screen.
+- **Light comes from the upper left.** The right back wall is lit and the left back wall is in shade. On furniture, top faces are lightest, left-facing sides are mid-tone and right-facing sides are darkest.
+
+The placeholder boxes the game draws today follow exactly these rules. **Screenshot the placeholder and use it as the AI guide image** (image-to-image or ControlNet), so the generated art lines up with the box.
+
 ## Rules for usable game art
 1. **Furniture and decor are separate images** with transparent backgrounds (PNG), never baked into the room.
-2. Rooms are drawn as an **empty shell** (walls, floor, windows). Objects are placed on top.
-3. Each decor slot needs **3 style variants** at the same size and perspective.
-4. **Same camera:** straight-on, slight top-down, like a dollhouse cross-section.
-5. Export at 2× of the on-screen size (the game is designed at 1920×1080).
+2. Rooms are an **empty shell**: floor, two back walls, windows and doors cut into the walls. Two versions of each, haunted and restored. The game crossfades between them as the room is restored.
+3. **Each item fills its box.** Every task has a box in `rooms.json` (`at` position, `size` w×d×h in tiles). The item's PNG is stretched over that box's on-screen bounding rectangle, so the object should touch the edges of its image, with no extra empty margin.
+4. Each decor slot needs **3 style variants** at the same size and angle.
+5. Export at **2×** the on-screen size (the game is designed at 1920×1080).
 6. **Pinterest = mood board only.** Never put someone else's image in the game.
 7. If using AI tools, check that their terms allow commercial use, and keep the prompts you used in `docs/prompts/`.
+8. AI tools drift on angle. **Reject any image whose angle doesn't match the guide**; don't try to fix perspective by hand.
 
 ## Prompt template
 ```
 [SUBJECT], 2D painted game asset, cozy spooky Victorian mansion style,
-soft shading, warm lamplight / OR / cold moonlight and dust,
-straight-on view, clean edges, isolated on transparent background,
+isometric view, 2:1 isometric angle, orthographic, no perspective distortion,
+soft shading, light from the upper left,
+warm golden lamplight / OR / cold blue moonlight and dust,
+clean edges, isolated on transparent background,
 consistent with a cute casual mobile game, no text
 ```
 Examples of SUBJECT: "an ornate brass chandelier", "a broken wooden staircase covered in cobwebs", "a cute round friendly ghost cat, mint glow".
 
+Room shells: replace the subject with "an empty isometric room corner, two walls and a wooden floor, [haunted | restored] Victorian [room name], no furniture".
+
 ## File naming
 `assets/art/<area>/<room>_<item>_<variant>.png`, for example `assets/art/rooms/foyer_chandelier_2.png`, `assets/art/rooms/foyer_shell_haunted.png`.
+
+The game picks up room art automatically: `assets/art/rooms/<task_id>_<style>.png` (style 1–3; items without styles use `_1`) and `assets/art/rooms/<room_id>_shell_haunted.png` / `_shell_restored.png`. Drop a file in with the right name and it replaces the placeholder.

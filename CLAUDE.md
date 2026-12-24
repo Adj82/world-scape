@@ -9,6 +9,16 @@ world-scape: a cozy-spooky 2D puzzle game where the player restores a haunted ma
 - `docs/GDD.md` is the design source of truth: rules, difficulty curves and generation algorithms for each mini-game, economy numbers, roadmap (M0–M5). Items marked **[DECIDE]** are placeholder decisions the owners may change.
 - `docs/ART_STYLE.md` covers the palette, asset rules, the AI prompt template and asset naming (`assets/art/<area>/<room>_<item>_<variant>.png`).
 
+## How we work together (always follow, every prompt)
+
+The user and Claude are game partners building this together. These rules come from the user and override any habit of just executing instructions:
+
+1. **Don't blindly agree.** For every decision or command, give an honest opinion of what would be best for the game, including disagreement and the reasons. Move forward only once we've talked it through and agreed.
+2. **Ask, don't assume.** Anything that could affect the game and leaves you unsure or guessing (design, story, content, look and feel, economy, scope, platforms, money) is a question for the user. Say what you're thinking and what you'd recommend, then ask. Purely internal code details (naming, file structure, refactors that don't change behaviour) are yours to decide; mention them briefly.
+3. **Unclear prompt → ask right away.** If any part of a request is ambiguous, ask about it before starting. Ask plainly and confidently.
+4. **Bring creativity.** The user wants your ideas and input on the game, not just implementation.
+5. **Share ideas whenever they come up.** If you think of an improvement, feature, risk or alternative at any point, even outside the current task, tell the user.
+
 ## Commands
 
 The Godot project root is `game/`, so `res://` maps to `game/`. There is no build system or linter. Tests are plain `SceneTree` scripts in `game/tests/`, with no framework, and they exit non-zero on failure.
@@ -43,14 +53,16 @@ After adding a new `class_name` script, run `--import` once before `-s` tests, o
 **Economy.** `core/economy.gd` holds every tunable number: starting coins, rewards and booster prices. Change values there and keep them in sync with GDD §6. Never hard-code them inside games.
 
 **Mansion.** `main.tscn` (the `SceneRouter.HUB_SCENE`) is the mansion view, `mansion/mansion_view.gd`.
-- **Data:** `mansion/data/rooms.json` holds the rooms, their tasks and the ghost dialogue. Its `_doc` field documents the schema. A task's `kind` decides how it's drawn:
-  - `item` appears at `pos` (x, y, w, h on a 1600×900 room canvas, with the floor at y=720)
-  - `remove` is haunted clutter that disappears
+- **Data:** `mansion/data/rooms.json` holds the rooms, their tasks, the ghost dialogue and Wisp's `wisp_cheers`. Its `_doc` field documents the schema. Each room has a `size` [W, D] in floor tiles, a `wall_height`, a `map` [col, row] spot on the house map and a `ghost_pos`. A task's `kind` decides how it's drawn:
+  - `item` is a box at `at` [x, y, z] with `size` [w, d, h], in tiles
+  - `remove` is haunted `clutter` that disappears
   - `wall` and `floor` recolour the room
   - `styles` is 0 for no choice or 3 for a decor slot.
+
+  `test_mansion.gd` checks that every box fits inside its room and that solid boxes don't overlap.
 - **Rules:** these live in `MansionData` (`mansion/mansion_data.gd`): prerequisites, room unlocks (a room opens when the previous one is complete) and the progress fraction. `GameState.complete_task()` only spends stars and records the task, so always check `MansionData.is_task_available()` first. `test_mansion.gd` checks that room star totals match GDD §5, so update both together.
-- **Drawing:** `RoomView` draws each room in code. If `assets/art/rooms/<task_id>_<style+1>.png` exists, it replaces that item's placeholder automatically.
-- **Story:** `mansion_view.gd` runs the story beats with `await`: Wisp's intro, then a room greeting, then the ghost-freed dialogue when the last task is bought, then a pan to the next room. `_busy` blocks input while a sequence runs.
+- **Drawing:** the view is near-isometric (rules in `docs/ART_STYLE.md`). `Iso` (`mansion/iso.gd`) projects room space (x along the right wall, y along the left wall, z up) to screen pixels, and `Iso.behind()` gives the depth order for boxes. `RoomView` draws one room as a diorama in code, owns the pan/pinch camera (`focus_on`, `reset_camera`) and plays the awaitable `play_restore()` (zoom, item drop, sparkles, Wisp cheer). If `assets/art/rooms/<task_id>_<style+1>.png` or `<room>_shell_haunted/restored.png` exists, it replaces the placeholder automatically. `HouseMap` is the Map popup.
+- **Story:** `mansion_view.gd` runs the story beats with `await`: Wisp's intro, then a room greeting, then the ghost-freed dialogue when the last task is bought, then a fade to the next room. Only the current room's `RoomView` is visible. `_busy` blocks input while a sequence runs.
 
 **UI pattern.** Popups are built in code on `ModalPanel` (`ui/modal_panel.gd`): `ModalPanel.open(parent, title)` adds widgets to `.content`, and the caller can `await m.closed`. `TaskPanel`, `DecorPicker`, `GameHub`, `ResultPopup` and `DialoguePopup` are static builders on top of it. There are no `.tscn` files apart from scene roots.
 
@@ -67,6 +79,7 @@ Size and difficulty curves (GDD §7) live in each game's generator or levels cla
 - M2: the mansion loop, with the Grand Foyer plus placeholder-content Kitchen and Library
 - M3: Séance and Cursed Vines
 - Part of M4: SFX, haptics, a Settings popup, a pour tilt, and sparkles when a task is done
+- The mansion reworked into focused near-isometric rooms with a house map, a restore animation and Wisp reactions
 
 Not built yet:
 - Music
