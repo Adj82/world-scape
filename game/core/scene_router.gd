@@ -1,7 +1,7 @@
 extends Node
 ## Autoload "SceneRouter": moves between the hub, the mansion and mini-games.
 
-const HUB_SCENE := "res://main.tscn"
+const HUB_SCENE := "res://main.tscn"   # the mansion view
 
 ## Registry of mini-games. Add a game here once its scene exists.
 const MINIGAMES := {
@@ -18,6 +18,10 @@ const MINIGAMES := {
 		"scene": "res://minigames/cursed_vines/cursed_vines.tscn",
 	},
 }
+
+
+func _ready() -> void:
+	get_tree().root.theme = UiTheme.build()
 
 
 func is_available(game_id: String) -> bool:
@@ -45,7 +49,9 @@ func start_minigame(game_id: String) -> void:
 	game.start(GameState.get_level(game_id))
 
 
+## Rewards are applied immediately; the popup (over the game) offers
+## Next level / Mansion, and both buttons route back through here.
 func _on_minigame_finished(result: MiniGameResult) -> void:
 	GameState.apply_result(result)
-	# TODO (M2): show the result popup before leaving.
-	go_to_hub.call_deferred()
+	var game := get_tree().current_scene
+	ResultPopup.show_for(game, result, MINIGAMES[result.game_id].name)

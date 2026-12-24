@@ -13,6 +13,7 @@ var coins: int = Economy.STARTING_COINS
 var minigame_levels: Dictionary = {}   # game_id -> next level to play (int)
 var completed_tasks: Dictionary = {}   # task_id -> true
 var decor_choices: Dictionary = {}     # slot/task_id -> chosen style (int)
+var flags: Dictionary = {}             # one-off story flags, e.g. "intro_seen" -> true
 var last_result: MiniGameResult = null # not saved; for the result popup
 
 
@@ -90,6 +91,17 @@ func set_decor(task_id: String, style: int) -> void:
 	save_game()
 
 
+# ---------- story flags ----------
+
+func has_flag(flag: String) -> bool:
+	return flags.has(flag)
+
+
+func set_flag(flag: String) -> void:
+	flags[flag] = true
+	save_game()
+
+
 # ---------- save / load ----------
 
 func save_game() -> void:
@@ -100,6 +112,7 @@ func save_game() -> void:
 		"minigame_levels": minigame_levels,
 		"completed_tasks": completed_tasks,
 		"decor_choices": decor_choices,
+		"flags": flags,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f == null:
@@ -121,6 +134,7 @@ func load_game() -> void:
 	minigame_levels = parsed.get("minigame_levels", {})
 	completed_tasks = parsed.get("completed_tasks", {})
 	decor_choices = parsed.get("decor_choices", {})
+	flags = parsed.get("flags", {})
 	for k in minigame_levels:
 		minigame_levels[k] = int(minigame_levels[k])
 	for k in decor_choices:
@@ -134,4 +148,5 @@ func reset_progress() -> void:
 	minigame_levels.clear()
 	completed_tasks.clear()
 	decor_choices.clear()
+	flags.clear()
 	_changed()

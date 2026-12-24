@@ -1,22 +1,66 @@
 {
+  "_doc": "Room/task data. Room canvas is 1600x900 (floor starts at y=720). Task kinds: item = object that appears when done (pos = x,y,w,h); remove = haunted clutter that vanishes when done; wall / floor = recolours the room shell. styles: 0 = no choice, 3 = decor slot with 3 styles. Art hook: assets/art/rooms/<task_id>_<style+1>.png replaces the placeholder if present. See docs/GDD.md §5.",
+  "intro": [
+    { "speaker": "Wisp", "text": "Mrrow! You must be the new owner. I'm Wisp. I've been waiting fifty years for someone to open that door." },
+    { "speaker": "Wisp", "text": "The house is falling apart, and the ghosts who loved it can't rest until it's beautiful again." },
+    { "speaker": "Wisp", "text": "Solve puzzles to earn stars, then spend them on repairs. Let's start with the Grand Foyer!" }
+  ],
   "rooms": [
     {
       "id": "foyer",
       "name": "Grand Foyer",
       "ghost": "The Doorkeeper",
+      "ghost_pos": [1300, 560],
+      "greeting": [
+        { "speaker": "The Doorkeeper", "text": "Hmph. Another visitor. Mind the cobwebs, and wipe your feet. Not that anyone has in fifty years." }
+      ],
+      "freed": [
+        { "speaker": "The Doorkeeper", "text": "The door shines, the clock ticks... I kept this entrance for forty years. It looks the way it did on my first day." },
+        { "speaker": "The Doorkeeper", "text": "Thank you, young one. The Cook has been waiting in the kitchen. She was always the first one awake." },
+        { "speaker": "Wisp", "text": "He's gone to rest! And look, the kitchen door is open now." }
+      ],
       "tasks": [
-        { "id": "foyer_cobwebs",   "name": "Clear the cobwebs",              "cost": 1, "requires": [],                 "styles": 0 },
-        { "id": "foyer_sweep",     "name": "Sweep the floor",                "cost": 1, "requires": ["foyer_cobwebs"],  "styles": 0 },
-        { "id": "foyer_door",      "name": "Fix the front door",             "cost": 2, "requires": [],                 "styles": 3 },
-        { "id": "foyer_stairs",    "name": "Repair the staircase",           "cost": 2, "requires": ["foyer_sweep"],    "styles": 0 },
-        { "id": "foyer_windows",   "name": "Patch the windows",              "cost": 1, "requires": ["foyer_cobwebs"],  "styles": 0 },
-        { "id": "foyer_wallpaper", "name": "New wallpaper",                  "cost": 2, "requires": ["foyer_windows"],  "styles": 3 },
-        { "id": "foyer_rug",       "name": "Lay a rug",                      "cost": 1, "requires": ["foyer_sweep"],    "styles": 3 },
-        { "id": "foyer_clock",     "name": "Restore the grandfather clock",  "cost": 2, "requires": ["foyer_stairs"],   "styles": 0 },
-        { "id": "foyer_chandelier","name": "Hang a chandelier",              "cost": 2, "requires": ["foyer_wallpaper"],"styles": 3 },
-        { "id": "foyer_fireplace", "name": "Light the fireplace",            "cost": 1, "requires": ["foyer_sweep"],    "styles": 0 },
-        { "id": "foyer_portrait",  "name": "Hang the family portrait",       "cost": 2, "requires": ["foyer_wallpaper"],"styles": 0 },
-        { "id": "foyer_plant",     "name": "Place a plant",                  "cost": 1, "requires": ["foyer_rug"],      "styles": 3 }
+        { "id": "foyer_cobwebs",    "name": "Clear the cobwebs",             "cost": 1, "requires": [],                  "styles": 0, "kind": "remove", "pos": [40, 40, 1520, 260] },
+        { "id": "foyer_sweep",      "name": "Sweep the floor",               "cost": 1, "requires": ["foyer_cobwebs"],   "styles": 0, "kind": "floor" },
+        { "id": "foyer_door",       "name": "Fix the front door",            "cost": 2, "requires": [],                  "styles": 3, "kind": "item", "pos": [680, 290, 240, 430] },
+        { "id": "foyer_stairs",     "name": "Repair the staircase",          "cost": 2, "requires": ["foyer_sweep"],     "styles": 0, "kind": "item", "pos": [1180, 220, 340, 500] },
+        { "id": "foyer_windows",    "name": "Patch the windows",             "cost": 1, "requires": ["foyer_cobwebs"],   "styles": 0, "kind": "item", "pos": [160, 160, 240, 280] },
+        { "id": "foyer_wallpaper",  "name": "New wallpaper",                 "cost": 2, "requires": ["foyer_windows"],   "styles": 3, "kind": "wall" },
+        { "id": "foyer_rug",        "name": "Lay a rug",                     "cost": 1, "requires": ["foyer_sweep"],     "styles": 3, "kind": "item", "pos": [560, 760, 480, 90] },
+        { "id": "foyer_clock",      "name": "Restore the grandfather clock", "cost": 2, "requires": ["foyer_stairs"],    "styles": 0, "kind": "item", "pos": [1020, 330, 110, 390] },
+        { "id": "foyer_chandelier", "name": "Hang a chandelier",             "cost": 2, "requires": ["foyer_wallpaper"], "styles": 3, "kind": "item", "pos": [700, 40, 200, 150] },
+        { "id": "foyer_fireplace",  "name": "Light the fireplace",           "cost": 1, "requires": ["foyer_sweep"],     "styles": 0, "kind": "item", "pos": [300, 470, 260, 250] },
+        { "id": "foyer_portrait",   "name": "Hang the family portrait",      "cost": 2, "requires": ["foyer_wallpaper"], "styles": 0, "kind": "item", "pos": [420, 150, 180, 220] },
+        { "id": "foyer_plant",      "name": "Place a plant",                 "cost": 1, "requires": ["foyer_rug"],       "styles": 3, "kind": "item", "pos": [80, 560, 110, 160] }
+      ]
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "ghost": "The Cook",
+      "ghost_pos": [900, 470],
+      "greeting": [
+        { "speaker": "The Cook", "text": "Oh! A living person! Do you know how long it's been since I fed anyone? Rats don't count, dear." }
+      ],
+      "freed": [
+        { "speaker": "The Cook", "text": "Fresh bread, a warm stove... it smells like home again. Thank you, dear, truly." },
+        { "speaker": "The Cook", "text": "Before I go: the Lady of the House kept a diary in the attic. Something happened the night the doors were sealed..." },
+        { "speaker": "Wisp", "text": "A diary? We'll need to restore more of the house to reach the attic. More rooms are coming soon!" }
+      ],
+      "tasks": [
+        { "id": "kitchen_rats",     "name": "Chase out the rats",   "cost": 1, "requires": [],                  "styles": 0, "kind": "remove", "pos": [1180, 760, 360, 100] },
+        { "id": "kitchen_scrub",    "name": "Scrub the floor",      "cost": 2, "requires": ["kitchen_rats"],    "styles": 0, "kind": "floor" },
+        { "id": "kitchen_window",   "name": "Open the window",      "cost": 1, "requires": [],                  "styles": 0, "kind": "item", "pos": [700, 140, 260, 260] },
+        { "id": "kitchen_curtains", "name": "Hang curtains",        "cost": 2, "requires": ["kitchen_window"],  "styles": 3, "kind": "item", "pos": [650, 110, 360, 70] },
+        { "id": "kitchen_stove",    "name": "Fix the old stove",    "cost": 2, "requires": ["kitchen_scrub"],   "styles": 3, "kind": "item", "pos": [180, 400, 300, 320] },
+        { "id": "kitchen_shelves",  "name": "Rebuild the shelves",  "cost": 2, "requires": ["kitchen_scrub"],   "styles": 0, "kind": "item", "pos": [1050, 180, 400, 60] },
+        { "id": "kitchen_pots",     "name": "Polish the pots",      "cost": 2, "requires": ["kitchen_shelves"], "styles": 0, "kind": "item", "pos": [1080, 110, 340, 70] },
+        { "id": "kitchen_table",    "name": "Mend the table",       "cost": 2, "requires": ["kitchen_scrub"],   "styles": 3, "kind": "item", "pos": [620, 560, 400, 160] },
+        { "id": "kitchen_chairs",   "name": "Add chairs",           "cost": 2, "requires": ["kitchen_table"],   "styles": 3, "kind": "item", "pos": [1030, 600, 90, 120] },
+        { "id": "kitchen_sink",     "name": "Unclog the sink",      "cost": 2, "requires": ["kitchen_rats"],    "styles": 0, "kind": "item", "pos": [1150, 480, 300, 240] },
+        { "id": "kitchen_herbs",    "name": "Hang dried herbs",     "cost": 1, "requires": ["kitchen_window"],  "styles": 0, "kind": "item", "pos": [520, 160, 100, 140] },
+        { "id": "kitchen_bread",    "name": "Bake fresh bread",     "cost": 3, "requires": ["kitchen_stove"],   "styles": 0, "kind": "item", "pos": [240, 350, 180, 50] },
+        { "id": "kitchen_lamp",     "name": "Light the lamp",       "cost": 2, "requires": ["kitchen_shelves"], "styles": 3, "kind": "item", "pos": [840, 20, 120, 90] }
       ]
     }
   ]
