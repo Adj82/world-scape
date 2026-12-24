@@ -61,9 +61,10 @@ def mix(*tracks):
     return [sum(t[i] if i < len(t) else 0.0 for t in tracks) for i in range(n)]
 
 
-def save(name, samples):
+def save(name, samples, target=0.9):
+    """Normalise to `target` peak (0.9 is about -1 dBFS) and write a mono WAV."""
     peak = max(1e-6, max(abs(s) for s in samples))
-    scale = min(1.0, 0.9 / peak)
+    scale = min(1.0, target / peak)
     with wave.open(os.path.join(OUT, name + ".wav"), "w") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
@@ -73,6 +74,33 @@ def save(name, samples):
 
 def note(n):  # MIDI note -> Hz
     return 440.0 * 2 ** ((n - 69) / 12)
+
+
+def at(offset, samples):
+    """Delay `samples` by `offset` seconds (for layering with mix)."""
+    return [0.0] * int(RATE * offset) + samples
+
+
+def noise_sweep(length, f0, f1, vol, rng):
+    """Low-passed noise whose cutoff glides f0 -> f1 Hz: whooshes, paper."""
+    out, lp, n = [], 0.0, int(RATE * length)
+    for i in range(n):
+        x = i / n
+        a = 1 - math.exp(-2 * math.pi * f0 * (f1 / f0) ** x / RATE)
+        lp += a * (rng.uniform(-1, 1) - lp)
+        out.append(lp * vol * math.sin(math.pi * x))
+    return out
+
+
+def bell(freq, length, vol):
+    """Soft bell: sine plus a quiet inharmonic partial, long exponential decay."""
+    out = []
+    for i in range(int(RATE * length)):
+        t = i / RATE
+        e = math.exp(-t * 4.0 / length) * min(1.0, t / 0.003)
+        out.append(vol * e * (math.sin(2 * math.pi * freq * t)
+                              + 0.2 * math.sin(2 * math.pi * freq * 2.76 * t) * math.exp(-t * 6)))
+    return out
 
 
 os.makedirs(OUT, exist_ok=True)
@@ -109,5 +137,42 @@ save("sparkle", shimmer)
 
 # Ghost freed: airy rising whoosh with vibrato.
 save("ghost", mix(glide(220, 660, 1.2, 0.3, vibrato=0.02), glide(330, 990, 1.2, 0.15, vibrato=0.03)))
+
+# ---- Added with the music system (M4). Separate RNG so the sounds above never change.
+rng = random.Random(11)
+
+# Room completed: bright rising arpeggio landing on a ringing major chord (~1.5 s).
+arp = seq(*[tone(note(n), 0.1, 0.32, "tri") for n in [72, 76, 79, 84]])
+chord = mix(*[tone(note(n), 1.0, 0.2, "tri", attack=0.01) for n in [84, 88, 91, 96]],
+            tone(note(60), 1.0, 0.3, "sine", attack=0.01))
+save("fanfare", mix(arp + chord,
+                    at(0.45, mix(*[at(0.06 * i, bell(note(n), 0.6, 0.07))
+                                   for i, n in enumerate([96, 100, 103, 108])]))))
+
+# Room unlocked / new map area: soft magical whoosh into a two-note chime.
+save("unlock", mix(noise_sweep(0.7, 250, 3500, 0.9, rng),
+                   glide(300, 900, 0.7, 0.08),
+                   at(0.35, bell(note(86), 0.5, 0.35)),
+                   at(0.5, bell(note(93), 0.9, 0.35))), target=0.8)
+
+# Dialogue line: a very soft paper flick plus a tiny wooden blip. Plays often,
+# so it is mastered quieter than the rest.
+save("page", mix(noise_sweep(0.08, 3000, 900, 0.8, rng),
+                 at(0.01, tone(note(79), 0.05, 0.25, "sine"))), target=0.45)
+
+# Daily gift opened: a pop, a quick jingle, then a little sparkly trill.
+jingle = seq(*[tone(note(n), 0.07, 0.3, "tri") for n in [79, 84, 88, 91]])
+trill = seq(*[tone(note(n), 0.05, 0.22, "tri") for n in [96, 100] * 3])
+save("daily", mix(glide(180, 720, 0.07, 0.5),
+                  at(0.08, jingle + trill + bell(note(103), 0.5, 0.25))))
+
+# Ad reward granted: a shower of coin blips that thins out (~1 s).
+shower = []
+for k in range(16):
+    t0 = 0.9 * (k / 16) ** 1.3 + rng.uniform(0, 0.03)
+    n = rng.choice([88, 91, 93, 96, 98])
+    vol = 0.3 * (1 - k / 22)
+    shower.append(at(t0, seq(tone(note(n), 0.04, vol, "tri"), tone(note(n + 5), 0.08, vol, "tri"))))
+save("reward", mix(*shower))
 
 print("Wrote", sorted(os.listdir(OUT)))

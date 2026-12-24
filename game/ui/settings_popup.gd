@@ -6,9 +6,7 @@ extends RefCounted
 static func open(parent: Node) -> ModalPanel:
 	var m := ModalPanel.open(parent, "Settings", 760.0)
 	m.content.add_child(_toggle("Sound effects", "sfx"))
-	var music := _toggle("Music", "music")
-	music.tooltip_text = "No music yet"
-	m.content.add_child(music)
+	m.content.add_child(_toggle("Music", "music"))
 	m.content.add_child(_toggle("Vibration", "vibration"))
 
 	var lang := ModalPanel.label("Language: English", 28)
@@ -36,6 +34,9 @@ static func _toggle(text: String, key: String) -> Button:
 	label.call(b.button_pressed)
 	b.toggled.connect(func(on: bool):
 		GameState.set_setting(key, on)
+		Audio.refresh_settings()   # music fades out/in right away
+		if on and key == "vibration":
+			Audio.vibrate()          # a little buzz so the player feels it is on
 		label.call(on))
 	return b
 
