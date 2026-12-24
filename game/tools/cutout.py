@@ -22,7 +22,9 @@ What it does:
    (<room>_shell_haunted/restored[_N].png) are stretched instead, so their
    corners line up with the game's floor and walls.
 6. Writes game/assets/art/<rooms|characters>/<art file name>.
-Character portraits (wisp_happy.png etc.) are fitted into 1024x1024.
+Characters (assets/art/characters/) are scaled so their longer side is 1024: full-body
+sprites (<id>_full_<state>.png) are trimmed to the figure first, portraits keep their
+framing (split_batch.py crops them to the design box first).
 --keep-bg skips background removal and only resizes.
 """
 import json
@@ -178,7 +180,23 @@ def target_for(name, files=None):
     return tuple(files[name]["size"]), "rooms", stretch
 
 
-def save_art(img, name, size, folder, stretch, ratio_check=True):
+def save_character(img, name, trim):
+    if trim:
+        box = img.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+        if box:
+            img = img.crop(box)
+    k = 1024 / max(img.width, img.height)
+    img = img.resize((max(1, round(img.width * k)), max(1, round(img.height * k))), Image.LANCZOS)
+    dest_dir = os.path.join(GAME, "assets", "art", "characters")
+    os.makedirs(dest_dir, exist_ok=True)
+    dest = os.path.join(dest_dir, name)
+    img.save(dest)
+    return dest, ""
+
+
+def save_art(img, name, size, folder, stretch, ratio_check=True, trim=None):
+    if folder == "characters":
+        return save_character(img, name, "_full_" in name if trim is None else trim)
     out, ratio = fit(img, size, stretch)
     warn = ""
     if ratio_check and stretch and not 0.9 <= ratio <= 1.1:
@@ -219,7 +237,7 @@ def main():
     rgba, bg = remove_background(load_rgb(src))
     rgba, dropped = drop_strays(rgba)
     rgba = clean_edges(rgba, bg)
-    if not stretch:
+    if not stretch and folder != "characters":
         rgba = fade_tint(rgba, bg)
     print(f"background #{int(bg[0]):02x}{int(bg[1]):02x}{int(bg[2]):02x} removed; {dropped} stray piece(s) dropped")
     dest, warn = save_art(Image.fromarray(rgba, "RGBA"), name, size, folder, stretch)

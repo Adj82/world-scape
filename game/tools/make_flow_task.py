@@ -3,6 +3,7 @@ Claude in Chrome (it's on another account, so everything it needs goes in one pa
 
     python game/tools/make_flow_task.py plan     # the parts, and how many generations each needs
     python game/tools/make_flow_task.py 1        # build art_guides/upload/part1/
+    python game/tools/make_flow_task.py 5        # part 5, the cast (needs tools/render_cast.gd first)
 
 Writes art_guides/upload/part<N>/:
   README.txt            what you do: upload the pictures to Flow, paste the task
@@ -16,6 +17,7 @@ Only art that doesn't exist yet goes in (plus REDO). Needs art_guides/manifest.j
 """
 import json
 import os
+import re
 import shutil
 import sys
 
@@ -232,7 +234,261 @@ def build(part):
     print(f"part {part} ({', '.join(rooms)}): {len(blocks)} jobs, {len(uploads)} files to upload -> {out_dir}")
 
 
-def write_paste(out_dir, part, rooms, uploads, blocks):
+GENERAL_CHECKS = [
+    "- The background is one flat solid magenta (#FF00FF), with no floor, shadows or scenery around the objects "
+    "(room jobs: magenta around the room).",
+    "- Painted like the style reference (soft, painterly, warm brown outlines), not photo-real, not 3D, no text "
+    "or letters anywhere.",
+    "- Same viewing angle as the grey guide: we look down at the corner of things, 2:1 isometric, no perspective.",
+    "- The bottom-right corner of the picture is empty magenta (Google's small sparkle mark there is fine).",
+    "- Object sheets: every grey block is replaced by its object, in the SAME position and roughly the same size "
+    "and shape; objects don't touch or overlap; none missing, no extras."]
+
+# ---------------------------------------------------------------------------
+# Part 5: the cast. Two sheets per character, painted over the code drawings
+# (art_guides/cast/, from tools/render_cast.gd): its 6 portraits (dialogue), then its
+# full-body room sprites. Wisp goes first and sets the style for everyone after her.
+# The words come from docs/prompts/characters.md, the source of truth for the cast.
+
+CAST_PART = 5
+CAST_MD = os.path.join(ROOT, "docs", "prompts", "characters.md")
+CAST_DIR = os.path.join(guides.OUT, "cast")
+CAST = ["wisp", "doorkeeper", "cook", "scholar", "musician", "child", "gardener", "lady"]
+CHAR_ART = os.path.join(guides.ROOT, "assets", "art", "characters")
+GREEN_BG = {"child"}   # bubblegum pink keys badly against magenta: Pip gets a green background
+BG = {"magenta": ((255, 0, 255), "#FF00FF"), "green": ((0, 255, 0), "#00FF00")}
+# The bible's shared negative, cut down: Gemini barely uses negative lists, and a long one
+# can plant the very ideas it names.
+CAST_AVOID = ("anything scary or creepy, skulls, sharp teeth, fangs, a tongue, pupils with irises, anime eyes, empty black "
+              "eyes, a bed-sheet ghost with eye holes, legs, feet, fingers, realistic hands, a black outline, a "
+              "photorealistic look, a 3D render look, pixel art, text, letters, a signature, a frame or border, scenery, "
+              "a floor, cast shadows, extra limbs, extra tails, a famous cartoon character")
+PORTRAIT_FILL = 0.9    # a portrait's 200-unit design box fills 90% of its cell's short side
+
+CAST_FACES = """Image 1 is a sheet of {n} simple placeholder drawings of ONE game character on a flat {bg} background, {arrangement}: the same character with a different expression in each spot. {ref}
+
+Repaint EVERY drawing as a finished painted illustration of this character, keeping its design exactly as in Image 1: the same body shape, proportions, colours, costume and keepsake, at the same size and in the same spot, facing the same way. Use the expression and pose listed for each spot, and make it unmistakably the same character in all {n}:
+{lines}
+
+The character: {char}
+
+Rules for the whole cast: {rules}
+
+Style: {style}. No glow halo around the character and no cast shadow.
+
+Background: one perfectly flat solid {bg} colour ({hex}) everywhere around and between the drawings, with no floor and no scenery. Keep the drawings separate, with clear {bg} space between them. Keep the bottom-right corner of the picture empty.
+
+Avoid: {neg}"""
+
+CAST_FULL = """Image 1 is a sheet of {n} simple placeholder drawings of ONE game character on a flat {bg} background, {arrangement}: the whole floating character, from the top of the head to the tip of the tail, in a different state in each spot. Image 2 shows this same character already painted: keep its design, face, colours and painting style exactly.
+
+Repaint EVERY drawing as a finished painted illustration of this character, at the same size and in the same spot as in Image 1, showing the whole character with a small margin around it. Use the pose and state listed for each spot (the pose described here wins over the placeholder's pose):
+{lines}
+
+The character: {char}
+
+Rules for the whole cast: {rules}
+
+Style: {style}. No glow halo around the character and no cast shadow.
+
+Background: one perfectly flat solid {bg} colour ({hex}) everywhere around and between the drawings, with no floor and no scenery. Keep the drawings separate, with clear {bg} space between them. Keep the bottom-right corner of the picture empty.
+
+Avoid: {neg}"""
+
+CAST_CHECKS = [
+    "- The background is one flat solid colour (magenta #FF00FF, or green #00FF00 where the job says so), with no "
+    "floor, shadows or scenery.",
+    "- Painted like the reference (soft, painterly, soft coloured outlines, never black), not photo-real, not 3D, not "
+    "anime, no text or letters anywhere.",
+    "- Every spot of the sheet has its drawing, in the SAME place and about the same size as in Image 1; the drawings "
+    "don't touch; none missing, no extras. It is clearly the same character in every spot.",
+    "- Eyes are two tall plum-coloured ovals with a small white highlight. No nose (only Wisp the cat has one), no "
+    "teeth, no legs or feet, no fingers (soft mitten arms). Nothing scary.",
+    "- The bottom-right corner of the picture is empty (Google's small sparkle mark there is fine)."]
+
+
+def _flat(t):
+    return " ".join(t.split())
+
+
+def cast_spec():
+    """Everything the cast prompts need, read from docs/prompts/characters.md."""
+    md = open(CAST_MD, encoding="utf-8").read()
+
+    def code_after(heading):
+        m = re.search(re.escape(heading) + r"\s*```\s*(.*?)```", md, re.S)
+        if not m:
+            raise SystemExit(f"characters.md: no code block after '{heading}'")
+        return _flat(m.group(1))
+
+    spec = {"style": code_after("### 3.1 STYLE BLOCK"), "rules": code_after("### 3.2 CONSISTENCY BLOCK"),
+            "haunted": code_after("**HAUNTED**"),
+            "freed": code_after("**FREED**"), "char": {}, "cneg": {}, "lines": {}}
+    for cid in CAST:
+        spec["char"][cid] = code_after(f"**CHARACTER BLOCK: {cid}**")
+        spec["cneg"][cid] = code_after(f"**CHARACTER NEGATIVE: {cid}**")
+    colour = {k: re.search(r"\*\*" + k + r"[^`\n]*`([^`]*)`", md).group(1) for k in ("Pearl", "Gold")}
+
+    def words(text):
+        out = []
+        for tok in text.split(" + "):
+            tok = tok.strip().rstrip(".")
+            if tok.startswith("`"):
+                out.append(tok.strip("`"))
+            elif tok in ("pearl colour line", "gold colour line"):
+                out.append(colour[tok.split()[0].capitalize()])
+            elif tok in ("HAUNTED", "FREED"):
+                out.append(spec[tok.lower()])
+        return ", ".join(out)
+
+    for m in re.finditer(r"^\| `(\w+)`[^|]*\| (.*?) \|\s*$", md, re.M):
+        spec["lines"][m.group(1)] = words(m.group(2))
+    for m in re.finditer(r"^- `(\w+_full_\w+)`: (.*)$", md, re.M):
+        spec["lines"][m.group(1)] = words(m.group(2))
+    m = re.search(r"`(wisp_full_freed)` = (.*?)\. Wisp has", md)
+    spec["lines"][m.group(1)] = words(m.group(2))
+    spec["pearl"] = colour["Pearl"]
+    return spec
+
+
+def cast_sheets():
+    """-> [(character id, kind, [art names])], in generation order."""
+    out = []
+    for cid in CAST:
+        faces = [f"{cid}_{e}" for e in ("neutral", "happy", "sad", "surprised", "thinking")]
+        sig = {"wisp": "purrfect", "doorkeeper": "hmph", "cook": "offering", "scholar": "eureka", "musician": "lost_in_music",
+               "child": "peekaboo", "gardener": "grumble", "lady": "wistful"}[cid]
+        faces.append(f"{cid}_{sig}")
+        full = {"wisp": ["wisp_full_freed", "wisp_bell_ring"],
+                "lady": ["lady_full_haunted", "lady_full_freed", "lady_full_gold", "lady_happy_gold"]}.get(
+            cid, [f"{cid}_full_haunted", f"{cid}_full_freed"])
+        for kind, names in (("faces", faces), ("full", full)):
+            todo = [n for n in names if not os.path.exists(os.path.join(CHAR_ART, n + ".png"))]
+            if todo:
+                out.append((cid, kind, names if len(todo) > 1 else todo))
+    return out
+
+
+def is_portrait(name):
+    return "_full_" not in name
+
+
+def build_cast_sheet(cid, kind, names, bid, out_dir):
+    lname = {6: "3x2", 4: "2x2w", 2: "2x1", 1: "2x1"}[len(names)]
+    lay = next(x for x in mb.LAYOUTS if x[0] == lname)
+    _, aspect, cols, rows, posnames = lay
+    sw, sh = mb.SHEETS[aspect]
+    cw, ch = sw / cols, sh / rows
+    bg = "green" if cid in GREEN_BG else "magenta"
+    sheet = Image.new("RGB", (sw, sh), BG[bg][0])
+    cells, boxes = {}, {}
+    for i, name in enumerate(names):
+        col, row = i % cols, i // cols
+        src = os.path.join(CAST_DIR, name + ".png")
+        if not os.path.exists(src):
+            raise SystemExit(f"missing {src}: run  godot --path game -s res://tools/render_cast.gd")
+        pic = Image.open(src).convert("RGBA")
+        x0, y0 = col * cw, row * ch
+        if col == cols - 1 and row == rows - 1:   # the watermark lives in the bottom-right corner
+            x0, y0 = x0 - cw * mb.CORNER_NUDGE, y0 - ch * mb.CORNER_NUDGE
+        if is_portrait(name):
+            side = round(min(cw, ch) * PORTRAIT_FILL)
+            pic = pic.resize((side, side), Image.LANCZOS)
+            box = min(cw, ch)
+            boxes[name + ".png"] = [(x0 + (cw - box) / 2) / sw, (y0 + (ch - box) / 2) / sh, box / sw, box / sh]
+        else:
+            pic = pic.crop(pic.getchannel("A").getbbox())
+            k = min(cw * mb.FILL / pic.width, ch * mb.FILL / pic.height)
+            pic = pic.resize((round(pic.width * k), round(pic.height * k)), Image.LANCZOS)
+        sheet.paste(pic, (round(x0 + (cw - pic.width) / 2), round(y0 + (ch - pic.height) / 2)), pic)
+        cells[name + ".png"] = [col * cw / sw, row * ch / sh, cw / sw, ch / sh]
+    sheet.save(os.path.join(out_dir, bid + ".png"))
+    entry = {"room": "cast", "part": CAST_PART, "aspect": aspect, "layout": lname, "cols": cols, "rows": rows,
+             "sheet": [sw, sh], "cells": cells, "boxes": boxes}
+    return entry, aspect, posnames, bg
+
+
+def cast_prompt(spec, cid, kind, names, posnames, bg, ref):
+    lines, checks = [], []
+    for i, name in enumerate(names):
+        line = spec["lines"].get(name)
+        if line is None:
+            raise SystemExit(f"characters.md has no line for {name}")
+        lines.append(f"- {posnames[i].upper()}: {line}.")
+        checks.append(f"{posnames[i]} = {name.split('_', 1)[1].replace('_', ' ')}")
+    char = spec["char"][cid]
+    if cid == "lady":
+        char += ". " + spec["pearl"] + " (unless a spot below says gold)"
+    rules = spec["rules"]
+    if cid == "wisp":   # the only one without a costume, and the only one with a nose
+        rules = rules.replace(", no nose", "").replace(", clothing and hair are made of the same glowing ghost material "
+                                                       "in a deeper tint of the body color", "")
+        rules = rules.replace(", Edwardian era costume hints from around 1905", "")
+    neg = CAST_AVOID
+    if cid == "musician":
+        neg = neg.replace("extra tails, ", "")
+    cneg = spec["cneg"][cid]
+    if "wisp_bell_ring" in names:
+        cneg = cneg.replace(", gold bell", "")
+    tpl = CAST_FACES if kind == "faces" else CAST_FULL
+    arrangement = mb.ARRANGEMENT[{6: "3x2", 4: "2x2w", 2: "2x1", 1: "2x1"}[len(names)]]
+    if len(names) == 1:
+        arrangement = "on the left (the right half stays empty)"
+    prompt = tpl.format(n=len(names), bg=bg, hex=BG[bg][1], arrangement=arrangement, ref=ref, lines="\n".join(lines),
+                        char=char, rules=rules, style=spec["style"], neg=neg + ", " + cneg)
+    return prompt, checks
+
+
+def build_cast():
+    part = CAST_PART
+    spec = cast_spec()
+    out_dir = os.path.join(UPLOAD, f"part{part}")
+    if os.path.isdir(out_dir):
+        shutil.rmtree(out_dir)
+    os.makedirs(out_dir)
+    batches = json.load(open(mb.BATCHES, encoding="utf-8")) if os.path.exists(mb.BATCHES) else {}
+    for k in [k for k, v in batches.items() if v.get("part") == part and not os.path.exists(os.path.join(INBOX, k + ".png"))]:
+        del batches[k]
+    ref_name = "A_style_reference.jpg"
+    Image.open(REFS[ref_name][0]).convert("RGB").save(os.path.join(out_dir, ref_name))
+    uploads = [ref_name]
+    jobs, blocks, faces_job = [], [], {}
+    for cid, kind, names in cast_sheets():
+        n = len(jobs) + 1
+        bid = f"p5_{cid}_{kind}"
+        entry, aspect, posnames, bg = build_cast_sheet(cid, kind, names, bid, out_dir)
+        batches[bid] = entry
+        uploads.append(bid + ".png")
+        if kind == "faces":
+            first = faces_job.get("wisp")
+            ref = ("Image 2 shows another character from the same game, already painted: match its painting style, "
+                   "soft coloured outline, shading and level of detail exactly, but NOT its shape, colours or costume."
+                   if first else
+                   "Image 2 shows the painting style to match exactly: soft painterly shading, warm soft outlines and "
+                   "storybook lighting (copy only the style, not the object).")
+            attach = f"Image 1 = {bid}.png, Image 2 = " + (f"the Wisp picture you chose in JOB {first}" if first else ref_name)
+            faces_job[cid] = n
+        else:
+            fj = faces_job.get(cid)
+            ref = ""
+            attach = f"Image 1 = {bid}.png, Image 2 = " + (f"the picture you chose in JOB {fj}" if fj else ref_name)
+        prompt, checks = cast_prompt(spec, cid, kind, names, posnames, bg, ref)
+        what = f"{cid}: {'6 portraits' if kind == 'faces' else 'full-body room sprites'}"
+        check = [f"Exactly {len(names)} drawings of the same character: " + "; ".join(checks) + ".",
+                 f"The design matches Image 1 (shape, colours, hat or hair, keepsake)."]
+        if bg == "green":
+            check.append("This one has a flat GREEN background (#00FF00), not magenta.")
+        jobs.append({"job": n, "type": "sheet", "file": bid + ".png", "batch": bid, "aspect": aspect,
+                     "names": [x + ".png" for x in names]})
+        blocks.append((n, what, attach, aspect, prompt, check))
+    json.dump(batches, open(mb.BATCHES, "w", encoding="utf-8"), indent=1)
+    json.dump({"part": part, "rooms": ["cast"], "jobs": jobs}, open(os.path.join(out_dir, "jobs.json"), "w"), indent=1)
+    write_paste(out_dir, f"{part} (the cast: Wisp and the seven ghosts)", ["cast"], uploads, blocks, CAST_CHECKS)
+    write_readme(out_dir, part, uploads, len(blocks))
+    print(f"part {part} (the cast): {len(blocks)} jobs, {len(uploads)} files to upload -> {out_dir}")
+
+
+def write_paste(out_dir, part, rooms, uploads, blocks, general=GENERAL_CHECKS):
     n = len(blocks)
     t = [f"You are helping me make art for my mobile game in Google Flow, in the tab that is open. This is PART {part} of "
          f"the art plan. Please do the {n} image-generation jobs below, one after another, and download the best "
@@ -260,14 +516,7 @@ def write_paste(out_dir, part, rooms, uploads, blocks):
          "anything; just tell me in the report.",
          "",
          "GENERAL CHECKS (every job)",
-         "- The background is one flat solid magenta (#FF00FF), with no floor, shadows or scenery around the objects "
-         "(room jobs: magenta around the room).",
-         "- Painted like the style reference (soft, painterly, warm brown outlines), not photo-real, not 3D, no text "
-         "or letters anywhere.",
-         "- Same viewing angle as the grey guide: we look down at the corner of things, 2:1 isometric, no perspective.",
-         "- The bottom-right corner of the picture is empty magenta (Google's small sparkle mark there is fine).",
-         "- Object sheets: every grey block is replaced by its object, in the SAME position and roughly the same size "
-         "and shape; objects don't touch or overlap; none missing, no extras.",
+         *general,
          "",
          "RULES: Only do these jobs. Don't delete anything, don't change any settings or account details, don't buy "
          "or upgrade anything. If you run out of credits, see a payment or sign-in screen, or anything unexpected "
@@ -312,12 +561,16 @@ def plan():
         print(f"part {p} ({', '.join(rooms)}): {len(jobs)} generations ({sh} room shells, "
               f"{len(jobs) - sh} sheets) -> {imgs} art files")
         total += len(jobs)
-    print(f"total: {total} generations")
+    sheets = cast_sheets()
+    print(f"part {CAST_PART} (the cast): {len(sheets)} generations -> {sum(len(x[2]) for x in sheets)} art files")
+    print(f"total: {total + len(sheets)} generations")
 
 
 def main():
     if sys.argv[1:] == ["plan"]:
         plan()
+    elif sys.argv[1:] == [str(CAST_PART)]:
+        build_cast()
     elif len(sys.argv) == 2 and sys.argv[1].isdigit() and int(sys.argv[1]) in PARTS:
         build(int(sys.argv[1]))
     else:

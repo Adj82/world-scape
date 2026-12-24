@@ -28,11 +28,13 @@ GRID = 48
 
 
 def mask(path):
-    """Coarse map of where the picture is NOT flat magenta."""
+    """Coarse map of where the picture is NOT the flat background colour (magenta, or
+    green for some cast sheets), taken from the picture's border."""
     im = Image.open(path).convert("RGB").resize((GRID, GRID), Image.BILINEAR)
     a = np.asarray(im).astype(int)
-    magenta = (a[..., 0] > 170) & (a[..., 2] > 170) & (a[..., 1] < 110)
-    return ~magenta
+    border = np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]])
+    bg = np.median(border, axis=0)
+    return np.sqrt(((a - bg) ** 2).sum(axis=2)) > 90
 
 
 def aspect(path):

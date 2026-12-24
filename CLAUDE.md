@@ -38,7 +38,8 @@ godot --path game --headless -s res://tools/make_icons.gd         # re-render as
 python game/tools/make_sfx.py      # regenerate placeholder SFX
 python game/tools/make_music.py    # regenerate placeholder music loops (new .import files need edit/loop_mode=2)
 python game/tools/make_art_guides.py               # art guides + art_guides/manifest.json (slow: run in the background)
-python game/tools/make_flow_task.py plan|<part>    # the art plan: build art_guides/upload/part<N>/ for Google Flow
+python game/tools/make_flow_task.py plan|<part>    # the art plan: build art_guides/upload/part<N>/ for Google Flow (part 5 = the cast)
+godot --path game -s res://tools/render_cast.gd    # cast guide pictures for part 5 (art_guides/cast/; needs a window)
 python game/tools/collect_art.py <part> [--dry]    # newest Downloads -> art_inbox/ -> cut out into assets/art/rooms/
 godot --path game --headless -s res://tools/gen_seance_levels.gd  # REGENERATES Séance levels.json (changes everyone's levels)
 ```
@@ -77,7 +78,7 @@ After adding a new `class_name` script, run `--import` once before `-s` tests, o
 - **Drawing:** the view is near-isometric (rules in `docs/ART_STYLE.md`). `Iso` (`mansion/iso.gd`) projects room space (x along the right wall, y along the left wall, z up) to screen pixels, and `Iso.behind()` gives the depth order for boxes; `_draw_order` only orders boxes whose screen outlines overlap (`Iso.hulls_overlap`), which keeps the sort free of cycles. `RoomView` draws one room as a diorama in code, owns the pan/pinch camera (`focus_on`, `reset_camera`) and plays the awaitable `play_restore()` (zoom, item drop, sparkles, Wisp cheer). If `assets/art/rooms/<task_id>_<style+1>.png` or `<room>_shell_haunted/restored.png` exists, it replaces the placeholder automatically. `HouseMap` is the Map popup.
 - **Props:** each room's `props` in rooms.json are free decor pieces that drop in, staggered, after their `task` is done (`MansionData.props_of_task`, `prop_art`); tapping one opens its task. `art` reuses another file, `mirror` flips it, `styled` follows the task's decor choice. `play_restore` frames the item plus its props. test_mansion checks props like items (fit, overlap, support) and that reused art keeps its proportions. When placing props, check they don't hide key items on screen: a hanging light in the middle of a room is drawn over the room's back corner, so keep that corner clear.
 - **Story:** `docs/STORY.md` is the story bible. `mansion_view.gd` runs the story beats with `await`: the intro letter and Wisp, then a room greeting, then the ghost-freed dialogue when the last task is bought, then a fade to the next room. Only the current room's `RoomView` is visible. `_busy` blocks input while a sequence runs. After the last room (Ballroom), `_finale()` gathers every ghost, plays the farewells (`finale` in rooms.json), shows `EndingCard` and sets flag `game_complete`. `_story_on_enter` replays it if the app closed mid-finale. rooms.json also has `intro`, `finale` and `ending`. Room flags: `outdoor` (Garden: sky, hedges, lawn) and `beams` (Attic). Task `tint` colours a placeholder box. Clutter types: cobwebs, critters, books, dust_sheets, toys, leaves, vines, crates, streamers. test_mansion also rejects floating items: a raised item must touch a wall, sit on another item, or be a hanging light.
-- **Characters:** `GhostArt.draw(..., who)` draws each ghost's accessory (`GhostArt.ACCESSORY`, keyed by speaker name); new ghosts need an entry. `DialoguePopup.play(parent, lines, docked)` keeps the scene visible above the box.
+- **Characters:** `CharacterArt` (dialogue portraits) uses `assets/art/characters/<id>_<expression>.png` when present; `GhostArt.draw(..., who, state)` (room ghost, finale ring, ending card) uses `<id>_full_<state>.png` (haunted/freed/gold, Wisp always freed), sized by `CharacterArt.HEIGHT`. Without art both draw placeholders; `GhostArt.ACCESSORY` (keyed by speaker name) needs an entry for new ghosts. `DialoguePopup.play(parent, lines, docked)` keeps the scene visible above the box.
 
 **UI pattern.** Popups are built in code on `ModalPanel` (`ui/modal_panel.gd`): `ModalPanel.open(parent, title)` adds widgets to `.content`, and the caller can `await m.closed`. `TaskPanel`, `DecorPicker`, `GameHub`, `ResultPopup` and `DialoguePopup` are static builders on top of it. There are no `.tscn` files apart from scene roots.
 
@@ -98,7 +99,7 @@ Size and difficulty curves (GDD §7) live in each game's generator or levels cla
 - M5 groundwork: the Ads system (stub plus an untested AdMob adapter), ×2 coins, the daily gift, Android and Windows export presets (`export_presets.cfg`; credentials only in `.godot/export_credentials.cfg`), and a placeholder icon and splash. The guide is `docs/ANDROID_BUILD.md`; the privacy policy and store listing drafts are in `docs/`.
 
 Not built yet:
-- Real art beyond the Foyer (`docs/ART_STYLE.md`, `docs/CHARACTERS.md`, `docs/prompts/descriptions/` hold what every file shows; `make_flow_task.py` turns them into 4 Flow parts), and real audio (`docs/AUDIO.md`)
+- Real art beyond the Foyer (`docs/ART_STYLE.md`, `docs/CHARACTERS.md`, `docs/prompts/descriptions/` hold what every file shows; `make_flow_task.py` turns them into 4 Flow parts, plus part 5 for the cast from `docs/prompts/characters.md`), and real audio (`docs/AUDIO.md`)
 - Testing AdMob on a device, UMP consent, real ad ids and package name, a hosted privacy policy
 - The lore and collectibles (`docs/LORE.md`, `mansion/data/lore.json`), and the ideas in `docs/CONTENT_PLAN.md`
 

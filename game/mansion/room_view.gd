@@ -409,7 +409,7 @@ func _draw() -> void:
 	draw_colored_polygon(hull, Color(UiTheme.GOLD, 0.06 * p))
 	if _ghost_alpha > 0.0 and room.has("ghost_pos"):
 		var gp := Iso.to_screen(_v3(room.ghost_pos)) + Vector2(0, sin(_t * 2.0) * 12.0)
-		GhostArt.draw(self, gp, 0.7, false, 0.85 * _ghost_alpha, room.get("ghost", ""))
+		GhostArt.draw(self, gp, 0.7, false, 0.85 * _ghost_alpha, room.get("ghost", ""), "haunted")
 	_draw_guests()
 	for q in _particles:
 		var a: float = 1.0 - q.life / q.max
@@ -790,7 +790,7 @@ func _draw_guests() -> void:
 		spots.append([Iso.to_screen(p3) + Vector2(0, sin(_t * 3.0 + i) * 10.0), _guests[i]])
 	spots.sort_custom(func(a, b): return a[0].y < b[0].y)
 	for s in spots:
-		GhostArt.draw(self, s[0], 0.75, false, 0.9 * _guests_alpha, s[1])
+		GhostArt.draw(self, s[0], 0.75, false, 0.9 * _guests_alpha, s[1], "gold")
 
 
 func _draw_wisp() -> void:

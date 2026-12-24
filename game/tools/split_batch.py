@@ -1,4 +1,4 @@
-"""Cut a generated batch sheet (up to 4 objects) into the separate game art files.
+"""Cut a generated batch sheet (up to 6 objects or cast drawings) into the separate game art files.
 
     python game/tools/split_batch.py art_inbox/foyer_b1.png
     python game/tools/split_batch.py art_inbox/my_download.png foyer_b1
@@ -80,10 +80,15 @@ def main():
             problems.append(f"{name}: not in the manifest (run make_art_guides.py).")
             continue
         size, folder, stretch = t
-        if not stretch:
+        if not stretch and folder != "characters":   # character colours (Pip's pinks) are meant
             one = cutout.fade_tint(one, bg)
-        dest, warn = cutout.save_art(Image.fromarray(one, "RGBA"), name, size, folder, stretch)
-        print(f"saved {name} ({size[0]}x{size[1]})")
+        img = Image.fromarray(one, "RGBA")
+        box = b.get("boxes", {}).get(name)          # a portrait: keep its framing (the design box)
+        if box:
+            img = img.crop((round(box[0] * w), round(box[1] * h), round((box[0] + box[2]) * w), round((box[1] + box[3]) * h)))
+        dest, warn = cutout.save_art(img, name, size, folder, stretch, trim=not box)
+        with Image.open(dest) as done:
+            print(f"saved {name} ({done.width}x{done.height})")
         if warn:
             problems.append(warn)
     for p in problems:

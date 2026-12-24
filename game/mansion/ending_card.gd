@@ -53,5 +53,5 @@ class Cast extends Control:
 			if i == mid:
 				GhostArt.draw(self, c + Vector2(0, -6), 0.62, true)
 			else:
-				GhostArt.draw(self, c, 0.55, false, 1.0, _names[k])
+				GhostArt.draw(self, c, 0.55, false, 1.0, _names[k], "gold")
 				k += 1

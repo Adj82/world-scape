@@ -52,6 +52,9 @@ Reference sheets and layered source files **are not game assets**. Keep them out
 
 ## 2. Workflow for consistency across generations
 
+> **What we actually do (Google Flow, 2026-12-25):** `make_flow_task.py 5` builds Part 5 from this file: per character, one 16:9 sheet of its 6 portraits and one of its full-body sprites, painted over the code drawings (`tools/render_cast.gd` renders them to `art_guides/cast/`). Wisp's portrait sheet is made first and becomes the style reference for the rest; each full-body sheet uses that character's portrait sheet as its reference. Pip's sheets use a green background (her pinks key badly against magenta). The steps below are the general method for other tools.
+
+
 AI tools drift: faces change, outfits grow buttons, colours wander. This workflow keeps the cast stable.
 
 1. **Lock the style on Wisp first.** She's the simplest design and the most-seen. Generate 20–40 candidates of `wisp` neutral with the full block stack. Pick one that nails the **family resemblance** (`CHARACTERS.md` §3): opaque luminous body, plum oval eyes with a top-left catchlight, coloured outline, soft painterly shading. That image becomes the **style reference** for the whole cast.
@@ -338,7 +341,7 @@ subject: a small bouncy ghost girl shaped like a round bean, seven years old, wi
 | `child_peekaboo` | `expression: playing peekaboo, both mittens over the eyes with one eye peeking through a gap, mischievous grin` |
 
 **Full-body**
-- `child_full_haunted`: CHARACTER BLOCK + `pose: curled up small in a corner, only the eyes peeking out over the coiled tail, the knitted mouse lying limp and grey beside her` + HAUNTED + FULL BODY
+- `child_full_haunted`: CHARACTER BLOCK + `pose: curled up small, only the eyes peeking out over the coiled tail, hugging the knitted mouse, limp and grey, close to her` + HAUNTED + FULL BODY
 - `child_full_freed`: CHARACTER BLOCK + `pose: mid cartwheel loop in the air, the knitted mouse bright cream and pink, bow bouncing, a trail of sparkles in a loop` + FREED + FULL BODY
 
 **CHARACTER NEGATIVE: child**
@@ -411,7 +414,7 @@ Also make a **second sheet in gold** from the approved pearl sheet (image-to-ima
 | `lady_happy_gold` (finale) | gold colour line + `expression: radiant joy, eyes closed in soft crescents, open smile, arms opening, the locket shining, golden sparkles like falling stars` |
 
 **Full-body**
-- `lady_full_haunted`: CHARACTER BLOCK + pearl colour line + `pose: sitting very still by a dark window, holding a small diary close to her face as if trying to read it in the dark, the locket closed and grey, the tail barely visible and fading` + HAUNTED + FULL BODY
+- `lady_full_haunted`: CHARACTER BLOCK + pearl colour line + `pose: floating very still, holding a small diary close to her face as if trying to read it in the dark, the locket closed and grey, the tail barely visible and fading` + HAUNTED + FULL BODY
 - `lady_full_freed`: CHARACTER BLOCK + pearl colour line + `a warm golden rim light at her edges, pose: facing the viewer, hands folded, gentle smile` + FREED + FULL BODY
 - `lady_full_gold`: CHARACTER BLOCK + gold colour line + `pose: mid waltz turn, arms open, the long trailing tail swirling around her, the locket shining, sparkles like falling stars` + FREED + FULL BODY
 
@@ -483,3 +486,4 @@ Add one row per approved (shipped or canon reference) image. Keep the rejected o
 
 **Block versions:** everything above is **v1** (2026-12-25). Bump the version and add a line here when any block changes:
 - v1: initial blocks.
+- v1.1 (2026-12-25): the Lady's and Pip's haunted full-body poses no longer need scenery (window) or a loose prop (the mouse beside her), so they work as room sprites.

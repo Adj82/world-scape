@@ -1,9 +1,11 @@
 class_name GhostArt
 extends RefCounted
-## Placeholder ghost drawing shared by the room view and dialogue portraits.
-## Replace with real sprites when art lands (docs/ART_STYLE.md).
-## `who` (a speaker / room ghost name) adds that ghost's little accessory,
-## so the cast can be told apart before real art exists.
+## Ghosts in the scene (room view, finale ring, ending card, Séance).
+## Real art drops in automatically: res://assets/art/characters/<id>_full_<state>.png
+## (state "haunted", "freed" or "gold"; Wisp is always wisp_full_freed.png), sized by the
+## character's height in the line-up (CharacterArt.HEIGHT). Without it, a placeholder
+## round ghost is drawn, and `who` (a speaker / room ghost name) adds that ghost's
+## little accessory so the cast can be told apart.
 
 const BODY := Color("e9fbf6")
 
@@ -19,8 +21,21 @@ const ACCESSORY := {
 }
 
 
-## Draws a round friendly ghost centred at c. `cat` adds ears (Wisp).
-static func draw(ci: CanvasItem, c: Vector2, s: float = 1.0, cat: bool = false, alpha: float = 1.0, who: String = "") -> void:
+## Placeholder height (ears to tail) at s = 1, in pixels; sprites match it.
+const HEIGHT_PX := 175.0
+
+static var _sprites := {}
+
+
+## Draws a friendly ghost centred at c. `cat` = Wisp. `state` picks the sprite
+## ("haunted" for a room's own ghost, "freed", or "gold" for the Lady's finale).
+static func draw(ci: CanvasItem, c: Vector2, s: float = 1.0, cat: bool = false, alpha: float = 1.0,
+		who: String = "", state: String = "freed") -> void:
+	var id := "wisp" if cat else CharacterArt.id_for_speaker(who)
+	var tex := sprite(id, state)
+	if tex != null:
+		_draw_sprite(ci, tex, id, c, s, alpha, state)
+		return
 	var body := Color(BODY, alpha)
 	var dark := Color(UiTheme.DARK, alpha)
 	ci.draw_circle(c, 92 * s, Color(UiTheme.MINT, 0.18 * alpha))
@@ -36,6 +51,35 @@ static func draw(ci: CanvasItem, c: Vector2, s: float = 1.0, cat: bool = false, 
 	ci.draw_arc(c + Vector2(0, 12) * s, 14 * s, 0.3, PI - 0.3, 12, dark, 4.0 * s)
 	if not cat:
 		_accessory(ci, c, s, alpha, ACCESSORY.get(who, ""))
+
+
+## The full-body sprite for a character id and state, or null (falls back to freed,
+## then gold -> freed). Wisp never has a haunted sprite.
+static func sprite(id: String, state: String = "freed") -> Texture2D:
+	if id == "" or (id == "wisp" and state != "freed"):
+		state = "freed"
+	if id == "":
+		return null
+	for st in [state, "freed"]:
+		var p := CharacterArt.ART_DIR + "%s_full_%s.png" % [id, st]
+		if not _sprites.has(p):
+			_sprites[p] = load(p) as Texture2D if ResourceLoader.exists(p) else null
+		if _sprites[p] != null:
+			return _sprites[p]
+	return null
+
+
+static func _draw_sprite(ci: CanvasItem, tex: Texture2D, id: String, c: Vector2, s: float, alpha: float, state: String) -> void:
+	# Taller characters stand taller, but squeezed so the Doorkeeper doesn't fill a room.
+	var k := 1.0 if id == "wisp" else clampf(sqrt(CharacterArt.HEIGHT.get(id, 2.2) / 2.2), 0.8, 1.15)
+	var ts := tex.get_size()
+	var h := HEIGHT_PX * s * k
+	var d := Vector2(ts.x * h / ts.y, h)
+	var glow := CharacterArt.glow_color(id, state == "gold")
+	if state == "haunted":
+		glow = glow.lerp(Color("5e6b73"), 0.5)
+	ci.draw_circle(c, h * 0.55, Color(glow, 0.16 * alpha))
+	ci.draw_texture_rect(tex, Rect2(c - d * 0.5 + Vector2(0, -6 * s), d), false, Color(1, 1, 1, alpha))
 
 
 static func _accessory(ci: CanvasItem, c: Vector2, s: float, alpha: float, kind: String) -> void:
