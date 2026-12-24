@@ -19,3 +19,8 @@ export_credentials.cfg
 # Claude Code: local settings and parallel-agent worktrees
 .claude/worktrees/
 .claude/settings.local.json
+
+# Art pipeline: regenerable guides (python game/tools/make_art_guides.py) and the raw AI-image inbox
+/art_guides/
+/art_inbox/
+__pycache__/
