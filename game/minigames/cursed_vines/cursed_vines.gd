@@ -44,6 +44,7 @@ func _on_vine_tapped(i: int) -> void:
 	if _locked:
 		return
 	if _board.is_free(i):
+		Audio.play("swish", randf_range(0.9, 1.15))
 		_grid.slide_out(i)
 		_board.remove(i)
 		if _grid.hint == i:
@@ -53,6 +54,8 @@ func _on_vine_tapped(i: int) -> void:
 			_win()
 	else:
 		_grid.bump(i)
+		Audio.play("error")
+		Audio.vibrate(60)
 		_lives -= 1
 		_lost_life = true
 		_update_hud()
@@ -62,6 +65,7 @@ func _on_vine_tapped(i: int) -> void:
 
 func _win() -> void:
 	_locked = true
+	Audio.play("win")
 	var perfect := not _lost_life and not _boosters_used
 	_message.text = "You uncovered a %s!" % _mask_name
 	_message.visible = true
@@ -99,6 +103,7 @@ func _on_hint() -> void:
 		return
 	_boosters_used = true
 	_grid.hint = free[0]
+	Audio.play("sparkle")
 
 
 # ---------- view ----------

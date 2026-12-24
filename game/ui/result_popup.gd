@@ -11,6 +11,7 @@ static func show_for(parent: Node, result: MiniGameResult, game_name: String) ->
 	m.content.add_child(ModalPanel.label(game_name, 32))
 
 	if result.won:
+		Audio.play("coin")
 		if result.perfect:
 			var p := ModalPanel.label("Perfect!", 40)
 			p.add_theme_color_override("font_color", UiTheme.MINT)

@@ -31,7 +31,8 @@ After adding a new `class_name` script, run `--import` once before `-s` tests, o
 ## Architecture
 
 **Autoloads** (registered in `game/project.godot`):
-- `GameState` (`core/game_state.gd`) holds all persistent state: stars, coins, per-game level counters, completed mansion tasks, decor choices and one-off story `flags` (e.g. `intro_seen`, `greeted_<room>`). Every mutation saves right away to `user://save.json`, which is versioned by `SAVE_VERSION`. JSON numbers load as floats, so `load_game()` casts them back to int. Keep doing this for any new int fields.
+- `GameState` (`core/game_state.gd`) holds all persistent state: stars, coins, per-game level counters, completed mansion tasks, decor choices, one-off story `flags` (e.g. `intro_seen`, `greeted_<room>`) and player `settings` (sfx/music/vibration, which `reset_progress()` keeps). Every mutation saves right away to `user://save.json`, which is versioned by `SAVE_VERSION`. JSON numbers load as floats, so `load_game()` casts them back to int. Keep doing this for any new int fields.
+- `Audio` (`core/audio.gd`): `Audio.play("<name>")` plays `assets/audio/sfx/<name>.wav`, and `Audio.vibrate()` gives haptics. Both respect `GameState` settings. Every `BaseButton` gets a tap sound automatically through `node_added`. The current SFX are synthesized placeholders from `python game/tools/make_sfx.py`, and real files with the same names replace them.
 - `SceneRouter` (`core/scene_router.gd`) handles scene changes. Its `MINIGAMES` dict is the registry of mini-games. A game counts as "available" only once its scene file exists at the registered path (`res://minigames/<id>/<id>.tscn`). Until then the hub shows it as "coming soon". Its `_ready()` sets the shared theme from `ui/ui_theme.gd` on the root window, so every Control inherits it.
 
 **Mini-game contract.** This contract is shared between the two halves of the team ("the house" and "the games"), so change it only on purpose and in both places:
@@ -63,10 +64,12 @@ Size and difficulty curves (GDD §7) live in each game's generator or levels cla
 
 **Current state.** M1–M3 are done, all with placeholder art drawn in code:
 - M1: Potion Sort
-- M2: the mansion loop, with the Grand Foyer and a placeholder Kitchen
+- M2: the mansion loop, with the Grand Foyer plus placeholder-content Kitchen and Library
 - M3: Séance and Cursed Vines
+- Part of M4: SFX, haptics, a Settings popup, a pour tilt, and sparkles when a task is done
 
 Not built yet:
+- Music
 - Ads ("×2 coins", the "or ad" boosters)
 - Sound
 - Real art

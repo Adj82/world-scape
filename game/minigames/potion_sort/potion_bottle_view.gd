@@ -49,6 +49,14 @@ func set_selected(value: bool) -> void:
 	_tween.tween_property(self, "_lift", LIFT if value else 0.0, 0.12)
 
 
+## Quick pour gesture: lean toward the target (dir = -1 left, 1 right) and back.
+func tilt_toward(dir: float) -> void:
+	pivot_offset = Vector2(SIZE.x / 2.0, SIZE.y)
+	var tw := create_tween()
+	tw.tween_property(self, "rotation", dir * 0.35, 0.12).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "rotation", 0.0, 0.2).set_ease(Tween.EASE_IN_OUT)
+
+
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		pressed.emit(index)

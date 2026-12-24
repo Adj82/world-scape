@@ -7,6 +7,7 @@ signal task_completed(task_id: String)
 
 const SAVE_PATH := "user://save.json"
 const SAVE_VERSION := 1
+const DEFAULT_SETTINGS := {"sfx": true, "music": true, "vibration": true}
 
 var stars: int = 0
 var coins: int = Economy.STARTING_COINS
@@ -14,6 +15,7 @@ var minigame_levels: Dictionary = {}   # game_id -> next level to play (int)
 var completed_tasks: Dictionary = {}   # task_id -> true
 var decor_choices: Dictionary = {}     # slot/task_id -> chosen style (int)
 var flags: Dictionary = {}             # one-off story flags, e.g. "intro_seen" -> true
+var settings: Dictionary = DEFAULT_SETTINGS.duplicate()
 var last_result: MiniGameResult = null # not saved; for the result popup
 
 
@@ -102,6 +104,17 @@ func set_flag(flag: String) -> void:
 	save_game()
 
 
+# ---------- settings ----------
+
+func get_setting(key: String):
+	return settings.get(key, DEFAULT_SETTINGS.get(key))
+
+
+func set_setting(key: String, value) -> void:
+	settings[key] = value
+	save_game()
+
+
 # ---------- save / load ----------
 
 func save_game() -> void:
@@ -113,6 +126,7 @@ func save_game() -> void:
 		"completed_tasks": completed_tasks,
 		"decor_choices": decor_choices,
 		"flags": flags,
+		"settings": settings,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f == null:
@@ -135,6 +149,8 @@ func load_game() -> void:
 	completed_tasks = parsed.get("completed_tasks", {})
 	decor_choices = parsed.get("decor_choices", {})
 	flags = parsed.get("flags", {})
+	settings = DEFAULT_SETTINGS.duplicate()
+	settings.merge(parsed.get("settings", {}), true)
 	for k in minigame_levels:
 		minigame_levels[k] = int(minigame_levels[k])
 	for k in decor_choices:

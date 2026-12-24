@@ -49,6 +49,10 @@ func _on_bottle_pressed(i: int) -> void:
 		_selected = -1
 	elif _board.can_pour(_selected, i):
 		_history.append([_selected, i, _board.pour(_selected, i)])
+		_bottle_views[_selected].tilt_toward(signf(i - _selected))
+		Audio.play("pour", randf_range(0.95, 1.08))
+		if _board.is_bottle_complete(i):
+			Audio.play("chime")
 		_selected = -1
 	else:
 		# Tapping another bottle that can't receive switches the selection.
@@ -64,6 +68,7 @@ func _can_pick(i: int) -> bool:
 
 func _win() -> void:
 	_locked = true
+	Audio.play("win")
 	_selected = -1
 	_refresh()
 	_show_message("Solved!" if _boosters_used else "Perfect!", 0.0)

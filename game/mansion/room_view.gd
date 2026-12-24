@@ -63,8 +63,9 @@ func refresh(animate: bool = true) -> void:
 	queue_redraw()
 
 
-## Fade/scale a just-completed task in (or clutter out).
+## Fade/scale a just-completed task in (or clutter out), with a burst of sparkles.
 func play_appear(task_id: String) -> void:
+	_sparkle(MansionData.task(task_id))
 	_appear[task_id] = 0.0
 	var tw := create_tween()
 	tw.tween_method(func(v: float):
@@ -164,7 +165,7 @@ func _draw_item(t: Dictionary) -> void:
 	draw_rect(r, Color(UiTheme.GOLD, a), false, 4.0)
 	# Placeholder label, wrapped to fit the item's box.
 	var font := ThemeDB.fallback_font
-	var fs := 22 if r.size.x >= 150 else 16
+	var fs := 22 if r.size.x >= 150 else (16 if r.size.x >= 100 else 12)
 	var w := r.size.x - 12.0
 	var text_h := font.get_multiline_string_size(t.name, HORIZONTAL_ALIGNMENT_CENTER, w, fs).y
 	var top := r.get_center().y - text_h / 2.0 + font.get_ascent(fs)
@@ -190,12 +191,19 @@ func _draw_clutter(t: Dictionary) -> void:
 		for i in 6:
 			var c := r.position + Vector2(260 + i * 190, 40 + (i % 3) * 60)
 			draw_arc(c, 40, 0, PI, 10, web, 2.0)
-	else:   # critters
+	elif "rats" in t.id:   # critters
 		for i in 4:
 			var c := r.position + Vector2(40 + i * 85, r.size.y * 0.6 + (i % 2) * 15)
 			draw_circle(c, 18, Color(0.15, 0.12, 0.15, a))
 			draw_circle(c + Vector2(14, -6), 3, Color(1, 0.3, 0.3, a))
 			draw_line(c + Vector2(-18, 4), c + Vector2(-40, 12), Color(0.15, 0.12, 0.15, a), 3.0)
+	else:   # scattered books / debris
+		var cols := [Color("6b3a3a"), Color("3a4f6b"), Color("4f6b3a"), Color("6b5a3a")]
+		for i in 14:
+			var x := r.position.x + fmod(i * 197.0, r.size.x - 90)
+			var y := r.position.y + fmod(i * 37.0, r.size.y - 30)
+			draw_rect(Rect2(x, y, 70 + (i % 3) * 12, 22), Color(cols[i % cols.size()], a))
+			draw_rect(Rect2(x, y, 70 + (i % 3) * 12, 22), Color(0, 0, 0, 0.4 * a), false, 2.0)
 
 
 func _draw_locked() -> void:
@@ -207,6 +215,37 @@ func _draw_locked() -> void:
 	var font := ThemeDB.fallback_font
 	draw_string(font, Vector2(0, SIZE.y / 2 - 20), room.name, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 64, UiTheme.GOLD)
 	draw_string(font, Vector2(0, SIZE.y / 2 + 50), "Restore the %s to unlock" % prev.name, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 36, Color(1, 1, 1, 0.8))
+
+
+func _sparkle(t: Dictionary) -> void:
+	var area := Rect2(Vector2.ZERO, SIZE)
+	if t.has("pos"):
+		area = _rect(t)
+	elif t.get("kind", "") == "floor":
+		area = Rect2(0, FLOOR_Y, SIZE.x, SIZE.y - FLOOR_Y)
+	var p := CPUParticles2D.new()
+	p.position = area.get_center()
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = area.size / 2.0
+	p.amount = clampi(int(area.get_area() / 4000.0), 24, 90)
+	p.one_shot = true
+	p.explosiveness = 0.85
+	p.lifetime = 1.1
+	p.direction = Vector2.UP
+	p.spread = 60.0
+	p.initial_velocity_min = 40.0
+	p.initial_velocity_max = 140.0
+	p.gravity = Vector2(0, 60)
+	p.scale_amount_min = 5.0
+	p.scale_amount_max = 11.0
+	p.color = UiTheme.GOLD
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 1))
+	fade.set_color(1, Color(1, 1, 1, 0))
+	p.color_ramp = fade
+	add_child(p)
+	p.emitting = true
+	get_tree().create_timer(p.lifetime + 0.2).timeout.connect(p.queue_free)
 
 
 # ---------- helpers ----------

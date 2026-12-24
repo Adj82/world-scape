@@ -83,6 +83,7 @@ func _do_task(task_id: String) -> void:
 	var view := _room_views[_current]
 	view.refresh()
 	view.play_appear(task_id)
+	Audio.play("sparkle")
 	_update_hud()
 
 	if MansionData.style_count(t) > 0:
@@ -96,6 +97,7 @@ func _do_task(task_id: String) -> void:
 
 
 func _room_completed(index: int) -> void:
+	Audio.play("ghost")
 	await get_tree().create_timer(1.6).timeout     # let the ghost fade out
 	await DialoguePopup.play(self, _rooms[index].get("freed", [])).closed
 	for v in _room_views:
@@ -233,6 +235,7 @@ func _build_ui() -> void:
 	_progress_label = ModalPanel.label("", 24)
 	_progress_label.add_theme_color_override("font_color", UiTheme.MINT)
 	title.add_child(_progress_label)
+	bar.add_child(ModalPanel.button("⚙", func(): if not _busy: SettingsPopup.open(self), Vector2(84, 84)))
 	bar.add_child(ModalPanel.button("Tasks", _open_tasks, Vector2(200, 84)))
 	var play := ModalPanel.button("Play", func(): if not _busy: GameHub.open(self), Vector2(220, 84))
 	play.add_theme_font_size_override("font_size", 38)

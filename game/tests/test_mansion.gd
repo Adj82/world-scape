@@ -3,7 +3,7 @@ extends SceneTree
 ## Run: godot --path game --headless -s res://tests/test_mansion.gd
 
 ## Star totals per room from docs/GDD.md §5. Update both together.
-const EXPECTED_STARS := {"foyer": 18, "kitchen": 24}
+const EXPECTED_STARS := {"foyer": 18, "kitchen": 24, "library": 30}
 const KINDS := ["item", "remove", "wall", "floor"]
 
 var _failures := 0

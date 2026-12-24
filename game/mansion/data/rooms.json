@@ -45,7 +45,7 @@
       "freed": [
         { "speaker": "The Cook", "text": "Fresh bread, a warm stove... it smells like home again. Thank you, dear, truly." },
         { "speaker": "The Cook", "text": "Before I go: the Lady of the House kept a diary in the attic. Something happened the night the doors were sealed..." },
-        { "speaker": "Wisp", "text": "A diary? We'll need to restore more of the house to reach the attic. More rooms are coming soon!" }
+        { "speaker": "Wisp", "text": "A diary? Then we need to reach the attic. The library is next. The Scholar kept every paper in this house!" }
       ],
       "tasks": [
         { "id": "kitchen_rats",     "name": "Chase out the rats",   "cost": 1, "requires": [],                  "styles": 0, "kind": "remove", "pos": [1180, 760, 360, 100] },
@@ -61,6 +61,36 @@
         { "id": "kitchen_herbs",    "name": "Hang dried herbs",     "cost": 1, "requires": ["kitchen_window"],  "styles": 0, "kind": "item", "pos": [520, 160, 100, 140] },
         { "id": "kitchen_bread",    "name": "Bake fresh bread",     "cost": 3, "requires": ["kitchen_stove"],   "styles": 0, "kind": "item", "pos": [240, 350, 180, 50] },
         { "id": "kitchen_lamp",     "name": "Light the lamp",       "cost": 2, "requires": ["kitchen_shelves"], "styles": 3, "kind": "item", "pos": [840, 20, 120, 90] }
+      ]
+    },
+    {
+      "id": "library",
+      "name": "Library",
+      "ghost": "The Scholar",
+      "ghost_pos": [1000, 380],
+      "greeting": [
+        { "speaker": "The Scholar", "text": "Shh! Oh, a visitor. Forgive the mess. I was cataloguing the Lady's letters when... well. I seem to have lost my place. For fifty years." }
+      ],
+      "freed": [
+        { "speaker": "The Scholar", "text": "Every book back on its shelf. Now I remember: the Lady's last letter was to the Musician. She asked him to play one final song." },
+        { "speaker": "The Scholar", "text": "Whatever happened that night, he saw it. Find him in the music room. And do return the books on time." },
+        { "speaker": "Wisp", "text": "A final song... The music room is still sealed. More rooms are coming soon!" }
+      ],
+      "tasks": [
+        { "id": "library_books",     "name": "Pick up fallen books",     "cost": 2, "requires": [],                    "styles": 0, "kind": "remove", "pos": [200, 740, 1200, 120] },
+        { "id": "library_floor",     "name": "Polish the floorboards",   "cost": 2, "requires": ["library_books"],     "styles": 0, "kind": "floor" },
+        { "id": "library_shelves",   "name": "Mend the bookshelves",     "cost": 3, "requires": [],                    "styles": 0, "kind": "item", "pos": [60, 120, 420, 600] },
+        { "id": "library_shelves2",  "name": "Mend the tall shelf",      "cost": 3, "requires": ["library_shelves"],   "styles": 0, "kind": "item", "pos": [1120, 120, 420, 600] },
+        { "id": "library_window",    "name": "Wash the round window",    "cost": 1, "requires": [],                    "styles": 0, "kind": "item", "pos": [700, 80, 200, 200] },
+        { "id": "library_panels",    "name": "Restore the wall panels",  "cost": 2, "requires": ["library_window"],    "styles": 3, "kind": "wall" },
+        { "id": "library_candles",   "name": "Light the candelabra",     "cost": 1, "requires": ["library_window"],    "styles": 0, "kind": "item", "pos": [940, 120, 90, 130] },
+        { "id": "library_chart",     "name": "Hang the star chart",      "cost": 2, "requires": ["library_panels"],    "styles": 0, "kind": "item", "pos": [520, 130, 150, 200] },
+        { "id": "library_desk",      "name": "Fix the writing desk",     "cost": 3, "requires": ["library_floor"],     "styles": 3, "kind": "item", "pos": [640, 500, 320, 220] },
+        { "id": "library_lamp",      "name": "Light the reading lamp",   "cost": 2, "requires": ["library_desk"],      "styles": 3, "kind": "item", "pos": [860, 400, 70, 100] },
+        { "id": "library_globe",     "name": "Spin the old globe",       "cost": 2, "requires": ["library_floor"],     "styles": 0, "kind": "item", "pos": [500, 560, 110, 160] },
+        { "id": "library_armchair",  "name": "Reupholster the armchair", "cost": 3, "requires": ["library_floor"],     "styles": 3, "kind": "item", "pos": [960, 540, 150, 180] },
+        { "id": "library_ladder",    "name": "Add a rolling ladder",     "cost": 2, "requires": ["library_shelves2"],  "styles": 0, "kind": "item", "pos": [1300, 140, 60, 580] },
+        { "id": "library_rug",       "name": "Lay a reading rug",        "cost": 2, "requires": ["library_floor"],     "styles": 3, "kind": "item", "pos": [560, 740, 520, 100] }
       ]
     }
   ]

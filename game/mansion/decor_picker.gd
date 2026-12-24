@@ -11,6 +11,7 @@ static func open(parent: Node, t: Dictionary, on_change: Callable) -> ModalPanel
 	var colors: Array[Color] = RoomView.WALL_STYLES if t.get("kind", "item") == "wall" else RoomView.ITEM_STYLES
 	var buttons: Array[Button] = []
 	var select := func(style: int):
+		Audio.play("chime", 1.0 + style * 0.06, -6.0)
 		GameState.set_decor(t.id, style)
 		for i in buttons.size():
 			buttons[i].text = ("✔ Style %d" if i == style else "Style %d") % (i + 1)

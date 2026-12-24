@@ -39,8 +39,14 @@ func start(p_level: int) -> void:
 func _on_cell_tapped(idx: int) -> void:
 	if _locked:
 		return
-	if _board.cycle(idx) == SeanceBoard.GHOST and not _board.is_correct(idx):
+	var before := _board.conflicts().size()
+	var state := _board.cycle(idx)
+	if state == SeanceBoard.GHOST and not _board.is_correct(idx):
 		_wrong_ghost = true
+	Audio.play("tap", 1.35 if state == SeanceBoard.GHOST else 0.9)
+	if _board.conflicts().size() > before:
+		Audio.play("error", 1.0, -4.0)
+		Audio.vibrate()
 	_refresh()
 
 
@@ -51,8 +57,9 @@ func _on_cell_dragged(idx: int) -> void:
 	var state: int = _board.cells[idx]
 	if _drag_value == -1:
 		_drag_value = SeanceBoard.EMPTY if state == SeanceBoard.MARK else SeanceBoard.MARK
-	if state != SeanceBoard.GHOST:
+	if state != SeanceBoard.GHOST and state != _drag_value:
 		_board.set_state(idx, _drag_value)
+		Audio.play("tap", 1.6, -12.0)
 	_refresh()
 
 
@@ -73,6 +80,7 @@ func _refresh() -> void:
 
 func _win() -> void:
 	_locked = true
+	Audio.play("win")
 	var perfect := not _boosters_used and not _wrong_ghost
 	_message.text = "Perfect séance!" if perfect else "All ghosts at rest!"
 	_message.visible = true
@@ -89,6 +97,7 @@ func _on_hint() -> void:
 		return
 	_boosters_used = true
 	var idx := _board.reveal_one()
+	Audio.play("sparkle")
 	_grid.flash = {idx: true}
 	get_tree().create_timer(1.2).timeout.connect(func():
 		_grid.flash = {}
