@@ -1,9 +1,7 @@
 class_name VineGridView
 extends Control
-## Draws the silhouette, the vines (with arrow tips) and their animations,
-## and reports which vine was tapped. Placeholder art drawn in code.
-
-signal vine_tapped(index: int)
+## Draws the silhouette, the vines (with arrow tips) and their animations.
+## Input comes from the ZoomPanArea around it (vine_at_point). Placeholder art.
 
 const VINE_COLORS: Array[Color] = [
 	Color("3f7a4a"), Color("58924a"), Color("2f6b5e"), Color("6a5a8f"), Color("4d8a6a"), Color("7a6aa0"),
@@ -23,24 +21,40 @@ var _t := 0.0
 
 func setup(p_board: VineBoard, grid_px: float) -> void:
 	board = p_board
+	hint = -1
+	_offset.clear()
+	_fade.clear()
+	_red.clear()
 	_cell = floorf(grid_px / board.n)
 	custom_minimum_size = Vector2.ONE * _cell * board.n
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	queue_redraw()
+
+
+func cell_size() -> float:
+	return _cell
+
+
+## The alive, not-animating vine under a point in this view's coordinates, or -1.
+func vine_at_point(pos: Vector2) -> int:
+	if board == null or pos.x < 0 or pos.y < 0:
+		return -1
+	var cell := Vector2i(int(pos.x / _cell), int(pos.y / _cell))
+	var v := board.vine_at(cell)
+	if v >= 0 and _offset.has(v):
+		return -1
+	return v
+
+
+## Centre of a vine's tip cell, in this view's coordinates.
+func tip_point(i: int) -> Vector2:
+	return (Vector2(board.tip(i)) + Vector2(0.5, 0.5)) * _cell
 
 
 func _process(delta: float) -> void:
 	_t += delta
 	if hint >= 0 or not _offset.is_empty():
 		queue_redraw()
-
-
-func _gui_input(event: InputEvent) -> void:
-	if board and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var cell := Vector2i(int(event.position.x / _cell), int(event.position.y / _cell))
-		var v := board.vine_at(cell)
-		if v >= 0 and not _offset.has(v):
-			vine_tapped.emit(v)
-		accept_event()
 
 
 ## Vine leaves the board along its tip direction.

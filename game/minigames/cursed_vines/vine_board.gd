@@ -81,24 +81,65 @@ func flip(i: int) -> void:
 
 
 ## Removing a vine never blocks another, so greedy removal is an exact
-## solvability test. Returns the vines that could never leave ([] = solvable).
+## solvability test. Returns the alive vines that could never leave, in index
+## order ([] = solvable). Doesn't change the board.
+##
+## Same answer as repeatedly removing any free vine (the stuck set doesn't
+## depend on removal order), but computed in one pass: each vine waits for
+## the vines on its exit ray; a vine whose own body is on its ray never leaves.
 func stuck_after_greedy() -> Array:
-	var saved := alive.duplicate()
-	var progress := true
-	while progress:
-		progress = false
-		for i in vines.size():
-			if alive[i] and is_free(i):
-				remove(i)
-				progress = true
+	var count := vines.size()
+	# Flat owner grid (faster than the _owner dictionary in this hot loop).
+	var grid := PackedInt32Array()
+	grid.resize(n * n)
+	grid.fill(-1)
+	for i in count:
+		if alive[i]:
+			for cell: Vector2i in vines[i]:
+				grid[cell.y * n + cell.x] = i
+	var waiting := PackedInt32Array()     # blockers not yet removed, per vine
+	waiting.resize(count)
+	var blocks: Array = []                # vine -> Array of vines it is in the way of
+	blocks.resize(count)
+	var queue := PackedInt32Array()
+	for i in count:
+		blocks[i] = []
+	for i in count:
+		if not alive[i]:
+			continue
+		var seen := PackedInt32Array()
+		var d := direction(i)
+		var p := tip(i) + d
+		var self_blocked := false
+		while p.x >= 0 and p.y >= 0 and p.x < n and p.y < n:
+			var o := grid[p.y * n + p.x]
+			if o == i:
+				self_blocked = true
+				break
+			if o >= 0 and not seen.has(o):
+				seen.append(o)
+			p += d
+		if self_blocked:
+			waiting[i] = -1               # its own body is in the way: never free
+			continue
+		waiting[i] = seen.size()
+		for o in seen:
+			blocks[o].append(i)
+		if seen.is_empty():
+			queue.append(i)
+	var head := 0
+	while head < queue.size():
+		var v := queue[head]
+		head += 1
+		for w: int in blocks[v]:
+			waiting[w] -= 1
+			if waiting[w] == 0:
+				queue.append(w)
+	var freed := {}
+	for v in queue:
+		freed[v] = true
 	var stuck := []
-	for i in vines.size():
-		if alive[i]:
+	for i in count:
+		if alive[i] and not freed.has(i):
 			stuck.append(i)
-	alive = saved
-	_owner.clear()
-	for i in vines.size():
-		if alive[i]:
-			for cell in vines[i]:
-				_owner[cell] = i
 	return stuck
