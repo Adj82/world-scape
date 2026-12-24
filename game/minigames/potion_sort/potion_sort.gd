@@ -1,0 +1,252 @@
+extends MiniGame
+## Potion Sort screen: input, layout and boosters.
+## The rules live in PotionBoard; levels come from PotionGenerator.
+## Perfect = no undo and no extra bottle used (any undo counts, even free ones).
+
+const FREE_UNDOS := 5
+const UNDOS_PER_PACK := 5
+const MAX_PER_ROW := 8
+const WIN_DELAY := 1.2
+
+var _start_board: PotionBoard
+var _board: PotionBoard
+var _history: Array = []          # [from, to, amount] per pour, for undo
+var _selected := -1
+var _undos_left := FREE_UNDOS
+var _extra_bottle := false
+var _boosters_used := false
+var _locked := false              # true once won
+
+var _bottle_rows: VBoxContainer
+var _bottle_views: Array[PotionBottleView] = []
+var _level_label: Label
+var _coins_label: Label
+var _undo_btn: Button
+var _bottle_btn: Button
+var _message: Label
+
+
+func _ready() -> void:
+	_build_ui()
+	GameState.currency_changed.connect(func(_s, _c): _update_buttons())
+
+
+func start(p_level: int) -> void:
+	super(p_level)
+	_level_label.text = "Potion Sort — Level %d" % level
+	_start_board = PotionGenerator.generate(level)
+	_reset_board()
+
+
+# ---------- play ----------
+
+func _on_bottle_pressed(i: int) -> void:
+	if _locked:
+		return
+	if _selected == -1:
+		_selected = i if _can_pick(i) else -1
+	elif _selected == i:
+		_selected = -1
+	elif _board.can_pour(_selected, i):
+		_history.append([_selected, i, _board.pour(_selected, i)])
+		_selected = -1
+	else:
+		# Tapping another bottle that can't receive switches the selection.
+		_selected = i if _can_pick(i) else -1
+	_refresh()
+	if _board.is_solved():
+		_win()
+
+
+func _can_pick(i: int) -> bool:
+	return not _board.bottles[i].is_empty() and not _board.is_bottle_complete(i)
+
+
+func _win() -> void:
+	_locked = true
+	_selected = -1
+	_refresh()
+	_show_message("Solved!" if _boosters_used else "Perfect!", 0.0)
+	get_tree().create_timer(WIN_DELAY).timeout.connect(finish.bind(true, not _boosters_used))
+
+
+func _reset_board() -> void:
+	_board = _start_board.duplicate_board()
+	if _extra_bottle:
+		_board.bottles.append([])
+	_history.clear()
+	_selected = -1
+	_rebuild_bottles()
+
+
+# ---------- boosters ----------
+
+func _on_undo() -> void:
+	if _locked:
+		return
+	if _undos_left <= 0:
+		if GameState.spend_coins(Economy.PRICE_UNDO_PACK):
+			_undos_left += UNDOS_PER_PACK
+		else:
+			_show_message("Not enough coins", 1.0)
+		_refresh()
+		return
+	if _history.is_empty():
+		return
+	var m: Array = _history.pop_back()
+	_board.unpour(m[0], m[1], m[2])
+	_undos_left -= 1
+	_boosters_used = true
+	_selected = -1
+	_refresh()
+
+
+func _on_extra_bottle() -> void:
+	if _locked or _extra_bottle:
+		return
+	if not GameState.spend_coins(Economy.PRICE_EXTRA_BOTTLE):
+		_show_message("Not enough coins", 1.0)
+		return
+	_extra_bottle = true
+	_boosters_used = true
+	_board.bottles.append([])
+	_selected = -1
+	_rebuild_bottles()
+
+
+func _on_restart() -> void:
+	if not _locked:
+		_reset_board()
+
+
+# ---------- view ----------
+
+func _rebuild_bottles() -> void:
+	for row in _bottle_rows.get_children():
+		_bottle_rows.remove_child(row)
+		row.queue_free()
+	_bottle_views.clear()
+
+	var count := _board.bottles.size()
+	var rows := ceili(float(count) / MAX_PER_ROW)
+	var per_row := ceili(float(count) / rows)
+	var row: HBoxContainer
+	for i in count:
+		if i % per_row == 0:
+			row = HBoxContainer.new()
+			row.alignment = BoxContainer.ALIGNMENT_CENTER
+			row.add_theme_constant_override("separation", 36)
+			_bottle_rows.add_child(row)
+		var v := PotionBottleView.new()
+		v.index = i
+		v.pressed.connect(_on_bottle_pressed)
+		row.add_child(v)
+		_bottle_views.append(v)
+	_refresh()
+
+
+func _refresh() -> void:
+	for i in _bottle_views.size():
+		_bottle_views[i].set_contents(_board.bottles[i], _board.is_bottle_complete(i))
+		_bottle_views[i].set_selected(i == _selected)
+	_update_buttons()
+
+
+func _update_buttons() -> void:
+	if _undo_btn == null:
+		return
+	_coins_label.text = "%d coins" % GameState.coins
+	if _undos_left > 0:
+		_undo_btn.text = "Undo (%d)" % _undos_left
+		_undo_btn.disabled = _locked or _history.is_empty()
+	else:
+		_undo_btn.text = "+%d Undos: %d coins" % [UNDOS_PER_PACK, Economy.PRICE_UNDO_PACK]
+		_undo_btn.disabled = _locked
+	_bottle_btn.text = "+1 Bottle: %d coins" % Economy.PRICE_EXTRA_BOTTLE
+	_bottle_btn.disabled = _locked or _extra_bottle
+
+
+## Shows text over the board; hide_after <= 0 keeps it up.
+func _show_message(text: String, hide_after: float) -> void:
+	_message.text = text
+	_message.visible = true
+	if hide_after > 0.0:
+		get_tree().create_timer(hide_after).timeout.connect(_hide_message)
+
+
+func _hide_message() -> void:
+	if not _locked:
+		_message.visible = false
+
+
+func _build_ui() -> void:
+	var bg := ColorRect.new()
+	bg.color = Color("1b1424")
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 40)
+	add_child(margin)
+
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 20)
+	margin.add_child(layout)
+
+	var top := HBoxContainer.new()
+	layout.add_child(top)
+	top.add_child(_make_button("< Back", quit))
+	_level_label = _make_label(44)
+	_level_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(_level_label)
+	_coins_label = _make_label(36)
+	top.add_child(_coins_label)
+
+	var body := HBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_child(body)
+
+	var center := CenterContainer.new()
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(center)
+	_bottle_rows = VBoxContainer.new()
+	_bottle_rows.add_theme_constant_override("separation", 70)
+	center.add_child(_bottle_rows)
+
+	var side_panel := VBoxContainer.new()
+	side_panel.alignment = BoxContainer.ALIGNMENT_CENTER
+	side_panel.add_theme_constant_override("separation", 24)
+	body.add_child(side_panel)
+	_undo_btn = _make_button("", _on_undo)
+	side_panel.add_child(_undo_btn)
+	_bottle_btn = _make_button("", _on_extra_bottle)
+	side_panel.add_child(_bottle_btn)
+	side_panel.add_child(_make_button("Restart", _on_restart))
+
+	_message = _make_label(96)
+	_message.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_message.add_theme_color_override("font_color", Color("f4c77b"))
+	_message.add_theme_color_override("font_outline_color", Color("1b1424"))
+	_message.add_theme_constant_override("outline_size", 16)
+	_message.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_message.visible = false
+	add_child(_message)
+
+
+func _make_label(font_size: int) -> Label:
+	var l := Label.new()
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", font_size)
+	return l
+
+
+func _make_button(text: String, on_pressed: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(320, 84)
+	b.add_theme_font_size_override("font_size", 30)
+	b.pressed.connect(on_pressed)
+	return b
