@@ -1,29 +1,86 @@
 extends Node
-## Autoload "Audio": one-shot sound effects and haptics, respecting the
-## player's settings. Sounds are assets/audio/sfx/<name>.wav (placeholders
-## made by tools/make_sfx.py; drop in real files with the same names).
-## Every Button in the game clicks automatically.
+## Autoload "Audio": sound effects, looping music and haptics, all respecting
+## the player's settings (GameState "sfx", "music", "vibration").
+##
+## SFX:   Audio.play("<name>")  -> assets/audio/sfx/<name>.(ogg|wav)
+## Music: Audio.play_music("<track>") / Audio.stop_music()
+##        -> assets/audio/music/<track>.(ogg|wav), always looped.
+## Placeholders come from tools/make_sfx.py and tools/make_music.py; drop in
+## real files with the same names (docs/AUDIO.md). Missing files are skipped
+## silently, so code may name sounds before they exist.
+##
+## Music follows the current scene by itself: the mansion hub plays
+## `hub_track` ("mansion"), a mini-game plays the track named after its id
+## (falling back to "mansion"). That switch happens only when a new scene
+## enters the tree, so an explicit play_music() (e.g. "finale") lasts until
+## the player changes screen. Every Button in the game clicks automatically.
 
 const SFX_DIR := "res://assets/audio/sfx/"
+const MUSIC_DIR := "res://assets/audio/music/"
+const EXTENSIONS := ["ogg", "wav"]        # first one found wins
 const VOICES := 8
 
-var _streams: Dictionary = {}
+const SFX_BUS := "SFX"
+const MUSIC_BUS := "Music"
+const MUSIC_VOLUME_DB := -3.0             # music sits under the SFX
+const DEFAULT_FADE := 1.0                 # seconds
+const DUCK_SFX := ["win", "fanfare"]      # these briefly lower the music
+const DUCK_DB := -6.0
+const DUCK_HOLD := 0.9
+const DUCK_RELEASE := 0.6
+
+## Track the hub (and any non-mini-game screen) plays. The mansion view can
+## set this to "finale" once the whole mansion is restored.
+var hub_track := "mansion"
+
+var _sfx_streams: Dictionary = {}
 var _players: Array[AudioStreamPlayer] = []
 var _next := 0
 
+var _music: Array[AudioStreamPlayer] = []  # two players for crossfades
+var _fades: Array[Tween] = [null, null]
+var _active := 0                          # player holding the current track
+var _wanted := ""                         # track the game asks for ("" = none)
+var _playing := ""                        # track actually audible
+var _music_on := true
+var _resume := {}                         # track -> position when music was switched off
+var _music_streams: Dictionary = {}
+var _duck: Tween
+var _music_base_db := MUSIC_VOLUME_DB     # Music bus level when not ducked
+
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS   # keep fading while the game is paused
+	_ensure_bus(SFX_BUS, 0.0)
+	_ensure_bus(MUSIC_BUS, MUSIC_VOLUME_DB)
+	_music_base_db = AudioServer.get_bus_volume_db(AudioServer.get_bus_index(MUSIC_BUS))
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
+		p.bus = SFX_BUS
 		add_child(p)
 		_players.append(p)
+	for i in 2:
+		var m := AudioStreamPlayer.new()
+		m.bus = MUSIC_BUS
+		add_child(m)
+		_music.append(m)
+	_music_on = GameState.get_setting("music")
 	get_tree().node_added.connect(_on_node_added)
+	_pick_scene_track.call_deferred()
 
+
+func _process(_delta: float) -> void:
+	# Cheap live check, so music follows the setting whoever changes it.
+	if bool(GameState.get_setting("music")) != _music_on:
+		refresh_settings()
+
+
+# ---------- sound effects ----------
 
 func play(sfx: String, pitch: float = 1.0, volume_db: float = 0.0) -> void:
 	if not GameState.get_setting("sfx"):
 		return
-	var stream := _stream(sfx)
+	var stream := _sfx(sfx)
 	if stream == null:
 		return
 	var p := _players[_next]
@@ -32,6 +89,8 @@ func play(sfx: String, pitch: float = 1.0, volume_db: float = 0.0) -> void:
 	p.pitch_scale = pitch
 	p.volume_db = volume_db
 	p.play()
+	if sfx in DUCK_SFX:
+		duck()
 
 
 func vibrate(ms: int = 40) -> void:
@@ -39,13 +98,169 @@ func vibrate(ms: int = 40) -> void:
 		Input.vibrate_handheld(ms)
 
 
-func _stream(sfx: String) -> AudioStream:
-	if not _streams.has(sfx):
-		var path := SFX_DIR + sfx + ".wav"
-		_streams[sfx] = load(path) if ResourceLoader.exists(path) else null
-	return _streams[sfx]
+# ---------- music ----------
+
+## Crossfade to `track`. Asking for the track that is already playing does
+## nothing (no restart). With music switched off it is remembered and starts
+## when the player turns music back on.
+func play_music(track: String, fade: float = DEFAULT_FADE) -> void:
+	if track != "" and _music_stream(track) == null:
+		push_warning("Audio: no music file for track '%s'." % track)
+		return
+	_wanted = track
+	_apply_music(fade)
+
+
+func stop_music(fade: float = DEFAULT_FADE) -> void:
+	_wanted = ""
+	_apply_music(fade)
+
+
+func current_track() -> String:
+	return _playing
+
+
+func has_music(track: String) -> bool:
+	return _find(MUSIC_DIR, track) != ""
+
+
+## Re-read the settings now (the Settings popup calls this on every toggle).
+func refresh_settings() -> void:
+	var on := bool(GameState.get_setting("music"))
+	if on == _music_on:
+		return
+	_music_on = on
+	if not on and _playing != "":
+		_resume[_playing] = _music[_active].get_playback_position()
+	_apply_music(DEFAULT_FADE)
+
+
+## Lower the music for a moment so a jingle can shine (-6 dB for ~1 s).
+func duck(hold: float = DUCK_HOLD) -> void:
+	var bus := AudioServer.get_bus_index(MUSIC_BUS)
+	if bus < 0:
+		return
+	if _duck:
+		_duck.kill()
+	var set_db := func(db: float) -> void: AudioServer.set_bus_volume_db(bus, db)
+	var low := _music_base_db + DUCK_DB
+	_duck = create_tween()
+	_duck.tween_method(set_db, AudioServer.get_bus_volume_db(bus), low, 0.12)
+	_duck.tween_interval(hold)
+	_duck.tween_method(set_db, low, _music_base_db, DUCK_RELEASE)
+
+
+func _apply_music(fade: float) -> void:
+	var target := _wanted if _music_on else ""
+	if target == _playing:
+		return
+	# Fade out whatever plays now (it stops at the end of its fade).
+	if _playing != "":
+		_fade(_active, 0.0, fade)
+	_playing = target
+	if target == "":
+		return
+	_active = 1 - _active
+	var p := _music[_active]
+	p.stream = _music_stream(target)
+	p.volume_db = linear_to_db(0.0001) if fade > 0.0 else 0.0
+	p.play(_resume.get(target, 0.0))
+	_resume.erase(target)
+	_fade(_active, 1.0, fade)
+
+
+func _fade(index: int, to: float, time: float) -> void:
+	if _fades[index]:
+		_fades[index].kill()
+	var p := _music[index]
+	if time <= 0.0:
+		p.volume_db = linear_to_db(maxf(to, 0.0001))
+		if to <= 0.0:
+			p.stop()
+		_fades[index] = null
+		return
+	var set_vol := func(v: float) -> void: p.volume_db = linear_to_db(maxf(v, 0.0001))
+	var t := create_tween()
+	t.tween_method(set_vol, db_to_linear(p.volume_db), to, time)
+	if to <= 0.0:
+		t.tween_callback(p.stop)
+	_fades[index] = t
+
+
+func _music_stream(track: String) -> AudioStream:
+	if not _music_streams.has(track):
+		var path := _find(MUSIC_DIR, track)
+		var s: AudioStream = load(path) if path != "" else null
+		if s:
+			_make_looping(s)
+		_music_streams[track] = s
+	return _music_streams[track]
+
+
+## The .import files already loop the shipped WAVs; this also covers real
+## files dropped in without touching their import settings.
+static func _make_looping(s: AudioStream) -> void:
+	if s is AudioStreamWAV:
+		var w := s as AudioStreamWAV
+		if w.loop_mode == AudioStreamWAV.LOOP_DISABLED:
+			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			w.loop_begin = 0
+			w.loop_end = int(round(w.get_length() * w.mix_rate))
+	elif "loop" in s:   # AudioStreamOggVorbis, AudioStreamMP3
+		s.set("loop", true)
+
+
+# ---------- scene following ----------
+
+## Which track a scene root wants: the hub (and any other screen) plays
+## hub_track; a mini-game plays the track named after its id if there is one.
+func track_for(scene: Node) -> String:
+	var id := ""
+	if scene is MiniGame:
+		id = (scene as MiniGame).game_id
+	var path := scene.scene_file_path
+	if id == "" and path.begins_with("res://minigames/"):
+		id = path.get_base_dir().get_file()
+	if id != "" and has_music(id):
+		return id
+	return hub_track
 
 
 func _on_node_added(node: Node) -> void:
 	if node is BaseButton:
 		node.pressed.connect(play.bind("tap", 1.0, -6.0))
+	# A new scene root (from SceneRouter or change_scene_*) enters the tree
+	# before its _ready(), so the scene can still override with play_music().
+	elif node.get_parent() == get_tree().root and (node is MiniGame or node.scene_file_path != ""):
+		play_music(track_for(node))
+
+
+func _pick_scene_track() -> void:
+	var scene := get_tree().current_scene
+	if scene and _wanted == "":
+		play_music(track_for(scene))
+
+
+func _sfx(sfx: String) -> AudioStream:
+	if not _sfx_streams.has(sfx):
+		var path := _find(SFX_DIR, sfx)
+		_sfx_streams[sfx] = load(path) if path != "" else null
+	return _sfx_streams[sfx]
+
+
+static func _find(dir: String, name: String) -> String:
+	for ext in EXTENSIONS:
+		var path: String = dir + name + "." + ext
+		if ResourceLoader.exists(path):
+			return path
+	return ""
+
+
+static func _ensure_bus(bus_name: String, volume_db: float) -> void:
+	if AudioServer.get_bus_index(bus_name) >= 0:
+		return
+	AudioServer.add_bus()
+	var idx := AudioServer.bus_count - 1
+	AudioServer.set_bus_name(idx, bus_name)
+	AudioServer.set_bus_send(idx, "Master")
+	AudioServer.set_bus_volume_db(idx, volume_db)
