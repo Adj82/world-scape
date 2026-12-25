@@ -67,6 +67,8 @@ The hub theme gains **one instrument per freed ghost**, so progress is something
 | `mansion_layer7` | Attic (the Lady) | Glass harmonica, one high note per bar |
 | `mansion_layer8` | Ballroom (the ball) | Harp sweeping up each bar |
 
+**In the finale** each ghost's stem plays solo under their goodbye (`Audio.solo_music_layers`: that stem at +6 dB, the base at -14 dB, the rest silent), then all eight together as the ghosts rise. So each stem should also sound complete on its own over a quiet base: a real phrase, not just a texture.
+
 **Rules for real stems:** every stem is exactly as long as `mansion` (same tempo, same bars; the test checks this), exported from one session with the master bus untouched, so they add up to the full mix. Each stem should sound OK on top of the base alone, because players hear them in order (base + 1, base + 1 + 2, …). Keep the base itself complete and musical: it plays alone for the whole first room.
 
 **Length of real tracks:** aim for **60–120 s** per loop, because longer loops feel less repetitive in long sessions. The test allows 30–180 s for OGG.

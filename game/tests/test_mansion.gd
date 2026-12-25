@@ -336,3 +336,17 @@ func _test_living_house() -> void:
 	var speakers := MansionData.ghost_names() + ["Wisp"]
 	for line in mid.get("lines", []):
 		_check(speakers.has(line.speaker), "midnight speaker '%s' is in the cast" % line.speaker)
+
+	# Finale solos: every ghost owns a layer of the hub music (room i -> layer i+1).
+	var owned := []
+	for g in MansionData.ghost_names():
+		var layers := MansionData.music_layers_of(g)
+		_check(not layers.is_empty(), "%s has an instrument in the house music" % g)
+		owned += layers
+	owned.sort()
+	var all_layers := []
+	for i in MansionData.rooms().size():
+		all_layers.append(i + 1)
+	_check(owned == all_layers, "each room's layer belongs to exactly one ghost")
+	_check(MansionData.music_layers_of("The Lady of the House") == [7, 8], "the Lady plays both her rooms' instruments")
+	_check(MansionData.music_layers_of("Wisp").is_empty(), "Wisp's farewell leaves the music box alone")

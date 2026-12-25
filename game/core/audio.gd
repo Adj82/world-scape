@@ -41,6 +41,9 @@ const MUFFLE_HZ := 1100.0                 # low-pass cutoff at muffle 1 (a fully
 const CLEAR_HZ := 20000.0                 # ... and at muffle 0
 const MAX_LAYERS := 16
 const LAYER_FADE := 3.0                   # seconds for a layer to fade in or out
+const SOLO_BASE := 0.2                    # the base under a solo (-14 dB)
+const SOLO_BOOST := 2.0                   # a solo layer is +6 dB over its normal mix
+const SOLO_FADE := 1.2
 
 ## Track the hub (and any non-mini-game screen) plays. The mansion view can
 ## set this to "finale" once the whole mansion is restored.
@@ -66,6 +69,7 @@ var _muffle_tween: Tween
 var _layers: Dictionary = {}              # track -> how many layers are audible
 var _layer_gain: Dictionary = {}          # "track:index" -> 0..1 gain now
 var _layer_tweens: Dictionary = {}        # "track:index" -> Tween
+var _layer_target: Dictionary = {}        # "track:index" -> gain the tween is heading to
 
 
 func _ready() -> void:
@@ -181,8 +185,30 @@ func set_music_layers(track: String, count: int, fade: float = LAYER_FADE) -> vo
 	if not stream is AudioStreamSynchronized:
 		return
 	var sync := stream as AudioStreamSynchronized
+	_fade_layer(track, sync, 0, 1.0, fade)
 	for i in range(1, sync.stream_count):
 		_fade_layer(track, sync, i, 1.0 if i <= count else 0.0, fade)
+
+
+## Bring some layers forward on their own (louder by `boost`), the base soft
+## underneath at `base` (0..1) and every other layer silent. An empty `layers`
+## leaves the base alone at full. set_music_layers() returns to the normal mix.
+## The finale uses it so each ghost's instrument plays under their farewell.
+func solo_music_layers(track: String, layers: Array, base: float = SOLO_BASE, boost: float = SOLO_BOOST,
+		fade: float = SOLO_FADE) -> void:
+	var stream: AudioStream = _music_stream(track)
+	if not stream is AudioStreamSynchronized:
+		return
+	var sync := stream as AudioStreamSynchronized
+	_fade_layer(track, sync, 0, base if not layers.is_empty() else 1.0, fade)
+	for i in range(1, sync.stream_count):
+		_fade_layer(track, sync, i, boost if layers.has(i) else 0.0, fade)
+
+
+## The gain (0..1, or more when boosted) a layer is at or heading to; 0 is the base.
+func layer_gain(track: String, i: int) -> float:
+	var key := "%s:%d" % [track, i]
+	return _layer_target.get(key, _layer_gain.get(key, 1.0 if i == 0 else 0.0))
 
 
 func get_music_layers(track: String) -> int:
@@ -201,10 +227,11 @@ func _fade_layer(track: String, sync: AudioStreamSynchronized, i: int, to: float
 	var key := "%s:%d" % [track, i]
 	if _layer_tweens.get(key):
 		(_layer_tweens[key] as Tween).kill()
+	_layer_target[key] = to
 	var set_gain := func(g: float) -> void:
 		_layer_gain[key] = g
 		sync.set_sync_stream_volume(i, linear_to_db(maxf(g, 0.0001)))
-	var from: float = _layer_gain.get(key, 0.0)
+	var from: float = _layer_gain.get(key, 1.0 if i == 0 else 0.0)
 	if time <= 0.0 or is_equal_approx(from, to):
 		set_gain.call(to)
 		_layer_tweens.erase(key)
@@ -295,6 +322,7 @@ func _layered(track: String, base: AudioStream, layers: int) -> AudioStreamSynch
 	var sync := AudioStreamSynchronized.new()
 	sync.stream_count = layers + 1
 	sync.set_sync_stream(0, base)
+	_layer_gain["%s:0" % track] = 1.0
 	sync.set_sync_stream_volume(0, 0.0)
 	var on: int = _layers.get(track, 0)
 	for i in range(1, layers + 1):

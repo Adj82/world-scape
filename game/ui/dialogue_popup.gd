@@ -7,6 +7,7 @@ extends RefCounted
 ## mood sets the portraits: "greeting" (ghosts haunted and sad), "freed"
 ## (bright and happy), "finale" (freed, Wisp's bell lit), "" (freed, neutral).
 ## A line may override with "expression" and/or "freed" keys.
+## on_line(index, line) is called as each line appears (the finale's solos use it).
 
 const LETTER_SPEAKER := "A letter"
 
@@ -14,7 +15,8 @@ const LETTER_SPEAKER := "A letter"
 const MOOD_EXPRESSION := {"greeting": "sad", "freed": "happy", "finale": "happy"}
 
 
-static func play(parent: Node, lines: Array, docked: bool = false, mood: String = "") -> ModalPanel:
+static func play(parent: Node, lines: Array, docked: bool = false, mood: String = "",
+		on_line: Callable = Callable()) -> ModalPanel:
 	var m := ModalPanel.open(parent, "", 1100.0)
 	if docked:
 		m.dock_bottom()
@@ -67,6 +69,8 @@ static func play(parent: Node, lines: Array, docked: bool = false, mood: String 
 		else:
 			portrait.who = who
 			portrait.queue_redraw()
+		if on_line.is_valid():
+			on_line.call(state.i, line)
 
 	var next_btn := Button.new()
 	next_btn.custom_minimum_size = Vector2(260, 84)

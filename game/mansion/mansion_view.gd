@@ -127,21 +127,33 @@ func _finale() -> void:
 		await _travel(last)
 	var view := _room_views[last]
 	await _midnight(view)
-	_play_music("finale")
 	Audio.play("fanfare")
 	view.celebrate()
+	# The farewells: each ghost's own instrument from the house music plays alone
+	# under their goodbye, then all of them together as they rise: the song that
+	# was meant to start at midnight. The finale track plays over the ending card.
+	var lines := MansionData.finale()
+	if not lines.is_empty():
+		Audio.solo_music_layers("mansion", MansionData.music_layers_of(str(lines[0].get("speaker", ""))), Audio.SOLO_BASE, Audio.SOLO_BOOST, 0.0)
+	_play_music("mansion")
 	await get_tree().create_timer(2.0).timeout
-	await DialoguePopup.play(self, MansionData.finale(), true, "finale").closed
+	await DialoguePopup.play(self, lines, true, "finale", _farewell_solo).closed
+	Audio.set_music_layers("mansion", Audio.layer_count("mansion"), 2.0)
 	Audio.play("ghost")
 	await view.send_off_guests()
 	GameState.set_flag("game_complete")
 	view.celebrate()
 	Audio.play("win")
 	await PhotoAlbum.card(self, last, true).closed
+	_play_music("finale")
 	await EndingCard.open(self).closed
 	view.reset_camera()
 	_play_music("mansion")
 	_update_hud()
+
+
+func _farewell_solo(_i: int, line: Dictionary) -> void:
+	Audio.solo_music_layers("mansion", MansionData.music_layers_of(str(line.get("speaker", ""))))
 
 
 ## The stopped clock (STORY.md): it has waited at 11:59 for fifty years. Now

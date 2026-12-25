@@ -52,6 +52,18 @@ static func ghost_names() -> Array:
 	return out
 
 
+## The hub music's layers that belong to a ghost: room i's ghost plays layer
+## i + 1 (Audio "mansion" stems). The Lady haunts two rooms, so she has two;
+## anyone else (Wisp) has none, which leaves the house's own music box.
+static func music_layers_of(speaker: String) -> Array:
+	var out := []
+	var r := rooms()
+	for i in r.size():
+		if r[i].ghost == speaker:
+			out.append(i + 1)
+	return out
+
+
 static func room_index(room_id: String) -> int:
 	var r := rooms()
 	for i in r.size():

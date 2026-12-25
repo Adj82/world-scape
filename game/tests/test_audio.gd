@@ -225,6 +225,19 @@ func _test_music_system() -> void:
 		audio.set_music_layers("mansion", 5, 0.3)
 		await create_timer(0.5).timeout
 		_check(ss.get_sync_stream_volume(5) > -0.1 and ss.get_sync_stream_volume(6) < -60.0, "layers fade in over time")
+		# Finale solos: one ghost's layers forward, the base soft, the rest silent.
+		audio.solo_music_layers("mansion", [7, 8], audio.SOLO_BASE, audio.SOLO_BOOST, 0.0)
+		ok = absf(ss.get_sync_stream_volume(0) - linear_to_db(audio.SOLO_BASE)) < 0.1
+		for i in range(1, ss.stream_count):
+			var db := ss.get_sync_stream_volume(i)
+			ok = ok and ((absf(db - linear_to_db(audio.SOLO_BOOST)) < 0.1) if i >= 7 else (db < -60.0))
+		_check(ok, "solo_music_layers([7, 8]) plays only layers 7 and 8, boosted, over a soft base")
+		audio.solo_music_layers("mansion", [], audio.SOLO_BASE, audio.SOLO_BOOST, 0.0)
+		_check(ss.get_sync_stream_volume(0) > -0.1 and ss.get_sync_stream_volume(1) < -60.0 and ss.get_sync_stream_volume(8) < -60.0,
+			"a solo with no layers leaves the base alone")
+		audio.set_music_layers("mansion", 8, 0.0)
+		_check(ss.get_sync_stream_volume(0) > -0.1 and absf(ss.get_sync_stream_volume(8)) < 0.1
+			and is_equal_approx(audio.layer_gain("mansion", 8), 1.0), "set_music_layers() brings back the normal mix after a solo")
 		audio.set_music_layers("mansion", 0, 0.0)
 		_check(audio.get_music_layers("mansion") == 0, "layers can all be switched off")
 

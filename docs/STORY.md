@@ -69,10 +69,10 @@ When the last Ballroom task is bought:
 
 1. The ghost-freed dialogue plays as usual (the Lady, then the Musician: "at long last, our final song").
 2. **Midnight.** The music falls silent and the Foyer's grandfather clock, stopped at 11:59 for fifty years, strikes twelve. The ghosts fade into the ballroom on the strikes. The Doorkeeper: "Midnight, precisely. Fifty years late, but precisely." (`midnight` in rooms.json.) The ball goes on exactly where it stopped.
-3. The **finale track** (the final song) starts, with confetti, and the ghosts dance in a slow ring.
-4. Each ghost says goodbye (`finale` in rooms.json), with the room behind still visible.
-5. The ghosts float up and fade away, at peace. Wisp stays. Wisp's camera takes the Ballroom's before/after photo.
-6. **The ending card**: "The mansion is restored!", the whole cast waving, a thank-you, totals (rooms, stars, puzzles), and a gentle note that more rooms are coming.
+3. A fanfare and confetti, and the ghosts dance in a slow ring.
+4. Each ghost says goodbye (`finale` in rooms.json), with the room behind still visible. **Under each goodbye, that ghost's own instrument from the house music plays alone** over a soft pad (the Lady plays both of hers; Wisp's line leaves just the music box).
+5. All eight instruments play together, the song that was meant to start at midnight, as the ghosts float up and fade away, at peace. Wisp stays. Wisp's camera takes the Ballroom's before/after photo.
+6. **The ending card**, over the finale track: "The mansion is restored!", the whole cast waving, a thank-you, totals (rooms, stars, puzzles), and a gentle note that more rooms are coming.
 7. Flag `game_complete` is set. The game keeps working: every room can be visited and redecorated, mini-games still pay coins and stars, and the HUD says new rooms are coming.
 
 ### The stopped clock
