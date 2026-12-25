@@ -12,6 +12,9 @@ const REGION_COLORS: Array[Color] = [
 ]
 const LINE := Color("1b1424")
 const MARK := Color(0.2, 0.15, 0.25, 0.7)
+const FRAME := Color("4a3022")
+const FRAME_LIT := Color("7a5236")
+const FRAME_W := 30.0
 const CONFLICT := Color(0.9, 0.1, 0.15, 0.55)
 const HOLE := Color("1b1424")
 
@@ -73,12 +76,16 @@ func _draw() -> void:
 		return
 	var n := board.n
 	var p := board.puzzle
+	_draw_frame(n * _cell)
 	for r in n:
 		for c in n:
 			var idx := r * n + c
 			var rect := Rect2(c * _cell, r * _cell, _cell, _cell)
 			var reg := p.region(r, c)
-			draw_rect(rect, REGION_COLORS[reg % REGION_COLORS.size()])
+			var col: Color = REGION_COLORS[reg % REGION_COLORS.size()].lerp(Color("e9dcc0"), 0.12)   # aged paper
+			# Lit from the upper left: lighter at the top of each cell.
+			draw_polygon(PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]),
+					PackedColorArray([col.lightened(0.1), col.lightened(0.04), col.darkened(0.1), col.darkened(0.04)]))
 			_draw_pattern(rect, reg)
 			if board.holes.has(idx):
 				_draw_hole(rect, idx)
@@ -100,13 +107,42 @@ func _draw() -> void:
 	for i in n + 1:
 		draw_line(Vector2(i * _cell, 0), Vector2(i * _cell, n * _cell), Color(LINE, 0.35), 1.5)
 		draw_line(Vector2(0, i * _cell), Vector2(n * _cell, i * _cell), Color(LINE, 0.35), 1.5)
+	# Room walls: a dark line with a light edge beside it, like a floor plan.
 	for r in n:
 		for c in n:
 			if c + 1 < n and p.region(r, c) != p.region(r, c + 1):
-				draw_line(Vector2((c + 1) * _cell, r * _cell), Vector2((c + 1) * _cell, (r + 1) * _cell), LINE, 5.0)
+				var x := (c + 1) * _cell
+				draw_line(Vector2(x + 4, r * _cell), Vector2(x + 4, (r + 1) * _cell), Color(1, 1, 1, 0.25), 2.0)
+				draw_line(Vector2(x, r * _cell - 2.5), Vector2(x, (r + 1) * _cell + 2.5), LINE, 5.0)
 			if r + 1 < n and p.region(r, c) != p.region(r + 1, c):
-				draw_line(Vector2(c * _cell, (r + 1) * _cell), Vector2((c + 1) * _cell, (r + 1) * _cell), LINE, 5.0)
-	draw_rect(Rect2(0, 0, n * _cell, n * _cell), LINE, false, 8.0)
+				var y := (r + 1) * _cell
+				draw_line(Vector2(c * _cell, y + 4), Vector2((c + 1) * _cell, y + 4), Color(1, 1, 1, 0.25), 2.0)
+				draw_line(Vector2(c * _cell - 2.5, y), Vector2((c + 1) * _cell + 2.5, y), LINE, 5.0)
+	draw_rect(Rect2(0, 0, n * _cell, n * _cell), LINE, false, 6.0)
+
+
+## The board's wooden frame on the table: a shadow, the wood lit from the upper
+## left, a gold inlay line and little brass corners.
+func _draw_frame(side: float) -> void:
+	var outer := Rect2(-FRAME_W, -FRAME_W, side + FRAME_W * 2, side + FRAME_W * 2)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0, 0, 0, 0.45)
+	sb.set_corner_radius_all(18)
+	sb.shadow_color = Color(0, 0, 0, 0.35)
+	sb.shadow_size = 26
+	sb.shadow_offset = Vector2(10, 16)
+	draw_style_box(sb, outer)
+	var pts := PackedVector2Array([outer.position, Vector2(outer.end.x, outer.position.y), outer.end, Vector2(outer.position.x, outer.end.y)])
+	draw_polygon(pts, PackedColorArray([FRAME_LIT, FRAME, FRAME.darkened(0.3), FRAME]))
+	for k in 7:   # wood grain
+		var y := outer.position.y + 6 + k * (outer.size.y - 12) / 6.0
+		draw_line(Vector2(outer.position.x + 6, y), Vector2(outer.position.x + 20, y + 30), Color(0, 0, 0, 0.12), 2.0)
+		draw_line(Vector2(outer.end.x - 20, y), Vector2(outer.end.x - 6, y + 30), Color(0, 0, 0, 0.12), 2.0)
+	draw_rect(Rect2(-9, -9, side + 18, side + 18), Color(UiTheme.GOLD, 0.7), false, 3.0)
+	for corner in [Vector2(0, 0), Vector2(side, 0), Vector2(0, side), Vector2(side, side)]:
+		var c: Vector2 = corner + (corner - Vector2.ONE * side / 2.0).sign() * FRAME_W * 0.5
+		draw_circle(c, 11.0, Color("b98a3e"))
+		draw_circle(c - Vector2(3, 3), 4.0, Color(1, 1, 1, 0.45))
 
 
 ## A moth-eaten hole: a ragged dark gap with a Mothkin's mint eyes inside.

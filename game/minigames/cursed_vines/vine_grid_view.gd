@@ -60,7 +60,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	while not _puffs.is_empty() and _t - float(_puffs[0][1]) > PUFF_TIME:
 		_puffs.pop_front()
-	if hint >= 0 or not _offset.is_empty() or not _puffs.is_empty() or (board and not board.knots.is_empty()):
+	if hint >= 0 or not _offset.is_empty() or not _puffs.is_empty() or (board and (not board.knots.is_empty() or board.is_cleared())):
 		queue_redraw()
 
 
@@ -123,16 +123,29 @@ func _draw() -> void:
 	if board == null:
 		return
 	var n := board.n
-	draw_rect(Rect2(0, 0, n * _cell, n * _cell), Color("241b30"))
+	var cleared := board.is_cleared()
+	draw_rect(Rect2(0, 0, n * _cell, n * _cell), Color("1d1a26"))
 	for y in n:
 		for x in n:
 			var c := Vector2i(x, y)
 			var rect := Rect2(x * _cell, y * _cell, _cell, _cell)
-			if board.mask.has(c):
-				# Hidden under overgrowth until its vine is pulled out.
-				draw_rect(rect.grow(-1), OVERGROWN if board.vine_at(c) >= 0 else SILHOUETTE)
+			var h := absf(sin(x * 12.9898 + y * 78.233) * 43758.5453)
+			h -= floorf(h)
+			if not board.mask.has(c):
+				# Courtyard paving, each stone a touch different.
+				_tile(rect.grow(-3), Color(0.42 + h * 0.06, 0.4 + h * 0.05, 0.52, 0.1), 0.04)
+			elif board.vine_at(c) >= 0:
+				# Hidden under overgrowth (soil and leaf litter) until its vine is pulled out.
+				draw_rect(rect, Color("362b22"))
+				draw_circle(rect.position + rect.size * Vector2(0.25 + h * 0.5, 0.3), _cell * 0.06, Color("4a3d2c"))
+				draw_circle(rect.position + rect.size * Vector2(0.7 - h * 0.4, 0.75), _cell * 0.05, Color("2a2119"))
 			else:
-				draw_circle(rect.get_center(), 2.5, Color(1, 1, 1, 0.12))
+				# The picture underneath: a gilded mosaic tile, lit from the upper left.
+				_tile(rect.grow(-1), SILHOUETTE.lerp(Color("e8a84a"), h * 0.5), 0.14)
+				if cleared:   # a shimmer sweeps across the finished picture
+					var band := fmod(_t * 1.2, 3.0) * n - (x + y) * 0.5
+					if absf(band) < 1.2:
+						draw_rect(rect.grow(-1), Color(1, 1, 1, 0.35 * (1.0 - absf(band) / 1.2)))
 	for i in board.vines.size():
 		if board.alive[i] or _offset.has(i):
 			_draw_vine(i)
@@ -141,6 +154,15 @@ func _draw() -> void:
 			_draw_knot(i)
 	for p in _puffs:
 		_draw_puff(p[0], (_t - float(p[1])) / PUFF_TIME)
+
+
+## A square tile with a light top-left edge and a dark bottom-right one.
+func _tile(r: Rect2, col: Color, bevel: float) -> void:
+	draw_rect(r, col)
+	var e := maxf(2.0, r.size.x * 0.07)
+	draw_rect(Rect2(r.position, Vector2(r.size.x, e)), Color(1, 1, 1, bevel * 1.6 * col.a / maxf(col.a, 0.01)))
+	draw_rect(Rect2(r.position, Vector2(e, r.size.y)), Color(1, 1, 1, bevel * col.a / maxf(col.a, 0.01)))
+	draw_rect(Rect2(r.position.x, r.end.y - e, r.size.x, e), Color(0, 0, 0, bevel * 2.0 * col.a / maxf(col.a, 0.01)))
 
 
 func _draw_vine(i: int) -> void:
@@ -160,22 +182,45 @@ func _draw_vine(i: int) -> void:
 		draw_polyline(pts, glow, w * 1.9)
 		for p in pts:
 			draw_circle(p, w * 0.95, glow)
+	# A round stem: dark outline, the vine, a highlight toward the light (upper left).
+	var dark := Color(col.darkened(0.55), alpha)
+	draw_polyline(pts, dark, w * 1.25)
+	for p in pts:
+		draw_circle(p, w * 0.625, dark)
 	draw_polyline(pts, col, w)
 	for p in pts:
 		draw_circle(p, w * 0.5, col)
-	# Thorns.
+	var shine := PackedVector2Array()
+	for p in pts:
+		shine.append(p + Vector2(-1, -1) * w * 0.18)
+	draw_polyline(shine, Color(col.lightened(0.3), alpha * 0.7), w * 0.22)
+	# Leaves on alternate sides, and a few thorns.
+	var leaf := Color(col.lightened(0.12).lerp(Color("6b8f4e"), 0.4), alpha)
 	var thorn := Color(col.darkened(0.45), alpha)
 	for k in range(1, pts.size()):
 		var mid := (pts[k - 1] + pts[k]) / 2.0
-		var nrm := (pts[k] - pts[k - 1]).normalized().orthogonal()
-		draw_line(mid + nrm * w * 0.4, mid + nrm * w * 0.85, thorn, 3.0)
-		draw_line(mid - nrm * w * 0.4, mid - nrm * w * 0.85, thorn, 3.0)
-	# Arrow head at the tip.
-	var d := Vector2(board.direction(i))
-	var tip_pt := pts[pts.size() - 1] + d * _cell * 0.32
-	var side := d.orthogonal() * _cell * 0.3
-	var base := tip_pt - d * _cell * 0.38
-	draw_colored_polygon(PackedVector2Array([tip_pt, base + side, base - side]), Color(col.lightened(0.25), alpha))
+		var d := (pts[k] - pts[k - 1]).normalized()
+		var nrm := d.orthogonal() * (1.0 if (k + i) % 2 == 0 else -1.0)
+		_leaf(mid + nrm * w * 0.35, nrm.rotated(-0.5 * signf(nrm.dot(d.orthogonal()))), _cell * 0.36, leaf, dark)
+		draw_line(mid - nrm * w * 0.45, mid - nrm * w * 0.85 + d * w * 0.15, thorn, 3.0)
+	# Arrow head at the tip: a pointed bud with an outline.
+	var dir := Vector2(board.direction(i))
+	var tip_pt := pts[pts.size() - 1] + dir * _cell * 0.36
+	var side := dir.orthogonal() * _cell * 0.32
+	var base := tip_pt - dir * _cell * 0.42
+	var head := PackedVector2Array([tip_pt, base + side, base + dir * _cell * 0.08, base - side])
+	draw_colored_polygon(head, Color(col.lightened(0.25), alpha))
+	head.append(tip_pt)
+	draw_polyline(head, dark, 2.5)
+
+
+func _leaf(at: Vector2, d: Vector2, s: float, col: Color, edge: Color) -> void:
+	var n := d.orthogonal()
+	var pts := PackedVector2Array([at, at + d * s * 0.5 + n * s * 0.26, at + d * s, at + d * s * 0.5 - n * s * 0.26])
+	draw_colored_polygon(pts, col)
+	pts.append(at)
+	draw_polyline(pts, Color(edge, edge.a * 0.6), 1.5)
+	draw_line(at, at + d * s * 0.85, Color(edge, edge.a * 0.5), 1.5)
 
 
 ## A Thistlewick's fluffy knot tied round the vine: a spiky lavender puff with mint eyes.

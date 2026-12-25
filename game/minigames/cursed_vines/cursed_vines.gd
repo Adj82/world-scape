@@ -16,6 +16,7 @@ const HAUNT := "thistlewick"     # haunted levels: Thistlewick knots (VineKnots)
 
 var _board: VineBoard
 var _grid: VineGridView
+var _sparkles: SparkleBurst
 var _area: ZoomPanArea
 var _lives := START_LIVES
 var _lost_life := false
@@ -163,6 +164,8 @@ func _win() -> void:
 	Audio.play("win")
 	var perfect := not _lost_life and not _boosters_used
 	_area.reset_view()
+	_sparkles.burst(_area.get_global_rect().get_center(), 90)
+	_sparkles.shower(40)
 	var thing := VineMasks.display_name(_pick.mask)
 	_message.text = ("Perfect! " if perfect else "") + "You freed the %s!" % thing
 	_message.visible = true
@@ -279,10 +282,7 @@ func _flash(text: String) -> void:
 
 
 func _build_ui() -> void:
-	var bg := ColorRect.new()
-	bg.color = UiTheme.DARK
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	add_child(GameBackdrop.make("garden"))
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -293,10 +293,13 @@ func _build_ui() -> void:
 	layout.add_theme_constant_override("separation", 40)
 	margin.add_child(layout)
 
+	var left_panel := PanelContainer.new()
+	left_panel.add_theme_stylebox_override("panel", InfoPanel.style())
+	layout.add_child(left_panel)
 	var left := VBoxContainer.new()
-	left.custom_minimum_size.x = 430
+	left.custom_minimum_size.x = 400
 	left.add_theme_constant_override("separation", 22)
-	layout.add_child(left)
+	left_panel.add_child(left)
 	left.add_child(ModalPanel.button("< Back", quit, Vector2(220, 80)))
 	_level_label = _label(36, UiTheme.GOLD)
 	left.add_child(_level_label)
@@ -337,6 +340,9 @@ func _build_ui() -> void:
 	_fit_btn = ModalPanel.button("Fit board", func(): _area.reset_view(), Vector2(320, 84))
 	_fit_btn.visible = false
 	right.add_child(_fit_btn)
+
+	_sparkles = SparkleBurst.new()
+	add_child(_sparkles)
 
 	_message = _label(80, UiTheme.GOLD)
 	_message.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

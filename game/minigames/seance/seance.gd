@@ -10,6 +10,8 @@ const HAUNT := "mothkin"        # haunted levels: a Mothkin hole (SeanceHoles)
 
 var _board: SeanceBoard
 var _grid: SeanceGridView
+var _backdrop: GameBackdrop
+var _sparkles: SparkleBurst
 var _locked := false
 var _boosters_used := false
 var _wrong_ghost := false
@@ -95,9 +97,18 @@ func _refresh() -> void:
 		_win()
 
 
+func _process(_delta: float) -> void:
+	# The table sits under the board wherever the layout puts it.
+	var r := _grid.get_global_rect()
+	if _backdrop.focus != r:
+		_backdrop.focus = r
+
+
 func _win() -> void:
 	_locked = true
 	Audio.play("win")
+	_sparkles.burst(_grid.get_global_rect().get_center(), 90)
+	_sparkles.shower(40)
 	var perfect := not _boosters_used and not _wrong_ghost
 	_message.text = "Perfect séance!" if perfect else "All ghosts at rest!"
 	_message.visible = true
@@ -206,10 +217,8 @@ func _flash(text: String) -> void:
 
 
 func _build_ui() -> void:
-	var bg := ColorRect.new()
-	bg.color = UiTheme.DARK
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	_backdrop = GameBackdrop.make("seance")
+	add_child(_backdrop)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -221,10 +230,13 @@ func _build_ui() -> void:
 	margin.add_child(layout)
 
 	# Left: title, rules, back.
+	var left_panel := PanelContainer.new()
+	left_panel.add_theme_stylebox_override("panel", InfoPanel.style())
+	layout.add_child(left_panel)
 	var left := VBoxContainer.new()
-	left.custom_minimum_size.x = 430
+	left.custom_minimum_size.x = 400
 	left.add_theme_constant_override("separation", 22)
-	layout.add_child(left)
+	left_panel.add_child(left)
 	left.add_child(ModalPanel.button("< Back", quit, Vector2(220, 80)))
 	_level_label = _label(40, UiTheme.GOLD)
 	left.add_child(_level_label)
@@ -262,6 +274,9 @@ func _build_ui() -> void:
 	_autox_ad_btn.visible = false
 	right.add_child(_autox_ad_btn)
 	right.add_child(ModalPanel.button("Clear board", _on_clear, Vector2(320, 84)))
+
+	_sparkles = SparkleBurst.new()
+	add_child(_sparkles)
 
 	_message = _label(88, UiTheme.GOLD)
 	_message.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

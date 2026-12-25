@@ -29,6 +29,8 @@ var _brew_time := 0.0
 
 var _bottle_rows: VBoxContainer
 var _bottle_views: Array[PotionBottleView] = []
+var _fx: _PourFx
+var _sparkles: SparkleBurst
 var _level_label: Label
 var _coins_label: Label
 var _undo_btn: Button
@@ -97,8 +99,10 @@ func _on_bottle_pressed(i: int) -> void:
 	elif _selected == i:
 		_selected = -1
 	elif _board.can_pour(_selected, i):
+		var colour: Color = PotionBottleView.PALETTE[_board.bottles[_selected].back()]
 		_history.append([_selected, i, _board.pour(_selected, i)])
 		_bottle_views[_selected].tilt_toward(signf(i - _selected))
+		_fx.pour(_bottle_views[_selected], _bottle_views[i], colour)
 		Audio.play("pour", randf_range(0.95, 1.08))
 		if not PotionBlots.reveal(_board, _hidden).is_empty():
 			Audio.play("blop", randf_range(0.95, 1.1))
@@ -123,6 +127,8 @@ func _win() -> void:
 	_selected = -1
 	_refresh()
 	_show_message("Solved!" if _boosters_used else "Perfect!", 0.0)
+	_sparkles.burst(_sparkles.size / 2.0, 90)
+	_sparkles.shower(40)
 	get_tree().create_timer(WIN_DELAY).timeout.connect(finish.bind(true, not _boosters_used))
 
 
@@ -256,10 +262,7 @@ func _hide_message() -> void:
 
 
 func _build_ui() -> void:
-	var bg := ColorRect.new()
-	bg.color = Color("1b1424")
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	add_child(GameBackdrop.make("lab"))
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -290,6 +293,10 @@ func _build_ui() -> void:
 	_bottle_rows = VBoxContainer.new()
 	_bottle_rows.add_theme_constant_override("separation", 70)
 	center.add_child(_bottle_rows)
+	var shelves := _Shelves.new()
+	shelves.rows = _bottle_rows
+	center.add_child(shelves)
+	center.move_child(shelves, 0)
 
 	var side_panel := VBoxContainer.new()
 	side_panel.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -303,6 +310,11 @@ func _build_ui() -> void:
 	_bottle_ad_btn.visible = false
 	side_panel.add_child(_bottle_ad_btn)
 	side_panel.add_child(_make_button("Restart", _on_restart))
+
+	_fx = _PourFx.new()
+	add_child(_fx)
+	_sparkles = SparkleBurst.new()
+	add_child(_sparkles)
 
 	_message = _make_label(96)
 	_message.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -329,3 +341,71 @@ func _make_button(text: String, on_pressed: Callable) -> Button:
 	b.add_theme_font_size_override("font_size", 30)
 	b.pressed.connect(on_pressed)
 	return b
+
+
+## A wooden shelf under each row of bottles, with brackets into the wall.
+class _Shelves extends Control:
+	var rows: VBoxContainer
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(_delta: float) -> void:
+		queue_redraw()   # rows move when bottles are added
+
+	func _draw() -> void:
+		if rows == null:
+			return
+		var me := get_global_transform().affine_inverse()
+		for row in rows.get_children():
+			var r: Rect2 = (row as Control).get_global_rect()
+			var y := (me * Vector2(0, r.end.y)).y - 8.0
+			var x0 := (me * r.position).x - 46.0
+			var x1 := (me * r.end).x + 46.0
+			for bx in [x0 + 40.0, x1 - 52.0]:
+				draw_colored_polygon(PackedVector2Array([Vector2(bx, y + 20), Vector2(bx + 12, y + 20),
+						Vector2(bx + 12, y + 70), Vector2(bx, y + 40)]), Color("3a2a20"))
+			draw_rect(Rect2(x0, y + 26, x1 - x0, 10), Color(0, 0, 0, 0.3))
+			draw_rect(Rect2(x0, y, x1 - x0, 24), Color("4e3829"))
+			draw_rect(Rect2(x0, y, x1 - x0, 6), Color("7a5a40"))
+			for k in int((x1 - x0) / 90.0):
+				draw_line(Vector2(x0 + 40 + k * 90, y + 10), Vector2(x0 + 70 + k * 90, y + 12), Color(0, 0, 0, 0.15), 2.0)
+
+
+## Streams of potion arcing from one bottle's mouth into another's.
+class _PourFx extends Control:
+	const TIME := 0.32
+	var _streams: Array = []   # [from view, to view, colour, start time]
+	var _t := 0.0
+
+	func _ready() -> void:
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func pour(from: PotionBottleView, to: PotionBottleView, colour: Color) -> void:
+		_streams.append([from, to, colour, _t])
+
+	func _process(delta: float) -> void:
+		_t += delta
+		_streams = _streams.filter(func(s): return _t - float(s[3]) < TIME and is_instance_valid(s[0]) and is_instance_valid(s[1]))
+		queue_redraw()
+
+	func _draw() -> void:
+		var me := get_global_transform().affine_inverse()
+		for s in _streams:
+			var k: float = (_t - float(s[3])) / TIME
+			var a: Vector2 = me * (s[0] as PotionBottleView).mouth_global()
+			var b: Vector2 = me * (s[1] as PotionBottleView).mouth_global() + Vector2(0, 30)
+			var top := Vector2((a.x + b.x) / 2.0, minf(a.y, b.y) - 90.0)
+			var pts := PackedVector2Array()
+			var start := clampf(k * 1.6 - 0.6, 0.0, 1.0)   # the tail follows the head
+			var end := clampf(k * 1.6, 0.0, 1.0)
+			for j in 17:
+				var t := lerpf(start, end, j / 16.0)
+				pts.append(a.lerp(top, t).lerp(top.lerp(b, t), t))
+			var col: Color = s[2]
+			if pts.size() > 1:
+				draw_polyline(pts, Color(col, 0.35), 16.0, true)
+				draw_polyline(pts, col, 8.0, true)
+				draw_circle(pts[pts.size() - 1], 6.0, col)
+
