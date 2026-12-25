@@ -61,6 +61,8 @@ var W := 10.0
 var D := 10.0
 var H := 4.5
 var outdoor := false
+var _shell_tex: Array = [null, null]     # [haunted, restored] shell art this frame
+const SHADOW_RINGS := 6
 
 var _done: Dictionary = {}
 var _decor: Dictionary = {}
@@ -481,10 +483,7 @@ func _draw() -> void:
 				_draw_prop(t)
 			"remove":
 				_draw_clutter(t)
-	# Haunted → restored mood, over the whole diorama.
-	var hull := _shell_outline()
-	draw_colored_polygon(hull, Color(0.04, 0.03, 0.12, 0.5 * (1.0 - p)))
-	draw_colored_polygon(hull, Color(UiTheme.GOLD, 0.06 * p))
+	_draw_mood(p)
 	if _ghost_alpha > 0.0 and room.has("ghost_pos"):
 		var gp := Iso.to_screen(_v3(room.ghost_pos)) + Vector2(0, sin(_t * 2.0) * 12.0)
 		GhostArt.draw(self, gp, 0.7, false, 0.85 * _ghost_alpha, room.get("ghost", ""), "haunted")
@@ -622,6 +621,22 @@ func _draw_beams(p: float) -> void:
 	draw_colored_polygon(Iso.poly([Vector3(0, 0, zt), Vector3(0, D, zt), Vector3(0, D, zt + 0.22), Vector3(0, 0, zt + 0.22)]), wood.darkened(0.2))
 
 
+## Haunted → restored mood, over the whole diorama. A painted garden's hedges don't
+## fill the room's box, so outdoors the darkening takes the painting's own shape (the
+## shell drawn as a near-black mask) and the gold warmth is left out.
+func _draw_mood(p: float) -> void:
+	if outdoor and (_shell_tex[0] or _shell_tex[1]):
+		var dark := 0.5 * (1.0 - p)
+		if _shell_tex[0]:
+			draw_texture_rect(_shell_tex[0], _bounds, false, Color(0.04, 0.03, 0.12, dark * (1.0 - p if _shell_tex[1] else 1.0)))
+		if _shell_tex[1]:
+			draw_texture_rect(_shell_tex[1], _bounds, false, Color(0.04, 0.03, 0.12, dark * p))
+		return
+	var hull := _shell_outline()
+	draw_colored_polygon(hull, Color(0.04, 0.03, 0.12, 0.5 * (1.0 - p)))
+	draw_colored_polygon(hull, Color(UiTheme.GOLD, 0.06 * p))
+
+
 ## Returns false when there's no shell art yet (placeholder shell is drawn instead).
 func _draw_shell_art(p: float) -> bool:
 	var haunted := _texture("%s_shell_haunted.png" % room.id)
@@ -633,6 +648,7 @@ func _draw_shell_art(p: float) -> bool:
 		restored = _texture("%s_shell_restored_%d.png" % [room.id, _style(wall) + 1])
 	if restored == null:
 		restored = _texture("%s_shell_restored.png" % room.id)
+	_shell_tex = [haunted, restored]
 	if haunted == null and restored == null:
 		return false
 	if haunted:
@@ -963,9 +979,13 @@ func _draw_hanging_shadows() -> void:
 		var sz := _v3(l[0].size)
 		var a: float = l[1]
 		var c := Iso.to_screen(Vector3(at.x + sz.x * 0.5, at.y + sz.y * 0.5, 0))
-		var r := (sz.x + sz.y) * 0.3
-		draw_colored_polygon(GhostArt._ellipse(c, Vector2(r * Iso.TILE_W, r * Iso.TILE_H)), Color(0, 0, 0, 0.22 * a))
-		draw_colored_polygon(GhostArt._ellipse(c, Vector2(r * Iso.TILE_W, r * Iso.TILE_H) * 0.6), Color(UiTheme.GOLD, 0.10 * a))
+		var r := Vector2(Iso.TILE_W, Iso.TILE_H) * (sz.x + sz.y) * 0.3
+		# Stacked rings fade out to the rim, so it reads as soft light, not a grey disc
+		# (it shows on pale rugs too).
+		for k in SHADOW_RINGS:
+			var s := 1.0 - float(k) / SHADOW_RINGS * 0.7
+			draw_colored_polygon(GhostArt._ellipse(c, r * s), Color(0, 0, 0, 0.22 / SHADOW_RINGS * 0.75 * a))
+		draw_colored_polygon(GhostArt._ellipse(c, r * 0.55), Color(UiTheme.GOLD, 0.11 * a))
 
 
 ## Hanging from the ceiling: raised, not against a wall, and named like a light

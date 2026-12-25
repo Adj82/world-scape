@@ -40,7 +40,7 @@ python game/tools/make_music.py [track]   # regenerate placeholder music loops; 
 python game/tools/make_art_guides.py               # art guides + art_guides/manifest.json (slow: run in the background)
 python game/tools/make_flow_task.py plan|<part>    # the art plan: build art_guides/upload/part<N>/ for Google Flow (part 5 = the cast)
 godot --path game -s res://tools/render_cast.gd    # cast guide pictures for part 5 (art_guides/cast/; needs a window)
-python game/tools/collect_art.py <part> [--dry]    # newest Downloads -> art_inbox/ -> cut out into assets/art/rooms/
+python game/tools/collect_art.py <part> [--dry]    # newest Downloads -> art_inbox/ -> cut out into assets/art/rooms/ (skips pictures an earlier part collected)
 python game/tools/cutout.py --lossy-all            # set every art file's Godot import to lossy WebP (cutout does it for new art)
 godot --path game --headless -s res://tools/gen_seance_levels.gd  # REGENERATES Séance levels.json (changes everyone's levels)
 ```
@@ -101,7 +101,7 @@ Size and difficulty curves (GDD §7) live in each game's generator or levels cla
 - M5 groundwork: the Ads system (stub plus an untested AdMob adapter), ×2 coins, the daily gift, Android and Windows export presets (`export_presets.cfg`; credentials only in `.godot/export_credentials.cfg`), and a placeholder icon and splash. The guide is `docs/ANDROID_BUILD.md`; the privacy policy and store listing drafts are in `docs/`.
 
 Not built yet:
-- Real art beyond the Foyer (`docs/ART_STYLE.md`, `docs/CHARACTERS.md`, `docs/prompts/descriptions/` hold what every file shows; `make_flow_task.py` turns them into 4 Flow parts, plus part 5 for the cast from `docs/prompts/characters.md`), and real audio (`docs/AUDIO.md`)
+- Real art for the Attic, Ballroom and cast (Foyer, Kitchen, Library, Music Room, Nursery and Garden are painted; `docs/ART_STYLE.md`, `docs/CHARACTERS.md`, `docs/prompts/descriptions/` hold what every file shows; `make_flow_task.py` turns them into 4 Flow parts, plus part 5 for the cast from `docs/prompts/characters.md`), and real audio (`docs/AUDIO.md`)
 - Testing AdMob on a device, UMP consent, real ad ids and package name, a hosted privacy policy
 - The lore and collectibles (`docs/LORE.md`, `mansion/data/lore.json`), and the ideas in `docs/CONTENT_PLAN.md`
 

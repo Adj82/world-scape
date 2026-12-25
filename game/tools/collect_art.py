@@ -10,6 +10,7 @@ guide (aspect ratio and where the non-magenta shapes are), so a skipped or extra
 download can't silently shift everything. Then runs cutout.py (rooms) or
 split_batch.py (sheets) on each.
 """
+import hashlib
 import json
 import os
 import shutil
@@ -42,6 +43,11 @@ def aspect(path):
         return im.width / im.height
 
 
+def _md5(path):
+    with open(path, "rb") as f:
+        return hashlib.md5(f.read()).hexdigest()
+
+
 def iou(a, b):
     u = (a | b).sum()
     return (a & b).sum() / u if u else 0.0
@@ -64,7 +70,13 @@ def main():
     cands = sorted((os.path.join(src, f) for f in os.listdir(src)
                     if f.lower().endswith(EXTS) and os.path.getmtime(os.path.join(src, f)) > since),
                    key=os.path.getmtime)
-    print(f"{len(cands)} new pictures in {src} for {len(jobs)} jobs")
+    # Parts are often built together, so an earlier part's downloads are "new" too: drop
+    # any picture already copied into art_inbox/ (same bytes) by an earlier collection.
+    seen = {_md5(os.path.join(INBOX, f)) for f in os.listdir(INBOX)} if os.path.isdir(INBOX) else set()
+    done = [c for c in cands if _md5(c) in seen]
+    cands = [c for c in cands if c not in done]
+    print(f"{len(cands)} new pictures in {src} for {len(jobs)} jobs"
+          + (f" ({len(done)} skipped: already collected by an earlier part)" if done else ""))
     if not cands:
         sys.exit(1)
 
