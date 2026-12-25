@@ -12,6 +12,8 @@ const MUSIC := ["mansion", "potion_sort", "seance", "cursed_vines", "finale"]
 const SFX := ["tap", "pour", "chime", "error", "swish", "coin", "win", "sparkle", "ghost",
 	"fanfare", "unlock", "page", "daily", "reward",
 	"tick", "note", "creak", "tinkle", "rustle", "knock", "boing", "shutter", "bong"]
+## Tracks that grow in layers: <track>_layer1 .. _layerN play in sync on top.
+const LAYERED := {"mansion": 8}
 const MUSIC_DIR := "res://assets/audio/music/"
 const SFX_DIR := "res://assets/audio/sfx/"
 ## Placeholder WAV loops are 30-45 s, mono 22050 Hz, under 2 MB. Real tracks
@@ -24,6 +26,7 @@ var _failures := 0
 
 func _initialize() -> void:
 	_test_music_files()
+	_test_layer_files()
 	_test_sfx_files()
 	await _test_music_system()
 	if _failures:
@@ -74,6 +77,25 @@ func _test_music_files() -> void:
 			_check(fmt == [1, 22050, 16], "%s is mono 22050 Hz 16-bit (got %s)" % [path, fmt])
 		else:
 			_check(bool(s.get("loop")), "%s imports with loop on" % path)
+
+
+func _test_layer_files() -> void:
+	for track in LAYERED:
+		var base: AudioStream = load(_find(MUSIC_DIR, track))
+		for i in range(1, LAYERED[track] + 1):
+			var name := "%s_layer%d" % [track, i]
+			var path := _find(MUSIC_DIR, name)
+			_check(path != "", "layer '%s' exists" % name)
+			if path == "":
+				continue
+			var s: AudioStream = load(path)
+			_check(s != null and base != null and absf(s.get_length() - base.get_length()) < 0.001,
+				"%s is exactly as long as %s" % [name, track])
+			if s is AudioStreamWAV:
+				_check((s as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD, "%s imports with loop_mode Forward" % path)
+				_check(_wav_format(path) == [1, 22050, 16], "%s is mono 22050 Hz 16-bit" % path)
+				_check(FileAccess.get_file_as_bytes(path).size() <= WAV_MUSIC.max_bytes, "%s is at most 2 MB" % path)
+		_check(_find(MUSIC_DIR, "%s_layer%d" % [track, LAYERED[track] + 1]) == "", "%s has exactly %d layers" % [track, LAYERED[track]])
 
 
 func _test_sfx_files() -> void:
@@ -187,6 +209,24 @@ func _test_music_system() -> void:
 	_check(AudioServer.get_bus_volume_db(bus) < base - 5.0, "'win' ducks the music")
 	await create_timer(1.6).timeout
 	_check(absf(AudioServer.get_bus_volume_db(bus) - base) < 0.1, "music comes back after the duck")
+
+	# Layers: the hub music plays its stems in sync and fades them in.
+	var sync: AudioStream = audio._music_stream("mansion")
+	_check(sync is AudioStreamSynchronized and (sync as AudioStreamSynchronized).stream_count == LAYERED.mansion + 1,
+		"'mansion' plays as a base plus %d synced layers" % LAYERED.mansion)
+	if sync is AudioStreamSynchronized:
+		var ss := sync as AudioStreamSynchronized
+		audio.set_music_layers("mansion", 3, 0.0)
+		var ok := true
+		for i in range(1, ss.stream_count):
+			var db := ss.get_sync_stream_volume(i)
+			ok = ok and ((db > -0.1) if i <= 3 else (db < -60.0))
+		_check(ok and ss.get_sync_stream_volume(0) > -0.1, "set_music_layers(3) makes exactly layers 1-3 audible")
+		audio.set_music_layers("mansion", 5, 0.3)
+		await create_timer(0.5).timeout
+		_check(ss.get_sync_stream_volume(5) > -0.1 and ss.get_sync_stream_volume(6) < -60.0, "layers fade in over time")
+		audio.set_music_layers("mansion", 0, 0.0)
+		_check(audio.get_music_layers("mansion") == 0, "layers can all be switched off")
 
 	# Muffle: a low-pass on the Music bus, cleared by every new scene.
 	audio.set_muffle(1.0, 0.0)

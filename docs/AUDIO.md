@@ -45,11 +45,29 @@ All tracks are gentle, with soft attacks, warm low-mids and nothing piercing abo
 
 | Track | Plays on | Mood | Tempo / meter | Key | Instruments | Placeholder length |
 |---|---|---|---|---|---|---|
-| `mansion` | Mansion view, map, menus | Cozy-spooky. Starts minor and mysterious, opens into major and homely. The main theme of the game. | ~72 BPM, **3/4 waltz** | A minor → C major | Music box / celesta melody, soft string pad, gentle bass on beat 1 | 40 s (16 bars) |
+| `mansion` | Mansion view, map, menus | Cozy-spooky. Starts minor and mysterious, opens into major and homely. The main theme of the game. **Grows in layers** (below). | ~72 BPM, **3/4 waltz** | A minor → C major | Base: music box melody over a soft pad. Layers add the rest | 40 s (16 bars) |
 | `potion_sort` | Potion Sort | Playful, plucky, bubbly. A cheerful witch's kitchen. | ~120 BPM, 4/4 | C major | Pizzicato, plucked melody, bubble "bloops", light pad | 32 s |
 | `seance` | Séance | Mysterious, airy, slow, thoughtful. Candles and a crystal ball. Calm enough to think over. | ~54 BPM, 4/4, floating | D minor (Dorian colour) | Glass bells, long pads, breathy "ooh" voice, low drone | 36 s |
 | `cursed_vines` | Cursed Vines | Light, bouncy, a little sneaky tension. Something rustles in the garden. | ~104 BPM, 4/4, staccato | E minor (B7 turnarounds) | Staccato pluck melody, bouncy root-fifth bass, soft shaker | 37 s |
 | `finale` | Room restored and ghost freed moments, end of the mansion (called explicitly) | Warm, hopeful, fuller, a little emotional. "Home again." | ~76 BPM, 4/4 | D major | Flute or warm lead, strings, celesta arpeggios, bells | 38 s |
+
+### The house music grows (layered `mansion`)
+
+The hub theme gains **one instrument per freed ghost**, so progress is something you can hear. `mansion` is only the base. `mansion_layer1` … `mansion_layer8` play in perfect sync on top of it, and the code fades each one in when its room's ghost is freed (`Audio.set_music_layers`). After the finale all eight play. Each layer is that ghost's own instrument (their leitmotif colour, docs/INSPIRATION.md A1):
+
+| File | Joins when freed | Instrument (placeholder) |
+|---|---|---|
+| `mansion` | always | Music box melody alone over a soft pad: the lonely, sleeping house |
+| `mansion_layer1` | Foyer (the Doorkeeper) | Low warm horn holding each bar's root |
+| `mansion_layer2` | Kitchen (the Cook) | Plucked strings on the waltz's "pah-pah" |
+| `mansion_layer3` | Library (the Scholar) | Harpsichord broken chords on the off-beats |
+| `mansion_layer4` | Music Room (the Musician) | Violin countermelody under the tune |
+| `mansion_layer5` | Nursery (Pip) | Toy piano echoing the tune an octave up |
+| `mansion_layer6` | Garden (the Gardener) | Accordion breathing the chords |
+| `mansion_layer7` | Attic (the Lady) | Glass harmonica, one high note per bar |
+| `mansion_layer8` | Ballroom (the ball) | Harp sweeping up each bar |
+
+**Rules for real stems:** every stem is exactly as long as `mansion` (same tempo, same bars; the test checks this), exported from one session with the master bus untouched, so they add up to the full mix. Each stem should sound OK on top of the base alone, because players hear them in order (base + 1, base + 1 + 2, …). Keep the base itself complete and musical: it plays alone for the whole first room.
 
 **Length of real tracks:** aim for **60–120 s** per loop, because longer loops feel less repetitive in long sessions. The test allows 30–180 s for OGG.
 

@@ -6,7 +6,8 @@ extends Control
 ##
 ## The living house: restored items answer a tap with a sound (DecorReactions),
 ## each repair plays the next note of a rising scale, a haunted room's music
-## is muffled (Audio.set_muffle), a freed room gets a before/after photo
+## is muffled (Audio.set_muffle), each freed ghost adds an instrument to the
+## house music (Audio.set_music_layers), a freed room gets a before/after photo
 ## (PhotoAlbum), and the stopped Foyer clock strikes midnight at the finale.
 
 const HUD_HEIGHT := 124.0
@@ -27,6 +28,8 @@ var _chip: Button              # "Change look" next to a tapped decor item
 
 func _ready() -> void:
 	_rooms = MansionData.rooms()
+	# The house music has one more instrument for every freed ghost.
+	Audio.set_music_layers("mansion", MansionData.rooms_restored(GameState.completed_tasks), 0.0)
 	_build_ui()
 	_current = MansionData.current_room_index(GameState.completed_tasks)
 	_show_room(_current, false)
@@ -100,6 +103,7 @@ func _do_task(task_id: String) -> void:
 func _room_completed(index: int) -> void:
 	Audio.play("ghost")
 	Audio.play("fanfare")
+	Audio.set_music_layers("mansion", MansionData.rooms_restored(GameState.completed_tasks))   # their instrument joins in
 	await get_tree().create_timer(1.6).timeout     # let the ghost fade out
 	await DialoguePopup.play(self, _rooms[index].get("freed", []), false, "freed").closed
 	if index + 1 < _rooms.size():   # the last room's photo comes after the finale

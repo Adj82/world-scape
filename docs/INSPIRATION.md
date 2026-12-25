@@ -3,7 +3,7 @@
 > What 60 games in and around our genre do well, and what we could borrow **without changing the core rhythm**: play a puzzle → earn ★ → restore the mansion. Written 2026-12-25.
 > Every idea has a code (M1, P3, …) so the team can answer "yes / no / later" per idea. Nothing here is decided. Ideas we agree on move into `CONTENT_PLAN.md`, `STORY.md` or `AUDIO.md`.
 >
-> **Chosen 2026-12-25:** the living house, stopped clocks, the Mischiefs and music that grows. **Built:** G5 stopped clocks, H2 before/after photos (no share button yet), D2 interactive decor, A5 muffled haunted music, A6 rising restore notes (STORY.md, "The living house"). **Next:** A1/A2 music that grows, then M1/H1 the Mischiefs (designs first).
+> **Chosen 2026-12-25:** the living house, stopped clocks, the Mischiefs and music that grows. **Built:** G5 stopped clocks, H2 before/after photos (no share button yet), D2 interactive decor, A5 muffled haunted music, A6 rising restore notes (STORY.md, "The living house"), A2 layered hub music with A1-style ghost instruments (AUDIO.md, "The house music grows"). **Next:** M1/H1 the Mischiefs (designs first).
 
 **How to read the ratings**
 - **Fit**: 🟢 adds to the loop without changing it · 🟡 adds a small new step · 🔴 changes the rhythm (listed only to say no)

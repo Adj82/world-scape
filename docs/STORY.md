@@ -81,7 +81,7 @@ Every clock in the house stopped at **11:59** on the ball night (LORE.md timelin
 
 ### The living house
 
-Restored rooms answer back: tapping a restored item makes it wobble, rock or swing with its own sound (the clock ticks, instruments play a little phrase, lights flare). Each repair plays the next note of a rising scale, so a room "tunes up" as it's restored. A haunted room's music sounds muffled, as if through a wall, and clears as the room is restored. When a ghost is freed, Wisp takes a before/after photo: the "before" is an old sepia print with the ghost still in it. Photos live in the album (Map, then Photos).
+Restored rooms answer back: tapping a restored item makes it wobble, rock or swing with its own sound (the clock ticks, instruments play a little phrase, lights flare). Each repair plays the next note of a rising scale, so a room "tunes up" as it's restored. A haunted room's music sounds muffled, as if through a wall, and clears as the room is restored. The house music itself grows: at first a music box plays alone, and every freed ghost adds their own instrument to it (the Doorkeeper's horn, the Cook's plucked strings, the Scholar's harpsichord, the Musician's violin, Pip's toy piano, the Gardener's accordion, the Lady's glass harmonica, then a harp for the ball). When a ghost is freed, Wisp takes a before/after photo: the "before" is an old sepia print with the ghost still in it. Photos live in the album (Map, then Photos).
 
 ## Future chapters (Phase 3 ideas)
 

@@ -15,6 +15,11 @@ extends Node
 ## enters the tree, so an explicit play_music() (e.g. "finale") lasts until
 ## the player changes screen. Every Button in the game clicks automatically.
 ##
+## Layers: a track with stems <track>_layer1, _layer2 ... next to it plays
+## them all in sync (AudioStreamSynchronized) on top of <track> itself, and
+## set_music_layers(track, n) makes the first n audible, fading. The hub
+## music grows this way, one instrument per freed ghost (tools/make_music.py).
+##
 ## Muffle: set_muffle(0..1) puts a low-pass filter on the Music bus, so a
 ## haunted room's music sounds as if it plays behind a wall; the hub sets it
 ## from the room's progress and every new scene clears it.
@@ -34,6 +39,8 @@ const DUCK_HOLD := 0.9
 const DUCK_RELEASE := 0.6
 const MUFFLE_HZ := 1100.0                 # low-pass cutoff at muffle 1 (a fully haunted room)
 const CLEAR_HZ := 20000.0                 # ... and at muffle 0
+const MAX_LAYERS := 16
+const LAYER_FADE := 3.0                   # seconds for a layer to fade in or out
 
 ## Track the hub (and any non-mini-game screen) plays. The mansion view can
 ## set this to "finale" once the whole mansion is restored.
@@ -56,6 +63,9 @@ var _music_base_db := MUSIC_VOLUME_DB     # Music bus level when not ducked
 var _lowpass: AudioEffectLowPassFilter
 var _muffle := 0.0
 var _muffle_tween: Tween
+var _layers: Dictionary = {}              # track -> how many layers are audible
+var _layer_gain: Dictionary = {}          # "track:index" -> 0..1 gain now
+var _layer_tweens: Dictionary = {}        # "track:index" -> Tween
 
 
 func _ready() -> void:
@@ -163,6 +173,47 @@ func duck(hold: float = DUCK_HOLD) -> void:
 	_duck.tween_method(set_db, low, _music_base_db, DUCK_RELEASE)
 
 
+## Make the first `count` layers of a layered track audible (the rest fade
+## out). Works before the track plays too: it starts at that mix.
+func set_music_layers(track: String, count: int, fade: float = LAYER_FADE) -> void:
+	_layers[track] = maxi(0, count)
+	var stream: AudioStream = _music_streams.get(track)
+	if not stream is AudioStreamSynchronized:
+		return
+	var sync := stream as AudioStreamSynchronized
+	for i in range(1, sync.stream_count):
+		_fade_layer(track, sync, i, 1.0 if i <= count else 0.0, fade)
+
+
+func get_music_layers(track: String) -> int:
+	return _layers.get(track, 0)
+
+
+## How many layer stems a track has (0 for a plain track).
+func layer_count(track: String) -> int:
+	var n := 0
+	while n < MAX_LAYERS and _find(MUSIC_DIR, "%s_layer%d" % [track, n + 1]) != "":
+		n += 1
+	return n
+
+
+func _fade_layer(track: String, sync: AudioStreamSynchronized, i: int, to: float, time: float) -> void:
+	var key := "%s:%d" % [track, i]
+	if _layer_tweens.get(key):
+		(_layer_tweens[key] as Tween).kill()
+	var set_gain := func(g: float) -> void:
+		_layer_gain[key] = g
+		sync.set_sync_stream_volume(i, linear_to_db(maxf(g, 0.0001)))
+	var from: float = _layer_gain.get(key, 0.0)
+	if time <= 0.0 or is_equal_approx(from, to):
+		set_gain.call(to)
+		_layer_tweens.erase(key)
+		return
+	var tw := create_tween()
+	tw.tween_method(set_gain, from, to, time)
+	_layer_tweens[key] = tw
+
+
 ## 0 = clear, 1 = muffled as if through a wall. Eases there over `time` s.
 func set_muffle(amount: float, time: float = 0.8) -> void:
 	amount = clampf(amount, 0.0, 1.0)
@@ -232,8 +283,28 @@ func _music_stream(track: String) -> AudioStream:
 		var s: AudioStream = load(path) if path != "" else null
 		if s:
 			_make_looping(s)
+			var layers := layer_count(track)
+			if layers > 0:
+				s = _layered(track, s, layers)
 		_music_streams[track] = s
 	return _music_streams[track]
+
+
+## The base track plus its layer stems, mixed in sync; stem 0 is the base.
+func _layered(track: String, base: AudioStream, layers: int) -> AudioStreamSynchronized:
+	var sync := AudioStreamSynchronized.new()
+	sync.stream_count = layers + 1
+	sync.set_sync_stream(0, base)
+	sync.set_sync_stream_volume(0, 0.0)
+	var on: int = _layers.get(track, 0)
+	for i in range(1, layers + 1):
+		var stem: AudioStream = load(_find(MUSIC_DIR, "%s_layer%d" % [track, i]))
+		_make_looping(stem)
+		sync.set_sync_stream(i, stem)
+		var g := 1.0 if i <= on else 0.0
+		_layer_gain["%s:%d" % [track, i]] = g
+		sync.set_sync_stream_volume(i, linear_to_db(maxf(g, 0.0001)))
+	return sync
 
 
 ## The .import files already loop the shipped WAVs; this also covers real

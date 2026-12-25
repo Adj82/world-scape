@@ -11,6 +11,13 @@ core/audio.gd also forces looping at runtime. Replace these with real music
 later by keeping the same names (see docs/AUDIO.md).
 
 Format: mono, 22050 Hz, 16-bit WAV, peak about -6 dBFS (sits under the SFX).
+
+The hub music grows with the house: "mansion" is only the base (a lonely
+music box over a soft pad), and mansion_layer1 ... mansion_layer8 each add
+one freed ghost's instrument, in room order (LAYERS below). The stems share
+one scale, so all nine together peak at -6 dBFS; core/audio.gd plays them in
+sync and fades layers in. Run  python game/tools/make_music.py mansion  to
+rebuild just the stems (a few minutes).
 """
 import math
 import os
@@ -149,6 +156,13 @@ def tick(seed, length=0.025):
     return tuple(out)
 
 
+HARPSICHORD = ((1, 1.0, 0.5), (2, 0.7, 0.35), (3, 0.5, 0.25), (4, 0.35, 0.18), (5, 0.25, 0.12), (6, 0.15, 0.08))
+TOY_PIANO = ((1, 1.0, 0.45), (3.9, 0.3, 0.15), (6.1, 0.1, 0.08))
+HARP = ((1, 1.0, 0.9), (2, 0.4, 0.45), (3, 0.12, 0.25))
+HORN = ((1, 1.0), (2, 0.5), (3, 0.25), (4, 0.1))
+STRING = ((1, 1.0), (2, 0.5), (3, 0.33), (4, 0.2), (5, 0.12))
+REED = ((1, 1.0), (2, 0.6), (3, 0.45), (4, 0.3), (5, 0.2), (6, 0.12))
+GLASS_HARMONICA = ((1, 1.0), (2, 0.08))
 MUSICBOX = ((1, 1.0, 1.1), (2, 0.35, 0.5), (3, 0.12, 0.25), (4.2, 0.06, 0.12))
 CELESTA = ((1, 1.0, 0.7), (2, 0.25, 0.35), (3, 0.07, 0.18))
 GLASS = ((1, 1.0, 2.2), (2.76, 0.22, 0.9), (5.4, 0.07, 0.4))
@@ -287,7 +301,7 @@ class Song:
                 s = sustained(hz(m), round(self.bar_len, 3), PAD, attack, release, detune=detune)
                 self.add(self.t(b), s, vol, send, jitter=0)
 
-    def render(self, wet=0.6, echo=None, cutoff=6500):
+    def render(self, wet=0.6, echo=None, cutoff=6500, normalize=True):
         send = self.send
         if echo:
             send = circular(lambda x: _echo(x, *echo), send, 6.0)
@@ -296,6 +310,8 @@ class Song:
         mixed = circular(lambda x: _lowpass(x, cutoff), mixed, 0.05)
         mean = sum(mixed) / len(mixed)             # remove any DC
         mixed = [v - mean for v in mixed]
+        if not normalize:
+            return mixed
         peak = max(1e-9, max(abs(v) for v in mixed))
         return [v * PEAK / peak for v in mixed]
 
@@ -310,25 +326,104 @@ def fifth(chord, lo):
 
 # ---------------------------------------------------------------- tracks
 
-def mansion():
-    """Slow 3/4 music-box waltz over a soft pad. A minor for the first half
-    (spooky), C major for the second (cozy), turning back on E."""
+def _mansion_song(seed):
     Am, Dm, E, F, C, G = ["A", "C", "E"], ["D", "F", "A"], ["E", "G#", "B"], \
         ["F", "A", "C"], ["C", "E", "G"], ["G", "B", "D"]
-    s = Song(72, 3, [Am, Am, Dm, E, Am, F, Dm, E, C, G, Am, F, C, G, F, E], seed=1)
+    return Song(72, 3, [Am, Am, Dm, E, Am, F, Dm, E, C, G, Am, F, C, G, F, E], seed=seed)
+
+
+MANSION_MELODY = [
+    "E5:1 A5:1 C6:1", "B5:2 A5:1", "F5:1 A5:1 D6:1", "C6:1 B5:1 G#5:1",
+    "A5:2 E5:1", "F5:1 A5:1 C6:1", "D6:1.5 C6:.5 A5:1", "B5:2 G#5:1",
+    "E6:1 D6:1 C6:1", "D6:2 B5:1", "C6:1 A5:1 E5:1", "A5:1 C6:1 F6:1",
+    "G5:1 C6:1 E6:1", "D6:1.5 B5:.5 G5:1", "A5:1 C6:1 A5:1", "G#5:2 B5:1",
+]
+# The violin's slow line under the melody: one chord tone per bar.
+MANSION_VIOLIN = ["C5", "E5", "D5", "B4", "C5", "C5", "A4", "G#4", "E5", "D5", "C5", "A4", "E5", "D5", "C5", "B4"]
+
+
+def mansion_base(s):
+    """The lonely house: the music box alone over a soft pad."""
     s.pad(55, 0.07, 0.5)
+    s.melody(MANSION_MELODY, musicbox, 0.26, 0.45)
+
+
+def layer_doorkeeper(s):
+    """Foyer: a low, warm horn holding each bar's root."""
     for b, ch in enumerate(s.chords):
-        s.add(s.t(b), decaying(hz(root(ch, 40)), 2.4, BASS, 0.01), 0.32, 0.12)
+        s.add(s.t(b), sustained(hz(root(ch, 40)), round(s.bar_len * 0.92, 3), HORN, 0.09, 0.5), 0.075, 0.15, jitter=0)
+
+
+def layer_cook(s):
+    """Kitchen: plucked strings on the waltz's 'pah-pah'."""
+    for b, ch in enumerate(s.chords):
         for beat in (1, 2):
             for m in voice(ch, 60):
-                s.add(s.t(b, beat), celesta(hz(m), 0), 0.05, 0.3)
-    s.melody([
-        "E5:1 A5:1 C6:1", "B5:2 A5:1", "F5:1 A5:1 D6:1", "C6:1 B5:1 G#5:1",
-        "A5:2 E5:1", "F5:1 A5:1 C6:1", "D6:1.5 C6:.5 A5:1", "B5:2 G#5:1",
-        "E6:1 D6:1 C6:1", "D6:2 B5:1", "C6:1 A5:1 E5:1", "A5:1 C6:1 F6:1",
-        "G5:1 C6:1 E6:1", "D6:1.5 B5:.5 G5:1", "A5:1 C6:1 A5:1", "G#5:2 B5:1",
-    ], musicbox, 0.26, 0.45)
-    return s.render(wet=0.7, echo=(s.beat * 1.5, 0.28))
+                s.add(s.t(b, beat), pluck(hz(m), 0), 0.08, 0.3)
+
+
+def layer_scholar(s):
+    """Library: a fussy harpsichord, broken chords on the off-beats."""
+    for b, ch in enumerate(s.chords):
+        notes = voice(ch, 64)
+        for k, beat in enumerate((0.5, 1.5, 2.5)):
+            s.add(s.t(b, beat), decaying(hz(notes[k % len(notes)]), 0.8, HARPSICHORD), 0.07, 0.3)
+
+
+def layer_musician(s):
+    """Music Room: a violin's slow countermelody under the music box."""
+    for b, name in enumerate(MANSION_VIOLIN):
+        s.add(s.t(b), sustained(hz(midi(name)), round(s.bar_len * 0.95, 3), STRING, 0.28, 0.6,
+                                vib=0.006, vib_rate=5.5), 0.055, 0.45, jitter=0)
+
+
+def layer_pip(s):
+    """Nursery: a toy piano echoing the tune an octave up, now and then."""
+    for b, text in enumerate(MANSION_MELODY):
+        notes, _ = parse_bar(text)
+        beat, _dur, m = notes[0] if b % 2 == 0 else notes[-1]
+        s.add(s.t(b, beat), decaying(hz(m + 12), 0.9, TOY_PIANO), 0.12, 0.5)
+
+
+def layer_gardener(s):
+    """Garden: an accordion breathing the chords, slightly out of tune (musette)."""
+    for b, ch in enumerate(s.chords):
+        for m in voice(ch, 57):
+            s.add(s.t(b), sustained(hz(m), round(s.bar_len * 0.85, 3), REED, 0.18, 0.4, detune=0.004), 0.03, 0.3, jitter=0)
+
+
+def layer_lady_attic(s):
+    """Attic: a glass harmonica, one high sustained note per bar."""
+    for b, ch in enumerate(s.chords):
+        top = voice(ch, 76)[-1]
+        s.add(s.t(b), sustained(hz(top), round(s.bar_len, 3), GLASS_HARMONICA, 0.6, 1.4), 0.04, 0.7, jitter=0)
+
+
+def layer_ball(s):
+    """Ballroom: a harp sweeping up each bar, so the house can dance."""
+    for b, ch in enumerate(s.chords):
+        notes = voice(ch, 55) + voice(ch, 67)
+        for k, m in enumerate(notes):
+            s.add(s.t(b, k * 0.5), decaying(hz(m), 1.6, HARP), 0.045, 0.35)
+
+
+## In room order: layer N plays once N rooms are restored.
+LAYERS = [layer_doorkeeper, layer_cook, layer_scholar, layer_musician,
+          layer_pip, layer_gardener, layer_lady_attic, layer_ball]
+
+
+def mansion_stems():
+    """[(name, samples)] for the base and every layer, sharing one scale."""
+    stems = []
+    for k, part in enumerate([mansion_base] + LAYERS):
+        s = _mansion_song(seed=1 + 100 * k)
+        part(s)
+        stems.append(s.render(wet=0.7, echo=(s.beat * 1.5, 0.28), normalize=False))
+        print("  rendered", "mansion" if k == 0 else "mansion_layer%d" % k)
+    full = [sum(v) for v in zip(*stems)]
+    scale = PEAK / max(1e-9, max(abs(v) for v in full))
+    names = ["mansion"] + ["mansion_layer%d" % (k + 1) for k in range(len(LAYERS))]
+    return [(n, [v * scale for v in st]) for n, st in zip(names, stems)]
 
 
 def potion_sort():
@@ -426,7 +521,7 @@ def finale():
 
 
 TRACKS = {
-    "mansion": mansion,
+    "mansion": mansion_stems,          # several files
     "potion_sort": potion_sort,
     "seance": seance,
     "cursed_vines": cursed_vines,
@@ -452,4 +547,6 @@ if __name__ == "__main__":
     import sys
     os.makedirs(OUT, exist_ok=True)
     for track in sys.argv[1:] or TRACKS:
-        save(track, TRACKS[track]())
+        result = TRACKS[track]()
+        for name, samples in result if track == "mansion" else [(track, result)]:
+            save(name, samples)
