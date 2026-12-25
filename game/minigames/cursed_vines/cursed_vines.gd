@@ -12,6 +12,7 @@ const GRID_PX := 880.0
 const WIN_DELAY := 1.4
 const BREW_NOTE_DELAY := 0.15
 const MIN_TAP_CELL_PX := 130.0   # max zoom lets a cell grow to about this size
+const HAUNT := "thistlewick"     # haunted levels: Thistlewick knots (VineKnots)
 
 var _board: VineBoard
 var _grid: VineGridView
@@ -49,7 +50,7 @@ func _ready() -> void:
 
 func start(p_level: int) -> void:
 	super(p_level)
-	_level_label.text = "Cursed Vines — Level %d" % level
+	_level_label.text = "Cursed Vines — Level %d" % level + ("\nHaunted" if haunted else "")
 	_candidates = _upcoming_tasks()
 	_pick = VineMasks.pick(level, _candidates)
 	if _pick.task_id != "":
@@ -110,10 +111,14 @@ func _poll_brew() -> void:
 	_locked = false
 	_message.visible = false
 	_board = board
+	if haunted:
+		_board.knots = VineKnots.pick(_board, level)
 	_grid.setup(_board, GRID_PX)
 	_area.set_content(_grid, _grid.custom_minimum_size)
 	_area.max_zoom = maxf(1.5, MIN_TAP_CELL_PX / _grid.cell_size())
 	_update_hud()
+	if haunted:
+		HauntedCard.show(self, HAUNT, "A Thistlewick tied knots in some vines. A knotted vine needs two pulls: the first one loosens it.")
 	# Pre-grow the next level (its silhouette may change if a task is bought first).
 	var next_mask: String = VineMasks.pick(level + 1, _candidates).mask
 	LevelBrewer.request(_brew_key(level + 1, next_mask), VineGenerator.generate.bind(level + 1, next_mask))
@@ -130,7 +135,10 @@ func _on_area_tapped(pos: Vector2) -> void:
 
 
 func _on_vine_tapped(i: int) -> void:
-	if _board.is_free(i):
+	if _board.is_free(i) and _board.loosen(i):
+		Audio.play("poof", randf_range(0.95, 1.1))
+		_grid.loosen(i)
+	elif _board.is_free(i):
 		Audio.play("swish", randf_range(0.9, 1.15))
 		_grid.slide_out(i)
 		_board.remove(i)

@@ -32,9 +32,21 @@ const HOB_COINS := 10              # each Hob found, once
 const HOB_ROOM_BONUS := 50         # extra for finding all of a room's Hobs
 
 
+# Haunted levels (docs/MISCHIEFS.md): every 10th level of each mini-game has one
+# Mischief obstacle and pays double coins. Stars stay the same.
+const HAUNTED_EVERY := 10
+const HAUNTED_COIN_MULTIPLIER := 2
+
+
+static func is_haunted(level: int) -> bool:
+	return level > 0 and level % HAUNTED_EVERY == 0
+
+
 ## Rewards for finishing a level. Losing gives nothing.
-static func rewards_for(won: bool, perfect: bool) -> Dictionary:
+static func rewards_for(won: bool, perfect: bool, haunted: bool = false) -> Dictionary:
 	if not won:
 		return {"stars": 0, "coins": 0}
 	var coins := WIN_COINS + (PERFECT_BONUS_COINS if perfect else 0)
+	if haunted:
+		coins *= HAUNTED_COIN_MULTIPLIER
 	return {"stars": WIN_STARS, "coins": coins}

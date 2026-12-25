@@ -23,6 +23,7 @@ func _init() -> void:
 	_test_high_levels()
 	_test_golden_levels()
 	_test_task_matcher()
+	_test_knots()
 	if _failures:
 		printerr("Cursed Vines: %d check(s) FAILED" % _failures)
 	else:
@@ -179,6 +180,35 @@ func _test_golden_levels() -> void:
 	for level in range(101, 131):
 		s += str(VineGenerator.generate(level).vines) + "\n"
 	_check(s.md5_text() == GOLDEN_101_130, "levels 101..130 unchanged")
+
+
+## Haunted levels: the Thistlewick knots are the same every time, prefer long
+## vines, and each takes exactly one extra pull; the level still clears.
+func _test_knots() -> void:
+	for level in range(10, 201, 10):
+		var b := VineGenerator.generate(level)
+		var knots := VineKnots.pick(b, level)
+		var tag := "haunted level %d" % level
+		_check(knots == VineKnots.pick(b, level), tag + ": same knots every time")
+		_check(knots.size() == mini(b.vines.size(), VineKnots.count_for(b.vines.size())), tag + ": knot count")
+		var long := 0
+		for v in b.vines:
+			if v.size() >= 3:
+				long += 1
+		for i: int in knots:
+			_check(i >= 0 and i < b.vines.size(), tag + ": knot on a real vine")
+			_check(b.vines[i].size() >= 3 or long < knots.size(), tag + ": knots go on long vines first")
+		b.knots = knots.duplicate()
+		var pulls := 0
+		while not b.is_cleared():
+			var free := b.free_vines()
+			if free.is_empty():
+				break
+			pulls += 1
+			if not b.loosen(free[0]):
+				b.remove(free[0])
+		_check(b.is_cleared(), tag + ": clears")
+		_check(pulls == b.vines.size() + knots.size(), tag + ": one extra pull per knot")
 
 
 func _test_task_matcher() -> void:

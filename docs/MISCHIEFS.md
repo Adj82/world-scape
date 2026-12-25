@@ -1,6 +1,6 @@
 # The Mischiefs: design draft (for OK)
 
-> Status: **agreed 2026-12-25, except the creatures' second version (below), which waits for an OK.** Written from INSPIRATION.md M1, H1 and M2. Agreed: the Kitchen rats become Crumblins, the rewards, and haunted levels every 10th level. **The in-room parts are built** (peeking, Wisp's first-sight lines, the transformation, Hobs to find, map and album badges, the finale parade) with code-drawn placeholders of the second version; the looks go to the Chrome-side Claude as art Part 6 once the creatures are approved. Haunted levels are not built yet.
+> Status: **agreed 2026-12-25, except the creatures' second version (below), which waits for an OK.** Written from INSPIRATION.md M1, H1 and M2. Agreed: the Kitchen rats become Crumblins, the rewards, and haunted levels every 10th level. **The in-room parts are built** (peeking, Wisp's first-sight lines, the transformation, Hobs to find, map and album badges, the finale parade) with code-drawn placeholders of the second version; the looks go to the Chrome-side Claude as art Part 6 once the creatures are approved. Haunted levels are built too (GDD §7), with placeholder looks for the blot, the hole and the knot.
 
 ## The idea in one line
 
@@ -70,7 +70,7 @@ Kept small so it never matters more than puzzles:
 
 ## Haunted levels (M2, agreed)
 
-These come after the in-room parts, because they change mini-game levels and need new solver checks. Every **10th level** of each mini-game becomes a "Haunted level": the current room's Mischief shows up on the intro card with one obstacle and **double coins**. Normal levels stay exactly as they are, so the golden-hash tests keep protecting players' levels.
+**Built.** Every **10th level** of each mini-game becomes a "Haunted level": the Mischief behind the obstacle shows up on an intro card (the obstacle's own creature, so the card matches what's on the board) with **double coins**. Normal levels stay exactly as they are: each obstacle is laid on top of the normal level without changing which moves are legal, so the golden-hash tests still pass unchanged.
 
 | Game | First obstacle (one per game to start) |
 |---|---|

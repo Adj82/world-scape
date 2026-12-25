@@ -10,6 +10,7 @@ func _init() -> void:
 	_test_level_mapping()
 	_test_long_game()
 	_test_board()
+	_test_holes()
 	if _failures:
 		printerr("Séance: %d check(s) FAILED" % _failures)
 	else:
@@ -115,3 +116,31 @@ func _test_board() -> void:
 	_check(idx >= 0 and b.locked.has(idx) and b.is_correct(idx), "hint places a correct locked ghost")
 	b.cycle(idx)
 	_check(b.cells[idx] == SeanceBoard.GHOST, "hinted ghost can't be removed")
+
+
+## Haunted levels: the Mothkin hole is never a ghost's cell (so the puzzle keeps
+## its one solution), sits in the biggest room, is the same every time, and
+## can't be filled.
+func _test_holes() -> void:
+	for level in range(10, 401, 10):
+		var p := SeanceLevels.puzzle_for(level)
+		var hole := SeanceHoles.pick(p, level)
+		var tag := "haunted level %d" % level
+		_check(hole >= 0 and hole < p.n * p.n, tag + ": hole on the board")
+		_check(not p.is_solution_cell(hole / p.n, hole % p.n), tag + ": hole is not a ghost's cell")
+		_check(hole == SeanceHoles.pick(p, level), tag + ": same hole every time")
+		var sizes := {}
+		for reg in p.regions:
+			sizes[reg] = sizes.get(reg, 0) + 1
+		_check(sizes[p.regions[hole]] == sizes.values().max(), tag + ": hole in the biggest room")
+	var b := SeanceBoard.new(SeanceLevels.puzzle_for(10))
+	var hole := SeanceHoles.pick(b.puzzle, 10)
+	b.holes[hole] = true
+	_check(b.cycle(hole) == SeanceBoard.EMPTY, "tapping the hole does nothing")
+	b.set_state(hole, SeanceBoard.MARK)
+	_check(b.cells[hole] == SeanceBoard.EMPTY, "nothing can be put on the hole")
+	b.set_state(b.puzzle.solution[0], SeanceBoard.GHOST)
+	_check(not b.ruled_out_cells().has(hole), "Auto-X leaves the hole alone")
+	for r in b.n:
+		b.set_state(r * b.n + b.puzzle.solution[r], SeanceBoard.GHOST)
+	_check(b.is_solved(), "a puzzle with a hole still solves")

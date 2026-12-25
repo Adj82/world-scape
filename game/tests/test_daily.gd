@@ -141,3 +141,12 @@ func _test_economy() -> void:
 	# Default arguments use the Economy numbers.
 	var st := DailyRewards.status(DailyRewards.new_state(), D)
 	_check(st.coins == gifts[0], "default reward row is Economy.DAILY_GIFT_COINS")
+	# Haunted levels: every 10th level pays double coins, never extra stars.
+	_check(not Economy.is_haunted(0) and not Economy.is_haunted(9) and Economy.is_haunted(10)
+			and Economy.is_haunted(400) and not Economy.is_haunted(401), "every 10th level is haunted")
+	for perfect in [false, true]:
+		var plain := Economy.rewards_for(true, perfect)
+		var spooky := Economy.rewards_for(true, perfect, true)
+		_check(spooky.coins == plain.coins * Economy.HAUNTED_COIN_MULTIPLIER and spooky.stars == plain.stars,
+				"haunted win doubles coins, not stars (perfect %s)" % perfect)
+	_check(Economy.rewards_for(false, false, true).coins == 0, "losing a haunted level gives nothing")

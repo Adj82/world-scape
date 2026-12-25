@@ -12,12 +12,14 @@ signal finished(result: MiniGameResult)
 
 var game_id: String = ""
 var level: int = 1
+var haunted := false   ## every 10th level: one Mischief obstacle, double coins (docs/MISCHIEFS.md)
 var _done := false
 
 
-## Override in each mini-game to build or load the level.
+## Override in each mini-game to build or load the level; call super(p_level) first.
 func start(p_level: int) -> void:
 	level = p_level
+	haunted = Economy.is_haunted(level)
 
 
 ## Call when the level ends. Rewards come from Economy, not from the game.
@@ -30,7 +32,8 @@ func finish(won: bool, perfect: bool = false) -> void:
 	r.level = level
 	r.won = won
 	r.perfect = won and perfect
-	var rewards := Economy.rewards_for(r.won, r.perfect)
+	r.haunted = haunted
+	var rewards := Economy.rewards_for(r.won, r.perfect, r.haunted)
 	r.stars = rewards.stars
 	r.coins = rewards.coins
 	finished.emit(r)

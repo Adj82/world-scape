@@ -10,6 +10,7 @@ var mask: Dictionary = {}     # Vector2i -> true, the silhouette under the vines
 var vines: Array = []         # Array of Array[Vector2i]
 var alive: Array = []         # bool per vine
 var _owner: Dictionary = {}   # Vector2i -> index of the alive vine on that cell
+var knots: Dictionary = {}    # vine index -> true: knotted (haunted levels, VineKnots)
 
 
 func add_vine(path: Array) -> void:
@@ -51,6 +52,12 @@ func exit_distance(i: int) -> int:
 		t += d
 		steps += 1
 	return steps
+
+
+## The first pull on a free, knotted vine only loosens the knot.
+## Returns true if it was knotted (then the vine stays).
+func loosen(i: int) -> bool:
+	return knots.erase(i)
 
 
 func remove(i: int) -> void:

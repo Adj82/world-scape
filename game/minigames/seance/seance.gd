@@ -6,6 +6,7 @@ extends MiniGame
 
 const GRID_PX := 860.0
 const WIN_DELAY := 1.2
+const HAUNT := "mothkin"        # haunted levels: a Mothkin hole (SeanceHoles)
 
 var _board: SeanceBoard
 var _grid: SeanceGridView
@@ -37,16 +38,23 @@ func _ready() -> void:
 
 func start(p_level: int) -> void:
 	super(p_level)
-	_level_label.text = "Séance — Level %d" % level
+	_level_label.text = "Séance — Level %d" % level + ("\nHaunted" if haunted else "")
 	_board = SeanceBoard.new(SeanceLevels.puzzle_for(level))
+	if haunted:
+		_board.holes[SeanceHoles.pick(_board.puzzle, level)] = true
 	_grid.setup(_board, GRID_PX)
 	_refresh()
+	if haunted:
+		HauntedCard.show(self, HAUNT, "A Mothkin nibbled a hole in the board. No ghost can sit on the hole.")
 
 
 # ---------- play ----------
 
 func _on_cell_tapped(idx: int) -> void:
 	if _locked:
+		return
+	if _board.holes.has(idx):
+		Audio.play("flutter", randf_range(0.95, 1.1), -6.0)
 		return
 	var before := _board.conflicts().size()
 	var state := _board.cycle(idx)
@@ -61,7 +69,7 @@ func _on_cell_tapped(idx: int) -> void:
 
 ## Dragging paints X's (or erases them, if the drag started on an X).
 func _on_cell_dragged(idx: int) -> void:
-	if _locked:
+	if _locked or _board.holes.has(idx):
 		return
 	var state: int = _board.cells[idx]
 	if _drag_value == -1:

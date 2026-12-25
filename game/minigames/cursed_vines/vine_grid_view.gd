@@ -16,7 +16,11 @@ var _cell := 64.0
 var _offset: Dictionary = {}     # vine index -> Vector2 px (slide / bump)
 var _fade: Dictionary = {}       # vine index -> alpha while sliding out
 var _red: Dictionary = {}        # vine index -> true during a failed tap
+var _puffs: Array = []           # [point, start time]: thistledown from a loosened knot
 var _t := 0.0
+
+const PUFF_TIME := 0.7
+const THISTLE := Color("9c8ab8")
 
 
 func setup(p_board: VineBoard, grid_px: float) -> void:
@@ -25,6 +29,7 @@ func setup(p_board: VineBoard, grid_px: float) -> void:
 	_offset.clear()
 	_fade.clear()
 	_red.clear()
+	_puffs.clear()
 	_cell = floorf(grid_px / board.n)
 	custom_minimum_size = Vector2.ONE * _cell * board.n
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -53,8 +58,33 @@ func tip_point(i: int) -> Vector2:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if hint >= 0 or not _offset.is_empty():
+	while not _puffs.is_empty() and _t - float(_puffs[0][1]) > PUFF_TIME:
+		_puffs.pop_front()
+	if hint >= 0 or not _offset.is_empty() or not _puffs.is_empty() or (board and not board.knots.is_empty()):
 		queue_redraw()
+
+
+## Where a vine's knot sits: halfway along it.
+func knot_point(i: int) -> Vector2:
+	var path: Array = board.vines[i]
+	var m := (path.size() - 1) / 2.0
+	var a: Vector2 = Vector2(path[floori(m)])
+	var b: Vector2 = Vector2(path[ceili(m)])
+	return (a.lerp(b, m - floorf(m)) + Vector2(0.5, 0.5)) * _cell
+
+
+## The knot comes undone in a puff of thistledown; the vine gives a little shake.
+func loosen(i: int) -> void:
+	_puffs.append([knot_point(i), _t])
+	var nrm := Vector2(board.direction(i)).orthogonal()
+	_offset[i] = Vector2.ZERO
+	var tw := create_tween()
+	tw.tween_method(func(k: float):
+		_offset[i] = nrm * _cell * 0.12 * sin(k * TAU * 2.0) * (1.0 - k)
+		queue_redraw(), 0.0, 1.0, 0.35)
+	tw.tween_callback(func():
+		_offset.erase(i)
+		queue_redraw())
 
 
 ## Vine leaves the board along its tip direction.
@@ -106,6 +136,11 @@ func _draw() -> void:
 	for i in board.vines.size():
 		if board.alive[i] or _offset.has(i):
 			_draw_vine(i)
+	for i: int in board.knots:
+		if board.alive[i]:
+			_draw_knot(i)
+	for p in _puffs:
+		_draw_puff(p[0], (_t - float(p[1])) / PUFF_TIME)
 
 
 func _draw_vine(i: int) -> void:
@@ -141,3 +176,31 @@ func _draw_vine(i: int) -> void:
 	var side := d.orthogonal() * _cell * 0.3
 	var base := tip_pt - d * _cell * 0.38
 	draw_colored_polygon(PackedVector2Array([tip_pt, base + side, base - side]), Color(col.lightened(0.25), alpha))
+
+
+## A Thistlewick's fluffy knot tied round the vine: a spiky lavender puff with mint eyes.
+func _draw_knot(i: int) -> void:
+	var c: Vector2 = knot_point(i) + _offset.get(i, Vector2.ZERO)
+	var r := _cell * 0.36
+	for k in 12:
+		var a := TAU * k / 12.0 + 0.2
+		draw_line(c + Vector2(cos(a), sin(a)) * r * 0.6, c + Vector2(cos(a), sin(a)) * r * 1.25, THISTLE.lightened(0.2), 3.0)
+	draw_circle(c, r + 3.0, UiTheme.DARK)   # outline, so it shows on purple vines too
+	draw_circle(c, r, THISTLE.lightened(0.15))
+	draw_arc(c, r * 0.72, 0.3, 2.6, 10, THISTLE.darkened(0.25), 3.0)   # the loop of the knot
+	var blink := fmod(_t + i * 0.53, 3.8) < 0.15
+	for sx: float in [-1.0, 1.0]:
+		var e := c + Vector2(sx * r * 0.36, -r * 0.08)
+		draw_circle(e, r * 0.26, Color(MischiefArt.MINT, 0.2))
+		if blink:
+			draw_line(e - Vector2(r * 0.13, 0), e + Vector2(r * 0.13, 0), MischiefArt.MINT, 2.5)
+		else:
+			draw_circle(e, r * 0.13, MischiefArt.MINT)
+
+
+func _draw_puff(c: Vector2, k: float) -> void:
+	for s in 9:
+		var a := TAU * s / 9.0 + s * 0.4
+		var p := c + Vector2(cos(a), sin(a) - 0.6 * k) * _cell * (0.2 + 0.9 * k)
+		draw_circle(p, _cell * 0.06, Color(THISTLE.lightened(0.35), 1.0 - k))
+		draw_line(p, p + Vector2(0, _cell * 0.1), Color(THISTLE.lightened(0.35), 0.6 * (1.0 - k)), 1.5)

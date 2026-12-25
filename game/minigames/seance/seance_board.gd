@@ -9,6 +9,7 @@ var puzzle: SeancePuzzle
 var n := 0
 var cells: Array = []        # EMPTY / MARK / GHOST per cell, row-major
 var locked: Dictionary = {}  # idx -> true for ghosts placed by a hint
+var holes: Dictionary = {}   # idx -> true: a Mothkin hole (haunted levels), always empty
 
 
 func _init(p: SeancePuzzle) -> void:
@@ -25,14 +26,14 @@ func clear() -> void:
 
 ## Tap: empty → X → ghost → empty. Returns the new state.
 func cycle(idx: int) -> int:
-	if locked.has(idx):
+	if locked.has(idx) or holes.has(idx):
 		return cells[idx]
 	cells[idx] = (cells[idx] + 1) % 3
 	return cells[idx]
 
 
 func set_state(idx: int, state: int) -> void:
-	if not locked.has(idx):
+	if not locked.has(idx) and not holes.has(idx):
 		cells[idx] = state
 
 
@@ -79,7 +80,7 @@ func ruled_out_cells() -> Array:
 	var out := []
 	var g := ghosts()
 	for i in cells.size():
-		if cells[i] != EMPTY:
+		if cells[i] != EMPTY or holes.has(i):
 			continue
 		for gi in g:
 			if clashes(i, gi):

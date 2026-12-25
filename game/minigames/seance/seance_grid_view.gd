@@ -13,6 +13,7 @@ const REGION_COLORS: Array[Color] = [
 const LINE := Color("1b1424")
 const MARK := Color(0.2, 0.15, 0.25, 0.7)
 const CONFLICT := Color(0.9, 0.1, 0.15, 0.55)
+const HOLE := Color("1b1424")
 
 var board: SeanceBoard
 var conflicts: Dictionary = {}
@@ -20,6 +21,13 @@ var flash: Dictionary = {}       # idx -> true, briefly highlighted (hint)
 var _cell := 80.0
 var _press_idx := -1
 var _dragging := false
+var _t := 0.0
+
+
+func _process(delta: float) -> void:
+	if board != null and not board.holes.is_empty():
+		_t += delta   # the Mothkin in the hole blinks
+		queue_redraw()
 
 
 func setup(p_board: SeanceBoard, grid_px: float) -> void:
@@ -72,6 +80,8 @@ func _draw() -> void:
 			var reg := p.region(r, c)
 			draw_rect(rect, REGION_COLORS[reg % REGION_COLORS.size()])
 			_draw_pattern(rect, reg)
+			if board.holes.has(idx):
+				_draw_hole(rect, idx)
 			if conflicts.has(idx):
 				draw_rect(rect, CONFLICT)
 			if flash.has(idx):
@@ -97,6 +107,29 @@ func _draw() -> void:
 			if r + 1 < n and p.region(r, c) != p.region(r + 1, c):
 				draw_line(Vector2(c * _cell, (r + 1) * _cell), Vector2((c + 1) * _cell, (r + 1) * _cell), LINE, 5.0)
 	draw_rect(Rect2(0, 0, n * _cell, n * _cell), LINE, false, 8.0)
+
+
+## A moth-eaten hole: a ragged dark gap with a Mothkin's mint eyes inside.
+func _draw_hole(rect: Rect2, idx: int) -> void:
+	var c := rect.get_center()
+	var s := rect.size.x
+	var pts := PackedVector2Array()
+	for k in 14:
+		var a := TAU * k / 14.0
+		var r := s * (0.36 + 0.07 * sin(k * 2.7 + idx))   # nibbled edge
+		pts.append(c + Vector2(cos(a), sin(a)) * r)
+	draw_colored_polygon(pts, HOLE)
+	for k in 5:
+		var a := TAU * (k / 5.0 + 0.1)
+		draw_circle(c + Vector2(cos(a), sin(a)) * s * 0.41, s * 0.035, HOLE)   # loose crumbs of board
+	var blink := fmod(_t + idx * 0.37, 4.0) < 0.15
+	for sx: float in [-1.0, 1.0]:
+		var e := c + Vector2(sx * s * 0.1, s * 0.02)
+		draw_circle(e, s * 0.07, Color(MischiefArt.MINT, 0.18))
+		if blink:
+			draw_line(e - Vector2(s * 0.04, 0), e + Vector2(s * 0.04, 0), MischiefArt.MINT, 2.5)
+		else:
+			draw_circle(e, s * 0.035, MischiefArt.MINT)
 
 
 ## Light per-region pattern so regions differ by more than colour.

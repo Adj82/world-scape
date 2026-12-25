@@ -9,6 +9,8 @@ const NECK_H := 36.0
 const LIFT := 36.0
 const GLASS := Color(0.9, 0.95, 1.0, 0.85)
 const CORK := Color(0.545, 0.353, 0.169)
+const INK := Color("1f2752")       # an Inkmite blot (haunted levels): the layer's colour is hidden
+const INK_SHINE := Color("3a4a8c")
 
 ## Potion colours by id. Mint/lilac/gold/brick come from docs/ART_STYLE.md.
 static var PALETTE: Array[Color] = [
@@ -19,7 +21,9 @@ static var PALETTE: Array[Color] = [
 
 var index := 0
 var _layers: Array = []
+var _hidden: Array = []      # layer indexes under an Inkmite blot
 var _complete := false
+var _t := 0.0
 var _selected := false
 var _tween: Tween
 var _lift := 0.0:
@@ -33,9 +37,16 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
-func set_contents(layers: Array, complete: bool) -> void:
+func set_contents(layers: Array, complete: bool, hidden: Array = []) -> void:
 	_layers = layers.duplicate()
 	_complete = complete
+	_hidden = hidden.duplicate()
+	set_process(not _hidden.is_empty())
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	_t += delta   # the Inkmites blink
 	queue_redraw()
 
 
@@ -71,9 +82,31 @@ func _draw() -> void:
 		draw_rect(body.grow(10), Color(PALETTE[_layers[0]], 0.25))
 	var h := body.size.y / PotionBoard.CAPACITY
 	for i in _layers.size():
-		draw_rect(Rect2(body.position.x, body.end.y - h * (i + 1), body.size.x, h), PALETTE[_layers[i]])
+		var layer := Rect2(body.position.x, body.end.y - h * (i + 1), body.size.x, h)
+		if i in _hidden:
+			_draw_blot(layer, i)
+		else:
+			draw_rect(layer, PALETTE[_layers[i]])
 	draw_rect(body, GLASS, false, 4.0)
 	if _complete:
 		draw_rect(neck, CORK)
 	else:
 		draw_rect(neck, GLASS, false, 4.0)
+
+
+## Ink with a drippy top edge, a shine, and an Inkmite's mint eyes peeking out.
+func _draw_blot(r: Rect2, i: int) -> void:
+	draw_rect(r, INK)
+	if i > 0:   # ink drips down over the layer below (the bottom layer has nothing under it)
+		for k in 3:
+			draw_circle(Vector2(r.position.x + r.size.x * (0.2 + k * 0.3), r.end.y + 1), r.size.x * (0.09 - k * 0.02), INK)
+	draw_circle(r.position + Vector2(r.size.x * 0.22, r.size.y * 0.32), r.size.x * 0.07, INK_SHINE)
+	var c := r.get_center() + Vector2(0, r.size.y * 0.08)
+	var blink := fmod(_t + i * 0.9, 3.6) < 0.14
+	for sx: float in [-1.0, 1.0]:
+		var e := c + Vector2(sx * r.size.x * 0.13, 0)
+		draw_circle(e, 12.0, Color(MischiefArt.MINT, 0.18))
+		if blink:
+			draw_line(e - Vector2(6, 0), e + Vector2(6, 0), MischiefArt.MINT, 3.0)
+		else:
+			draw_circle(e, 6.0, MischiefArt.MINT)

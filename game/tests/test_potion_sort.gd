@@ -18,6 +18,7 @@ func _init() -> void:
 	_test_generator()
 	_test_golden_levels()
 	_test_high_levels()
+	_test_blots()
 	_test_brewer()
 	if _failures:
 		printerr("Potion Sort: %d check(s) FAILED" % _failures)
@@ -140,6 +141,40 @@ func _test_high_levels() -> void:
 		_check(PotionSolver.solve(board) != null, tag + ": solvable")
 	_check(worst < 2000, "late levels generate in bounded time (worst %d ms)" % worst)
 	print("High levels %s: worst %d ms" % [str(HIGH_LEVELS), worst])
+
+
+## Haunted levels: the Inkmite blots are the same every time, sit under a
+## bottle's top layer (one per bottle), and are all uncovered once solved.
+func _test_blots() -> void:
+	var b := PotionBoard.new([[0, 1, 1], [], [2]])
+	var h := {PotionBlots.key(0, 1): true}
+	_check(PotionBlots.reveal(b, h).is_empty() and h.size() == 1, "a covered blot stays hidden")
+	b.pour(0, 1)
+	_check(PotionBlots.reveal(b, h) == [PotionBlots.key(0, 1)] and h.is_empty(),
+			"a blot poured away with its colour is uncovered")
+	b = PotionBoard.new([[0, 1, 2], [2]])
+	h = {PotionBlots.key(0, 1): true}
+	b.pour(0, 1)
+	_check(PotionBlots.reveal(b, h).size() == 1, "a blot that becomes the top layer is uncovered")
+	for level in range(10, 201, 10):
+		var board := PotionGenerator.generate(level)
+		var blots := PotionBlots.pick(board, level)
+		var tag := "haunted level %d" % level
+		_check(blots == PotionBlots.pick(board, level), tag + ": same blots every time")
+		_check(blots.size() == PotionBlots.count_for(PotionGenerator.color_count(level)), tag + ": blot count")
+		var per_bottle := {}
+		for k: int in blots:
+			var bottle := k / PotionBlots.MAX_LAYERS
+			_check(k % PotionBlots.MAX_LAYERS < board.bottles[bottle].size() - 1, tag + ": blot under the top layer")
+			_check(not per_bottle.has(bottle), tag + ": one blot per bottle")
+			per_bottle[bottle] = true
+		# Play the solver's solution: every blot is uncovered by the end.
+		var hidden := blots.duplicate()
+		var play := board.duplicate_board()
+		for m in PotionSolver.solve(board):
+			play.pour(m[0], m[1])
+			PotionBlots.reveal(play, hidden)
+		_check(play.is_solved() and hidden.is_empty(), tag + ": every blot uncovered when solved")
 
 
 ## Background generation gives the same board as generating directly.

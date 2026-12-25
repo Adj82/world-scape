@@ -12,9 +12,12 @@ const MAX_PER_ROW := 8
 const WIN_DELAY := 1.2
 const BREW_NOTE_DELAY := 0.15     # only mention brewing if it takes this long
 const AD_PLACEMENT := "potion_extra_bottle"
+const HAUNT := "inkmite"          # haunted levels: Inkmite blots (PotionBlots)
 
 var _start_board: PotionBoard
 var _board: PotionBoard
+var _blots: Dictionary = {}       # haunted levels: the level's blots (PotionBlots keys)
+var _hidden: Dictionary = {}      # blots not uncovered yet
 var _history: Array = []          # [from, to, amount] per pour, for undo
 var _selected := -1
 var _undos_left := FREE_UNDOS
@@ -47,7 +50,7 @@ func _ready() -> void:
 
 func start(p_level: int) -> void:
 	super(p_level)
-	_level_label.text = "Potion Sort — Level %d" % level
+	_level_label.text = "Potion Sort — Level %d" % level + ("  ·  Haunted" if haunted else "")
 	_locked = true
 	_brewing = true
 	_brew_time = 0.0
@@ -75,7 +78,11 @@ func _poll_brew() -> void:
 	_locked = false
 	_message.visible = false
 	_start_board = board   # shared with the cache: never changed, only copied
+	if haunted:
+		_blots = PotionBlots.pick(_start_board, level)
 	_reset_board()
+	if haunted:
+		HauntedCard.show(self, HAUNT, "An Inkmite got into the potions! Blotted layers stay hidden until you pour off what's above them.")
 	# Pre-brew the next level while this one is played.
 	LevelBrewer.request(_brew_key(level + 1), PotionGenerator.generate.bind(level + 1))
 
@@ -93,6 +100,8 @@ func _on_bottle_pressed(i: int) -> void:
 		_history.append([_selected, i, _board.pour(_selected, i)])
 		_bottle_views[_selected].tilt_toward(signf(i - _selected))
 		Audio.play("pour", randf_range(0.95, 1.08))
+		if not PotionBlots.reveal(_board, _hidden).is_empty():
+			Audio.play("blop", randf_range(0.95, 1.1))
 		if _board.is_bottle_complete(i):
 			Audio.play("chime")
 		_selected = -1
@@ -121,6 +130,7 @@ func _reset_board() -> void:
 	_board = _start_board.duplicate_board()
 	if _extra_bottle:
 		_board.bottles.append([])
+	_hidden = _blots.duplicate()
 	_history.clear()
 	_selected = -1
 	_rebuild_bottles()
@@ -142,6 +152,7 @@ func _on_undo() -> void:
 		return
 	var m: Array = _history.pop_back()
 	_board.unpour(m[0], m[1], m[2])
+	PotionBlots.reveal(_board, _hidden)
 	_undos_left -= 1
 	_boosters_used = true
 	_selected = -1
@@ -209,7 +220,8 @@ func _rebuild_bottles() -> void:
 
 func _refresh() -> void:
 	for i in _bottle_views.size():
-		_bottle_views[i].set_contents(_board.bottles[i], _board.is_bottle_complete(i))
+		_bottle_views[i].set_contents(_board.bottles[i], _board.is_bottle_complete(i),
+				PotionBlots.layers_of(_hidden, i))
 		_bottle_views[i].set_selected(i == _selected)
 	_update_buttons()
 
