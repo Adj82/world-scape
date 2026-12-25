@@ -22,12 +22,12 @@ def one(names, out):
     bpy.context.scene.render.threads_mode = 'FIXED'
     files = json.load(open(os.path.join(ROOT, 'art_guides', 'manifest.json')))['files']; M = models()
     for n in names:
-        t = time.time(); kit.reset(); q = 3 if os.environ.get('QUICK') else 1; bpy.context.scene.render.threads_mode = 'FIXED'; bpy.context.scene.render.threads = 1
+        t = time.time(); kit.reset(); q = 3 if os.environ.get('QUICK') else 1; bpy.context.scene.render.threads_mode = 'FIXED'; bpy.context.scene.render.threads = int(os.environ.get('THREADS', 1))
         kit.FRONT[0] = None
         if n in sprites.SPRITES or n in sprites.BACKDROPS:
             sprites.paint(n, os.path.dirname(out) if os.path.basename(out) == 'rooms' else out, q); print('DONE', n, round(time.time() - t, 1), flush=True); continue
         if n in shells.SHELLS:
-            fn, st = shells.SHELLS[n]; r = shells.rect(*fn(st)); kit.render(r, [v // q for v in files[n + '.png']['size']], os.path.join(out, n + '.png'), spp=32 // q, k=1, line=1.35, paint=2, sat=1.0); print('DONE', n, round(time.time() - t, 1), flush=True); continue
+            fn, st = shells.SHELLS[n]; r = shells.rect(*fn(st)); kit.render(r, [v // q for v in files[n + '.png']['size']], os.path.join(out, n + '.png'), spp=14 // min(q, 2), k=1, line=1.35, paint=2, sat=1.0); print('DONE', n, round(time.time() - t, 1), flush=True); continue
         size, fn = M[n]; fn(); kit.render(kit.box_rect(size), [v // q for v in files[n + '.png']['size']], os.path.join(out, n + '.png'), spp=32 // q); print('DONE', n, round(time.time() - t, 1), flush=True)
 
 
@@ -39,5 +39,10 @@ if __name__ == '__main__':
     os.makedirs(out, exist_ok=True)
     if a and a[0] == '--worker': one(a[1:], out); sys.exit()
     names = [n for n in models() if not a or any(x in n for x in a)]; k = os.cpu_count() or 4
-    ps = [subprocess.Popen([sys.executable, __file__, '--worker', *names[i::k], '--out', out]) for i in range(k) if names[i::k]]
-    sys.exit(max(p.wait() for p in ps))
+    big = [n for n in names if '_shell_' in n or n.endswith('_bg')]; rest = [n for n in names if n not in big]   # the big ones take 3 GB each: one at a time
+
+    def run(groups, threads):
+        env = {**os.environ, 'THREADS': str(threads)}
+        return max([p.wait() for p in [subprocess.Popen([sys.executable, __file__, '--worker', *g, '--out', out], env=env) for g in groups if g]] or [0])
+
+    sys.exit(max(run([big], k), run([rest[i::k] for i in range(k)], 1)))

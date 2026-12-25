@@ -43,6 +43,7 @@ python game/tools/make_flow_task.py plan|<part>    # the art plan: build art_gui
 godot --path game -s res://tools/render_cast.gd    # cast guide pictures for part 5 (art_guides/cast/; needs a window)
 godot --path game -s res://tools/render_sprite_guides.gd   # guide pictures for parts 6-7 (art_guides/mischiefs/, minigames/; needs a window)
 python game/tools/collect_art.py <part> [--dry]    # newest Downloads -> art_inbox/ -> cut out into assets/art/<folder>/ (skips pictures an earlier part collected)
+python game/tools/room_art/build.py [name...] [--quick --out DIR]   # re-render the code-modelled art (Attic, Ballroom, Mischiefs, mini-games) with Blender's bpy; needs art_guides/manifest.json
 python game/tools/cutout.py --lossy-all            # set every art file's Godot import to lossy WebP (cutout does it for new art)
 godot --path game --headless -s res://tools/gen_seance_levels.gd  # REGENERATES Séance levels.json (changes everyone's levels)
 ```
@@ -111,7 +112,7 @@ Size and difficulty curves (GDD §7) live in each game's generator or levels cla
 - M5 groundwork: the Ads system (stub plus an untested AdMob adapter), ×2 coins, the daily gift, Android and Windows export presets (`export_presets.cfg`; credentials only in `.godot/export_credentials.cfg`), and a placeholder icon and splash. The guide is `docs/ANDROID_BUILD.md`; the privacy policy and store listing drafts are in `docs/`.
 
 Not built yet:
-- Real art for the Attic, Ballroom and cast (Foyer, Kitchen, Library, Music Room, Nursery and Garden are painted; `docs/ART_STYLE.md`, `docs/CHARACTERS.md`, `docs/prompts/descriptions/` hold what every file shows; `make_flow_task.py` turns them into 4 Flow parts, plus part 5 for the cast from `docs/prompts/characters.md`), the Mischiefs (part 6, `docs/prompts/mischiefs.md`), the mini-game backdrops, icons and pieces (part 7, `docs/prompts/minigame_art.md`; file names in `docs/ART_STYLE.md`), and real audio (`docs/AUDIO.md`)
+- Painted art for the cast: dialogue portraits and ghosts are still the code drawings (part 5 of the Flow art plan, `make_flow_task.py 5`, words in `docs/prompts/characters.md`). Foyer, Kitchen, Library, Music Room, Nursery and Garden were painted in Google Flow; the Attic, Ballroom, Mischiefs and mini-game art are 3D models in code (`tools/room_art/`), rendered at the game's camera with ink lines to match. To have one painted in Flow instead, delete its PNG and build that part (4, 6 or 7) again. Also missing: keepsake art, real audio (`docs/AUDIO.md`)
 - Testing AdMob on a device, UMP consent, real ad ids and package name, a hosted privacy policy
 - The rest of lore.json (map captions, Wisp's tips, idle and late-game lines), keepsake art, a story line per task, and the ideas in `docs/CONTENT_PLAN.md`
 

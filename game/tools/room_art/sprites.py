@@ -121,7 +121,7 @@ def thistlewick(hob):
         L = rnd.uniform(.22, .27); soft(tube([tuple(c+d*.12), tuple(c+d*.2+[0, 0, .01]), tuple(c+d*L)], [.03, .026, .006], t if i % 3 == 0 else m, 6))
     soft(ball(0, .02, .78, .185, m))
     if hob:
-        for z in (.67, .9): soft(tube([(.178*math.cos(a)*math.cos(math.asin((z-.78)/.19)), .02+.19*math.sin(a)*math.cos(math.asin((z-.78)/.19)), z) for a in np.linspace(0, pi, 11)], .018, mat('#7A4E24', 'cloth')))
+        for z in (.635, .945): soft(tube([(.178*math.cos(a)*math.cos(math.asin((z-.78)/.19)), .02+.19*math.sin(a)*math.cos(math.asin((z-.78)/.19)), z) for a in np.linspace(0, pi, 11)], .018, mat('#7A4E24', 'cloth')))
         for s in (-1, 1): ball(s*.25, -.1, .98, .14, mat('#EAF6FF', 'glass'), sx=.95, sy=.15, sz=.7)
     for i in range(7): a = i*2*pi/7+.2; leaf((.03*math.cos(a), .03*math.sin(a), .52), (math.cos(a), math.sin(a), .75), .2, .055, l, -.2)
     eyes(0, .2, .79, .07, .037, hob)
@@ -172,7 +172,7 @@ def shadow(hob):
 
 def star():
     P = [(math.sin(i*pi/5)*(1 if i % 2 == 0 else .53), math.cos(i*pi/5)*(1 if i % 2 == 0 else .53)) for i in range(10)]; S = spline([(x, z, 0) for x, z in P+[P[0]]], 6)[:-1]; S = [(p[0], p[1]) for p in S]
-    g = mat('#F2B640', 'metal', dark='#D08A24'); n = len(S); lv = [(1.0, -.12), (1.03, 0), (.97, .1), (.8, .17), (.45, .25), (.01, .28)]
+    g = mat('#FFC94E', 'metal', dark='#F0A834', emit=.22); n = len(S); lv = [(1.0, -.12), (1.03, 0), (.97, .1), (.8, .17), (.45, .25), (.01, .28)]
     mesh([(x*s, y, z*s) for s, y in lv for x, z in S], [(j*n+i, j*n+(i+1) % n, (j+1)*n+(i+1) % n, (j+1)*n+i) for j in range(len(lv)-1) for i in range(n)]+[tuple(range(n))], g)
     tube([(x*.99, .06, z*.99) for x, z in S], .045, mat('#D9952E', 'metal'), 10, 1, smoothp=False, closed=True)
     ball(-.27, .22, .34, .085, mat('#FFFBE6', emit=.8), sy=.25, sz=.55); ball(-.4, .18, .22, .035, mat('#FFFBE6', emit=.8), sy=.25)
@@ -234,7 +234,7 @@ def candle_piece():
 
 def table_piece():
     # seen from above: the cloth lies in the x-z plane, facing the viewer
-    v = mat('#64357E', 'cloth', dark='#3A1C50'); g = mat('#DDA848', 'metal'); R = 2.0; K = .94
+    v = mat('#5A2F74', 'cloth', dark='#41215A', scale=.3); g = mat('#DDA848', 'metal'); R = 2.0; K = .94
     def cloth(u, q): a = 2*pi*u; r = R*q; w = .035*math.sin(17*a+math.sin(3*a))*max(0, q-.72)/.28; return (r*math.cos(a), .35-1.0*max(0, q-.8)**2*4+w, r*K*math.sin(a))
     grid(cloth, 220, 26, v)
     for i in range(150): a = 2*pi*i/150; c, s = math.cos(a), math.sin(a); tube([(R*c*.99, .2, R*K*s*.99), (R*c*1.03, .16, R*K*s*1.03), (R*c*1.065, .1, R*K*s*1.065)], [.014, .022, .014], g, 6)
@@ -295,7 +295,7 @@ def lab_bg():
 
 def lab_post(im):
     m = Image.new('L', im.size); ImageDraw.Draw(m).polygon([(320, 215), (70, 330), (860, 1080), (1420, 1080)], fill=255); a = np.asarray(m.filter(ImageFilter.GaussianBlur(34))).astype(float)/255; f = np.clip(1.15-np.arange(im.height)/im.height, .1, 1)[:, None]
-    b = np.asarray(im).astype(float); b += (a*f)[..., None]*np.array([26, 40, 42]); return Image.fromarray(dusk(b, .74, .62))
+    b = np.asarray(im).astype(float); b += (a*f)[..., None]*np.array([26, 40, 42]); return Image.fromarray(dusk(b, .86, .76))
 
 
 def dusk(b, mid, edge):
@@ -327,7 +327,8 @@ def seance_bg():
 
 def garden_bg():
     rnd = random.Random(5); top = Z(324); W, H = 1920, 420; a = np.linspace(0, 1, H)[:, None, None]; im = Image.fromarray(((np.array([18, 28, 68])*(1-a)+np.array([62, 84, 132])*a)*np.ones((H, W, 1))).astype(np.uint8)); d = ImageDraw.Draw(im)
-    for q in range(20, 0, -1): r = 54+q*8; c = np.array(im.getpixel((1670, 130)))+(20-q)*np.array([3.2, 3.2, 2.4]); d.ellipse([1670-r, 130-r, 1670+r, 130+r], fill=tuple(c.astype(int)))
+    base = np.array(im.getpixel((1670, 130)))
+    for q in range(20, 0, -1): r = 54+q*6; c = base+(20-q)**1.5*np.array([.75, .75, .5]); d.ellipse([1670-r, 130-r, 1670+r, 130+r], fill=tuple(c.astype(int)))
     im = im.filter(ImageFilter.GaussianBlur(5)); d = ImageDraw.Draw(im)
     for _ in range(90): x, y, r = rnd.uniform(0, W), rnd.uniform(0, 300), rnd.choice([1.2, 1.8, 2.6]); d.ellipse([x-r, y-r, x+r, y+r], fill=(236, 238, 216))
     d.ellipse([1616, 76, 1724, 184], fill='#F6F4DC')
@@ -335,7 +336,7 @@ def garden_bg():
     for lay, c in ((0, (30, 46, 84)), (1, (20, 34, 62))):
         for k in range(16):
             x = k*130+rnd.uniform(-50, 50); r = rnd.uniform(80, 130)
-            for _ in range(10): q = rnd.uniform(.3, .55)*r; xx, yy = x+rnd.uniform(-.8, .8)*r, 330-(20 if lay else 55)-rnd.uniform(0, .62)*r+20*lay; d.ellipse([xx-q, yy-q, xx+q, yy+q], fill=c)
+            for _ in range(10): q = rnd.uniform(.3, .55)*r; xx, yy = x+rnd.uniform(-.8, .8)*r, (352 if lay else 318)-rnd.uniform(0, .62)*r; d.ellipse([xx-q, yy-q, xx+q, yy+q], fill=c)
     picture(im, [(0, -1, 10.8), (19.2, -1, 10.8), (19.2, -1, 6.6), (0, -1, 6.6)], .7)
     stones(0, top, .7, [('#646684', '#3A3A56'), ('#5C5E7C', '#34344E'), ('#6C6E8A', '#42425E'), ('#5A6278', '#364048')], rnd, (1.2, 1.9)); cp = mat('#7C7E98', dark='#4A4A66')
     x = -.4
@@ -360,7 +361,7 @@ SPRITES = {f'{k}_{f}': ('mischiefs', (lambda fn=fn, f=f: fn(f == 'hob')), (-1.25
 SPRITES.update({'star': ('ui', star, (-1.2, -1.2, 1.2, 1.2), 0, 512), 'coin': ('ui', coin, (-1.2, -1.2, 1.2, 1.2), 0, 512), 'potion_sort_icon': ('ui', potion_icon, (-1.2, -.3, 1.2, 2.1), 12, 512),
                 'seance_icon': ('ui', seance_icon, (-1.2, -1.2, 1.2, 1.2), 0, 512), 'cursed_vines_icon': ('ui', vines_icon, (-1.2, -1.2, 1.2, 1.2), 0, 512),
                 'candle': ('minigames', candle_piece, (-.8, -.2, .8, 2.2), 12, 512), 'seance_table': ('minigames', table_piece, (-2.3, -2.2, 2.3, 2.2), 0, 1024)})
-BACKDROPS = {'lab_bg': (lab_bg, lab_post), 'seance_bg': (seance_bg, lambda im: Image.fromarray(dusk(np.asarray(im).astype(float), .62, .55))), 'garden_bg': (garden_bg, lambda im: Image.fromarray(dusk(np.asarray(im).astype(float), .74, .66)))}
+BACKDROPS = {'lab_bg': (lab_bg, lab_post), 'seance_bg': (seance_bg, lambda im: Image.fromarray(dusk(np.asarray(im).astype(float), 1.0, .85))), 'garden_bg': (garden_bg, lambda im: Image.fromarray(dusk(np.asarray(im).astype(float), .95, .82)))}
 
 
 def paint(name, out, quick=1):
@@ -368,8 +369,10 @@ def paint(name, out, quick=1):
     reset(); fine = 1
     if name in BACKDROPS:
         fn, post = BACKDROPS[name]; FRONT[0] = 0; fn(); p = os.path.join(out, 'minigames', name+'.png'); os.makedirs(os.path.dirname(p), exist_ok=True)
-        render((0, -10.8*PX, 19.2*PX, 0), (1920//quick, 1080//quick), p, spp=32//quick, k=1, line=1.3, paint=2, sat=1.0); im = Image.open(p).convert('RGBA'); bg = Image.new('RGBA', im.size, '#1A1626'); bg.alpha_composite(im); post(bg.convert('RGB')).save(p); return
+        render((0, -10.8*PX, 19.2*PX, 0), (1920//quick, 1080//quick), p, spp=16//quick, k=1, line=1.3, paint=2, sat=1.0); im = Image.open(p).convert('RGBA'); bg = Image.new('RGBA', im.size, '#1A1626'); bg.alpha_composite(im); post(bg.convert('RGB')).save(p); return
     folder, fn, (x0, z0, x1, z1), tilt, side = SPRITES[name]; FRONT[0] = tilt; fn(); lights(2.6, .72, ('#FFF0D8', '#CDBCD4'), sun=(-.55, .8, .75))
     s = side*1.7/quick; w, h = int(s*(x1-x0)/max(x1-x0, z1-z0))//2*2, int(s*(z1-z0)/max(x1-x0, z1-z0))//2*2; p = os.path.join(out, folder, name+'.png'); os.makedirs(os.path.dirname(p), exist_ok=True)
     render((x0*PX, -z1*PX, x1*PX, -z0*PX), (w, h), p, spp=32//quick, k=1, line=2.4/quick, paint=2)
-    im = Image.open(p); im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 8 else 0).getbbox()); k = side/quick/max(im.size); im.resize((round(im.width*k), round(im.height*k)), Image.LANCZOS).save(p)
+    im = Image.open(p); l, t, r, b = im.getchannel('A').point(lambda v: 255 if v > 8 else 0).getbbox()
+    if name == 'candle': m = max(im.width/2-l, r-im.width/2); l, r = round(im.width/2-m), round(im.width/2+m)   # the wick stays in the middle: the game puts the flame there
+    im = im.crop((l, t, r, b)); k = side/quick/max(im.size); im.resize((round(im.width*k), round(im.height*k)), Image.LANCZOS).save(p)

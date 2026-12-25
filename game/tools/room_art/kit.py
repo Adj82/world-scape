@@ -48,8 +48,8 @@ def mat(color, kind='paint', axis='x', dark=None, scale=1.0, emit=0):
         e[0].position, e[0].color = .3, (*mix(c, d, .4), 1); e[1].position, e[1].color = .7, (*mix(c, (1, 1, 1), .06), 1)
         b.inputs['Roughness'].default_value = .85; b.inputs['Sheen Weight'].default_value = .25
     elif kind == 'glass':
-        e[0].color = e[1].color = (*c, 1); b.inputs['Roughness'].default_value = .08; b.inputs['Alpha'].default_value = .5
-        b.inputs['Specular IOR Level'].default_value = .9
+        e[0].color = e[1].color = (*c, 1); b.inputs['Roughness'].default_value = .08; b.inputs['Alpha'].default_value = .32
+        b.inputs['Specular IOR Level'].default_value = .9; m['glass'] = 1
     else:
         nz.inputs['Scale'].default_value = 2.5 * scale; nz.inputs['Detail'].default_value = 5
         e[0].position, e[0].color = .3, (*mix(c, d, .28), 1); e[1].position, e[1].color = .65, (*c, 1)
@@ -267,7 +267,9 @@ def render(rect, size, path, spp=48, k=2, ink=1.0, line=2.1, paint=3, contrast=1
     sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_depth = '8'; sc.render.image_settings.color_mode = 'RGBA'
     sc.render.filepath = tmp + '.png'; bpy.ops.render.render(write_still=True)
     im = np.asarray(Image.open(tmp + '.png').convert('RGBA')).astype(np.float32) / 255
-    # line pass: one clean sample per pixel
+    # line pass: one clean sample per pixel (glass counts as solid, or its lines turn to noise)
+    for m in MATS.values():
+        if m.get('glass'): m.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = 1
     vl = sc.view_layers[0]; vl.use_pass_normal = vl.use_pass_z = vl.use_pass_object_index = True
     sc.cycles.samples = 1; sc.cycles.use_denoising = False; sc.cycles.filter_width = .01; sc.cycles.pixel_filter_type = 'BOX'; sc.cycles.max_bounces = 0
     if hasattr(sc.render.image_settings, 'media_type'): sc.render.image_settings.media_type = 'MULTI_LAYER_IMAGE'
