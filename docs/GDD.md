@@ -189,7 +189,7 @@ Optional, player-initiated videos only: **no interstitials, no banners** **[DECI
 All mini-games share one contract (see `game/core/minigame.gd`):
 
 ```
-start(level: int)  ──►  player plays  ──►  finished(MiniGameResult{won, perfect, stars, coins})
+start(level: int)  ──►  player plays  ──►  finished(MiniGameResult{won, perfect, haunted, stars, coins})
 ```
 
 Each game keeps its **own level counter**. The player picks any game from the hub, since they all pay the same ★.
