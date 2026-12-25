@@ -9,13 +9,22 @@ extends Control
 ## is muffled (Audio.set_muffle), each freed ghost adds an instrument to the
 ## house music (Audio.set_music_layers), a freed room gets a before/after photo
 ## (PhotoAlbum), and the stopped Foyer clock strikes midnight at the finale.
+##
+## The play flow (docs/PLAY_FLOW.md): the hub always points at the next step.
+## Tasks glows with a count when a repair is affordable, Play glows when stars
+## are needed, stars won in puzzles fly into the star chip on the way back, and
+## the first session is a guided loop (Wisp's paw: Play, win, Tasks, repair).
 
 const HUD_HEIGHT := 124.0
 
 var _rooms: Array = []
 var _room_views: Array[RoomView] = []
 var _current := 0
-var _busy := false             # a story/task sequence is running
+## A story/task sequence is running (input blocked, the nudges hidden).
+var _busy := false:
+	set(v):
+		_busy = v
+		_update_nudges()
 
 var _stars_chip: CurrencyChip
 var _coins_chip: CurrencyChip
@@ -25,10 +34,16 @@ var _progress_label: Label
 var _toast: Label
 var _toast_tween: Tween
 var _chip: Button              # "Change look" next to a tapped decor item
+var _tasks_button: Button
+var _play_button: Button
+var _tasks_badge: Label        # how many repairs the player can afford right now
+var _stars_flying := 0         # stars won in puzzles that still have to fly into the chip
 
 
 func _ready() -> void:
 	_rooms = MansionData.rooms()
+	_stars_flying = clampi(GameState.stars_to_show, 0, GameState.stars)
+	GameState.stars_to_show = 0
 	# The house music has one more instrument for every freed ghost.
 	Audio.set_music_layers("mansion", MansionData.rooms_restored(GameState.completed_tasks), 0.0)
 	_build_ui()
@@ -46,11 +61,15 @@ func _story_on_enter() -> void:
 		await DialoguePopup.play(self, MansionData.intro()).closed
 		GameState.set_flag("intro_seen")
 	await _greet(_current)
+	await _fly_stars()
 	# Everything restored but the finale never finished (e.g. the app closed mid-way).
 	if MansionData.is_game_complete(GameState.completed_tasks) and not GameState.has_flag("game_complete"):
 		await _finale()
-	# Daily gift last, so it never interrupts the intro, a greeting or the finale.
-	await DailyRewardPopup.maybe_show(self)
+	await _guide()
+	# Daily gift last, so it never interrupts the intro, a greeting or the finale,
+	# and not before the first repair: the first session is the guided loop alone.
+	if GameState.has_flag("guide_done"):
+		await DailyRewardPopup.maybe_show(self)
 	_busy = false
 
 
@@ -65,12 +84,82 @@ func _greet(index: int) -> void:
 	GameState.set_flag(flag)
 
 
+## The first-session guide (flags guide_play, guide_spend, guide_done): Wisp
+## explains the loop once, and her paw points at Play until the first star,
+## then at Tasks until the first repair. An old save that already has repairs
+## skips it. Wisp's lines are rooms.json "guide".
+func _guide() -> void:
+	if GameState.has_flag("guide_done"):
+		return
+	if not GameState.completed_tasks.is_empty():
+		GameState.set_flag("guide_done")
+		return
+	var step := "spend" if _can_afford() else "play"
+	if not GameState.has_flag("guide_" + step):
+		await get_tree().create_timer(0.4).timeout
+		await DialoguePopup.play(self, MansionData.guide(step), true).closed
+		GameState.set_flag("guide_" + step)
+
+
+## The guide is still on (its last lines come right after the first repair).
+func _guiding() -> bool:
+	return not GameState.has_flag("guide_done")
+
+
+## Wisp's paw points instead of a plain glow: the guide is on and nothing is
+## repaired yet (an old save never sees the paw, not even for a frame).
+func _pawing() -> bool:
+	return _guiding() and GameState.completed_tasks.is_empty()
+
+
+func _can_afford() -> bool:
+	return not _affordable().is_empty()
+
+
+## Repairs the player can buy right now in the room on screen (stars still in
+## flight don't count yet).
+func _affordable() -> Array:
+	var done := GameState.completed_tasks
+	if not MansionData.is_room_unlocked(_current, done):
+		return []
+	return MansionData.affordable_tasks(_rooms[_current], done, GameState.stars - _stars_flying)
+
+
+## The hub always points at the next step, the way these games do: Tasks glows
+## (with a count) when a repair is affordable, otherwise Play glows while there
+## is still something to restore. During the guide Wisp's paw points instead.
+func _update_nudges() -> void:
+	if _tasks_button == null:
+		return
+	var n := _affordable().size()
+	_tasks_badge.text = str(n)
+	_tasks_badge.visible = n > 0 and not _busy
+	var tasks_on := not _busy and n > 0
+	var play_on := not _busy and n == 0 and not MansionData.is_game_complete(GameState.completed_tasks)
+	for pair in [[_tasks_button, tasks_on], [_play_button, play_on]]:
+		var b: Button = pair[0]
+		if not pair[1]:
+			Nudge.clear(b)
+		elif _pawing():
+			Nudge.paw(b, Vector2.UP)
+		else:
+			Nudge.ring(b)
+
+
 # ---------- tasks ----------
 
 func _open_tasks() -> void:
 	if _busy:
 		return
-	TaskPanel.open(self, _rooms[_current], _do_task, _pick_style)
+	Nudge.clear(_tasks_button)
+	TaskPanel.open(self, _rooms[_current], _do_task, _pick_style, _pawing(), _open_games)
+
+
+func _open_games() -> void:
+	if _busy:
+		return
+	Nudge.clear(_play_button)
+	GameHub.open(self)
 
 
 func _do_task(task_id: String) -> void:
@@ -95,6 +184,9 @@ func _do_task(task_id: String) -> void:
 		await DecorPicker.open(self, t, view.queue_redraw).closed
 	view.reset_camera()
 
+	if _guiding():
+		await DialoguePopup.play(self, MansionData.guide("done"), true).closed
+		GameState.set_flag("guide_done")
 	var room: Dictionary = _rooms[_current]
 	if MansionData.is_room_complete(room, GameState.completed_tasks):
 		await _room_completed(_current)
@@ -312,7 +404,7 @@ func _show_room(index: int, fade_in: bool) -> void:
 # ---------- HUD ----------
 
 func _update_hud() -> void:
-	_stars_chip.set_value(GameState.stars)
+	_stars_chip.set_value(GameState.stars - _stars_flying)
 	_coins_chip.set_value(GameState.coins)
 	var room: Dictionary = _rooms[_current]
 	_room_label.text = "%s · %s" % [room.name, room.ghost]
@@ -324,6 +416,47 @@ func _update_hud() -> void:
 		_progress_label.text = "Restored! Ghost at peace"
 	else:
 		_progress_label.text = "%d%% restored" % roundi(MansionData.room_progress(room, done) * 100.0)
+	_update_nudges()
+
+
+## Stars won in puzzles fly from the middle of the screen into the star chip,
+## one by one (at most five drawn), and the count ticks up as they land.
+func _fly_stars() -> void:
+	if _stars_flying <= 0:
+		return
+	await get_tree().create_timer(0.35).timeout
+	var target := _stars_chip.get_global_rect().position + Vector2.ONE * _stars_chip.size.y * 0.5
+	var n := mini(_stars_flying, 5)
+	var each := float(_stars_flying) / n
+	var shown := GameState.stars - _stars_flying
+	Audio.play("sparkle", 1.2, -4.0)
+	for i in n:
+		var star := Control.new()
+		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		star.z_index = 30
+		star.top_level = true
+		star.draw.connect(func():
+			GameBackdrop.glow(star, Vector2.ZERO, 90.0, Color(UiTheme.GOLD, 0.45))
+			IconArt.star(star, Vector2.ZERO, 34.0))
+		add_child(star)
+		var from := size * Vector2(0.5, 0.55) + Vector2((i - (n - 1) * 0.5) * 80.0, 0.0)
+		var bend := (from + target) * 0.5 + Vector2(0, -260)
+		var after := shown + roundi(each * (i + 1))
+		star.position = from
+		star.scale = Vector2.ZERO
+		var tw := star.create_tween()
+		tw.tween_property(star, "scale", Vector2.ONE * 1.25, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(0.12 + 0.1 * i)
+		tw.tween_method(func(k: float):
+			star.position = from.lerp(bend, k).lerp(bend.lerp(target, k), k)
+			star.scale = Vector2.ONE * lerpf(1.25, 0.6, k), 0.0, 1.0, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func():
+			_stars_chip.set_value(after)
+			Audio.play("coin", 1.3 + 0.08 * i, -4.0)
+			star.queue_free())
+	await get_tree().create_timer(0.34 + 0.1 * n + 0.7).timeout
+	_stars_flying = 0
+	_update_hud()
 
 
 # ---------- the Mischiefs (docs/MISCHIEFS.md) ----------
@@ -447,10 +580,13 @@ func _build_ui() -> void:
 	progress.add_child(_progress_label)
 	bar.add_child(ModalPanel.button("⚙", func(): if not _busy: SettingsPopup.open(self), Vector2(84, 84)))
 	bar.add_child(ModalPanel.button("Map", _open_map, Vector2(170, 84)))
-	bar.add_child(ModalPanel.button("Tasks", _open_tasks, Vector2(190, 84)))
-	var play := ModalPanel.primary("Play", func(): if not _busy: GameHub.open(self), Vector2(210, 84))
-	play.add_theme_font_size_override("font_size", 38)
-	bar.add_child(play)
+	_tasks_button = ModalPanel.button("Tasks", _open_tasks, Vector2(190, 84))
+	bar.add_child(_tasks_button)
+	_tasks_badge = _badge()
+	_tasks_button.add_child(_tasks_badge)
+	_play_button = ModalPanel.primary("Play", _open_games, Vector2(210, 84))
+	_play_button.add_theme_font_size_override("font_size", 38)
+	bar.add_child(_play_button)
 
 	for l in [_room_label, _progress_label]:
 		l.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -465,3 +601,30 @@ func _build_ui() -> void:
 	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast.modulate.a = 0.0
 	add_child(_toast)
+
+
+## A small gold count on the Tasks button's corner.
+func _badge() -> Label:
+	var l := Label.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UiTheme.GOLD
+	sb.border_color = UiTheme.DARK
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(22)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	l.add_theme_stylebox_override("normal", sb)
+	l.add_theme_color_override("font_color", UiTheme.DARK)
+	l.add_theme_font_size_override("font_size", 26)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.custom_minimum_size = Vector2(44, 44)
+	l.anchor_left = 1.0
+	l.anchor_right = 1.0
+	l.offset_left = -30
+	l.offset_right = 14
+	l.offset_top = -16
+	l.offset_bottom = 28
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.visible = false
+	return l

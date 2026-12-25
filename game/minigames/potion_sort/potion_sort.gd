@@ -13,6 +13,7 @@ const WIN_DELAY := 1.2
 const BREW_NOTE_DELAY := 0.15     # only mention brewing if it takes this long
 const AD_PLACEMENT := "potion_extra_bottle"
 const HAUNT := "inkmite"          # haunted levels: Inkmite blots (PotionBlots)
+const RULES_LEVELS := 3           # the rules line shows up to this level
 
 var _start_board: PotionBoard
 var _board: PotionBoard
@@ -37,6 +38,9 @@ var _undo_btn: Button
 var _bottle_btn: Button
 var _bottle_ad_btn: Button
 var _message: Label
+var _rules: Label                  # the rules, shown on the first levels
+var _hint: Nudge                   # level 1: Wisp's paw shows the first pour
+var _hint_move: Array = []         # [from, to]
 
 
 func _ready() -> void:
@@ -53,6 +57,7 @@ func _ready() -> void:
 func start(p_level: int) -> void:
 	super(p_level)
 	_level_label.text = "Potion Sort — Level %d" % level + ("  ·  Haunted" if haunted else "")
+	_rules.visible = level <= RULES_LEVELS
 	_locked = true
 	_brewing = true
 	_brew_time = 0.0
@@ -83,6 +88,7 @@ func _poll_brew() -> void:
 	if haunted:
 		_blots = PotionBlots.pick(_start_board, level)
 	_reset_board()
+	_start_hint()
 	if haunted:
 		HauntedCard.show(self, HAUNT, "An Inkmite got into the potions! Blotted layers stay hidden until you pour off what's above them.")
 	# Pre-brew the next level while this one is played.
@@ -109,12 +115,35 @@ func _on_bottle_pressed(i: int) -> void:
 		if _board.is_bottle_complete(i):
 			Audio.play("chime")
 		_selected = -1
+		_end_hint()
 	else:
 		# Tapping another bottle that can't receive switches the selection.
 		_selected = i if _can_pick(i) else -1
 	_refresh()
 	if _board.is_solved():
 		_win()
+
+
+## Level 1 shows the first pour: the paw taps the bottle to pour from, then
+## the one to pour into, and leaves after the first pour.
+func _start_hint() -> void:
+	if level != 1 or _hint != null:
+		return
+	var moves = PotionSolver.solve(_board)
+	if moves == null or moves.is_empty():
+		return
+	_hint_move = moves[0]
+	_hint = Nudge.paw_follow(self, func():
+		var i: int = _hint_move[1] if _selected == _hint_move[0] else _hint_move[0]
+		if _locked or i >= _bottle_views.size() or not is_instance_valid(_bottle_views[i]):
+			return null
+		return _bottle_views[i].get_global_rect().get_center())
+
+
+func _end_hint() -> void:
+	if is_instance_valid(_hint):
+		_hint.queue_free()
+	_hint_move = []
 
 
 func _can_pick(i: int) -> bool:
@@ -283,6 +312,14 @@ func _build_ui() -> void:
 	_coins_label = CurrencyChip.make("coin", 34)
 	_coins_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(_coins_label)
+	_rules = _make_label(28)
+	_rules.text = "Tap a bottle, then another, to pour its top colour. A colour can only go onto the same colour or into an empty bottle. Fill every bottle with one colour!"
+	_rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rules.add_theme_color_override("font_color", Color("a8e6cf"))
+	_rules.add_theme_color_override("font_outline_color", Color("1b1424"))
+	_rules.add_theme_constant_override("outline_size", 8)
+	_rules.visible = false
+	layout.add_child(_rules)
 
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL

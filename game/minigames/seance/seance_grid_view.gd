@@ -63,6 +63,11 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
+## The centre of a cell, in this view's coordinates.
+func cell_center(idx: int) -> Vector2:
+	return Vector2((idx % board.n + 0.5) * _cell, (idx / board.n + 0.5) * _cell)
+
+
 func _idx_at(pos: Vector2) -> int:
 	var c := int(pos.x / _cell)
 	var r := int(pos.y / _cell)

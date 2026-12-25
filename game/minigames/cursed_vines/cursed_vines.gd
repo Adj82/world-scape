@@ -36,6 +36,7 @@ var _hint_btn: Button
 var _hint_ad_btn: Button
 var _fit_btn: Button
 var _message: Label
+var _paw: Nudge                     # level 1: Wisp's paw taps a vine that can come out
 
 
 func _ready() -> void:
@@ -118,6 +119,7 @@ func _poll_brew() -> void:
 	_area.set_content(_grid, _grid.custom_minimum_size)
 	_area.max_zoom = maxf(1.5, MIN_TAP_CELL_PX / _grid.cell_size())
 	_update_hud()
+	_start_paw()
 	if haunted:
 		HauntedCard.show(self, HAUNT, "A Thistlewick tied knots in some vines. A knotted vine needs two pulls: the first one loosens it.")
 	# Pre-grow the next level (its silhouette may change if a task is bought first).
@@ -145,6 +147,8 @@ func _on_vine_tapped(i: int) -> void:
 		_board.remove(i)
 		if _grid.hint == i:
 			_grid.hint = -1
+		if is_instance_valid(_paw):
+			_paw.queue_free()
 		_update_hud()
 		if _board.is_cleared():
 			_win()
@@ -241,6 +245,18 @@ func _on_hint_ad() -> void:
 
 
 ## No point paying while a hinted vine is still waiting to be pulled.
+## Level 1 shows the first move: the paw taps the head of a vine that is free
+## to slide out, and leaves after the first vine is pulled.
+func _start_paw() -> void:
+	if level != 1 or _paw != null or _board.free_vines().is_empty():
+		return
+	var i: int = _board.free_vines()[0]
+	_paw = Nudge.paw_follow(self, func():
+		if _locked or not _board.alive[i]:
+			return null
+		return _grid.get_global_transform() * _grid.tip_point(i))
+
+
 func _can_hint() -> bool:
 	return not _locked and _board != null and not _board.free_vines().is_empty() \
 			and not (_grid.hint >= 0 and _board.alive[_grid.hint])

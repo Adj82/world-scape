@@ -244,13 +244,15 @@ Each game keeps its **own level counter**. The player picks any game from the hu
 
 ## 8. Screens
 
+The order of the screens, and what points the player at the next step (the hub's glowing Tasks/Play, the guided first loop, stars flying home, level-1 hints), is in `docs/PLAY_FLOW.md`.
+
 1. **Splash / loading**
 2. **Mansion view** (the main screen): rooms, task list button, ★ and 🪙 counters, "Play" button
 3. **Task list panel**: tasks in the current room, cost, "Do it" button
 4. **Decor picker**: 3 style thumbnails, preview them on the room
 5. **Game hub**: 3 doors / cards, each showing its next level
 6. **Mini-game screen** + pause menu
-7. **Result popup**: win/lose, rewards, "×2 with ad", Next / Back to mansion
+7. **Result popup**: win/lose, rewards, "×2 with ad", Next / Back to mansion (Mansion is the main button when a repair is affordable)
 8. **Dialogue popup**: ghost portrait + text
 9. **Settings**: sound, music, vibration, language, privacy
 

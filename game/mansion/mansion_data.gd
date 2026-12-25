@@ -200,6 +200,24 @@ static func is_task_available(t: Dictionary, done: Dictionary) -> bool:
 	return true
 
 
+## Tasks of this room the player could buy right now (available and affordable).
+static func affordable_tasks(room: Dictionary, done: Dictionary, stars: int) -> Array:
+	return room.tasks.filter(func(t): return is_task_available(t, done) and cost(t) <= stars)
+
+
+## The tasks the player could buy right now in the room they're working on.
+static func affordable_now(done: Dictionary, stars: int) -> Array:
+	var i := current_room_index(done)
+	if not is_room_unlocked(i, done):
+		return []
+	return affordable_tasks(rooms()[i], done, stars)
+
+
+## The first-session guide's lines (rooms.json "guide"): play, spend or done.
+static func guide(step: String) -> Array:
+	return data().get("guide", {}).get(step, [])
+
+
 static func missing_requirements(t: Dictionary, done: Dictionary) -> Array:
 	var names := []
 	for req in t.requires:

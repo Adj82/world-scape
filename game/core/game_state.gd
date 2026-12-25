@@ -22,6 +22,7 @@ var settings: Dictionary = DEFAULT_SETTINGS.duplicate()
 var daily_gift: Dictionary = DailyRewards.new_state()   # see core/daily_rewards.gd
 var ad_log: Dictionary = _new_ad_log()  # rewarded ads seen today: {"day", "count", "last_unix"}
 var last_result: MiniGameResult = null # not saved; for the result popup
+var stars_to_show := 0                 # not saved; stars won since the mansion last showed them flying in
 var _doubled_result: MiniGameResult = null  # not saved; the result whose coins an ad already doubled
 
 
@@ -73,6 +74,7 @@ func apply_result(result: MiniGameResult) -> void:
 	if result.won:
 		minigame_levels[result.game_id] = result.level + 1
 		stars += result.stars
+		stars_to_show += result.stars
 		coins += result.coins
 		_changed()
 

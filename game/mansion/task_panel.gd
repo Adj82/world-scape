@@ -2,10 +2,14 @@ class_name TaskPanel
 extends RefCounted
 ## Task list for one room (GDD §8.3): available tasks first, then locked, then done.
 ## on_do(task_id) is called after the panel closes when the player buys a task;
-## on_style(task_id) when they want to change a done decor slot.
+## on_style(task_id) when they want to change a done decor slot. A task the
+## player can't afford yet offers "Earn N ★" instead of a dead button, which
+## closes the panel and calls on_play (the game hub). guide = the first-session
+## guide is on: Wisp's paw points at the first repair the player can afford.
 
 
-static func open(parent: Node, room: Dictionary, on_do: Callable, on_style: Callable) -> ModalPanel:
+static func open(parent: Node, room: Dictionary, on_do: Callable, on_style: Callable,
+		guide: bool = false, on_play: Callable = Callable()) -> ModalPanel:
 	var done := GameState.completed_tasks
 	var m := ModalPanel.open(parent, "%s: tasks" % room.name, 1000.0)
 	var spent := 0
@@ -26,10 +30,16 @@ static func open(parent: Node, room: Dictionary, on_do: Callable, on_style: Call
 	scroll.custom_minimum_size = Vector2(940, 560)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	m.content.add_child(scroll)
+	# A margin inside the scroll, so the glow around a pointed-at button isn't clipped.
+	var pad := MarginContainer.new()
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side in ["top", "bottom", "right"]:
+		pad.add_theme_constant_override("margin_" + side, 22)
+	scroll.add_child(pad)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 10)
-	scroll.add_child(list)
+	pad.add_child(list)
 
 	var available := []
 	var locked := []
@@ -42,13 +52,25 @@ static func open(parent: Node, room: Dictionary, on_do: Callable, on_style: Call
 		else:
 			locked.append(t)
 
+	var pointed := false
 	for t in available:
-		var affordable := GameState.stars >= MansionData.cost(t)
-		var b := ModalPanel.primary("Do it  %d ★" % MansionData.cost(t), func():
-			m.close()
-			on_do.call(t.id), Vector2(240, 72))
-		b.disabled = not affordable
-		list.add_child(_row(t.name, "", b))
+		var cost := MansionData.cost(t)
+		var b: Button
+		if GameState.stars >= cost:
+			b = ModalPanel.primary("Do it  %d ★" % cost, func():
+				m.close()
+				on_do.call(t.id), Vector2(240, 72))
+			if guide and not pointed:
+				Nudge.paw(b, Vector2.RIGHT)
+				pointed = true
+		elif on_play.is_valid():
+			b = ModalPanel.button("Earn %d ★" % (cost - GameState.stars), func():
+				m.close()
+				on_play.call(), Vector2(240, 72))
+		else:
+			b = ModalPanel.primary("Do it  %d ★" % cost, func(): pass, Vector2(240, 72))
+			b.disabled = true
+		list.add_child(_row(t.name, "Costs %d ★" % cost if GameState.stars < cost else "", b))
 	for t in locked:
 		list.add_child(_row(t.name, "Needs: " + ", ".join(MansionData.missing_requirements(t, done)), null, 0.45))
 	for t in finished:
@@ -60,7 +82,7 @@ static func open(parent: Node, room: Dictionary, on_do: Callable, on_style: Call
 		list.add_child(_row("✔ " + t.name, "", b, 0.7))
 
 	if available.any(func(t): return GameState.stars < MansionData.cost(t)):
-		var hint := ModalPanel.label("Play puzzles to earn more ★", 26)
+		var hint := ModalPanel.label("Win a puzzle, earn a ★", 26)
 		hint.add_theme_color_override("font_color", UiTheme.MINT)
 		m.content.add_child(hint)
 	m.add_button_row([ModalPanel.button("Close", m.close)])

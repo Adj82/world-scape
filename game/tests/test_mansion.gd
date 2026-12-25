@@ -276,6 +276,8 @@ func _check_lines(lines: Array, what: String) -> void:
 func _test_story() -> void:
 	_check_lines(MansionData.intro(), "intro")
 	_check_lines(MansionData.finale(), "finale")
+	for step in ["play", "spend", "done"]:   # the first-session guide (mansion_view _guide)
+		_check_lines(MansionData.guide(step), "guide " + step)
 	var ghosts := MansionData.ghost_names()
 	for room in MansionData.rooms():
 		_check_lines(room.greeting, room.id + " greeting")
@@ -304,6 +306,11 @@ func _test_rules() -> void:
 	_check(not MansionData.is_room_unlocked(1, done), "second room starts locked")
 	_check(MansionData.current_room_index(done) == 0, "start in the first room")
 
+	# The play flow's "what can I buy now" (the hub's glowing Tasks, the result popup).
+	_check(MansionData.affordable_now(done, 0).is_empty(), "nothing affordable with no stars")
+	var first: Array = MansionData.affordable_now(done, 1).map(func(t): return t.id)
+	_check(first == ["foyer_cobwebs"], "the first star buys the cobwebs (the guide's spend line names them)")
+
 	var sweep := MansionData.task("foyer_sweep")
 	_check(not MansionData.is_task_available(sweep, done), "sweep needs cobwebs first")
 	_check(MansionData.missing_requirements(sweep, done) == ["Clear the cobwebs"], "missing requirement names")
@@ -317,6 +324,7 @@ func _test_rules() -> void:
 	_check(MansionData.is_room_complete(rooms[0], done), "foyer complete")
 	_check(MansionData.is_room_unlocked(1, done), "kitchen unlocks after foyer")
 	_check(MansionData.current_room_index(done) == 1, "current room moves to kitchen")
+	_check(MansionData.affordable_now(done, 99).all(func(t): return str(t.id).begins_with("kitchen")), "affordable tasks come from the current room")
 
 	# Unlocks stay linear all the way through.
 	for i in range(1, rooms.size()):

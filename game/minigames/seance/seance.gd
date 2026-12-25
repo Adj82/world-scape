@@ -25,6 +25,7 @@ var _autox_btn: Button
 var _hint_ad_btn: Button
 var _autox_ad_btn: Button
 var _message: Label
+var _paw: Nudge                 # level 1: Wisp's paw shows where a ghost goes
 
 
 func _ready() -> void:
@@ -46,6 +47,7 @@ func start(p_level: int) -> void:
 		_board.holes[SeanceHoles.pick(_board.puzzle, level)] = true
 	_grid.setup(_board, GRID_PX)
 	_refresh()
+	_start_paw()
 	if haunted:
 		HauntedCard.show(self, HAUNT, "A Mothkin nibbled a hole in the board. No ghost can sit on the hole.")
 
@@ -63,10 +65,33 @@ func _on_cell_tapped(idx: int) -> void:
 	if state == SeanceBoard.GHOST and not _board.is_correct(idx):
 		_wrong_ghost = true
 	Audio.play("tap", 1.35 if state == SeanceBoard.GHOST else 0.9)
+	if state == SeanceBoard.GHOST and is_instance_valid(_paw):
+		_paw.queue_free()
 	if _board.conflicts().size() > before:
 		Audio.play("error", 1.0, -4.0)
 		Audio.vibrate()
 	_refresh()
+
+
+## Level 1 shows the first ghost: the paw taps (twice: X, then ghost) the
+## answer in the smallest room, the one you can work out first, and leaves once
+## a ghost is placed anywhere.
+func _start_paw() -> void:
+	if level != 1 or _paw != null:
+		return
+	var p := _board.puzzle
+	var sizes := {}
+	for reg in p.regions:
+		sizes[reg] = sizes.get(reg, 0) + 1
+	var best := -1
+	for r in _board.n:
+		var idx: int = r * _board.n + p.solution[r]
+		if best < 0 or sizes[p.regions[idx]] < sizes[p.regions[best]]:
+			best = idx
+	_paw = Nudge.paw_follow(self, func():
+		if _locked or _board.cells[best] == SeanceBoard.GHOST:
+			return null
+		return _grid.get_global_transform() * _grid.cell_center(best))
 
 
 ## Dragging paints X's (or erases them, if the drag started on an X).

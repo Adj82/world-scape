@@ -3,6 +3,9 @@ extends RefCounted
 ## Result popup shown over a mini-game when a level ends (GDD §8.7).
 ## After a win it offers "×2 coins" for a rewarded ad (placement "double_coins"),
 ## once per result. The button is hidden when no ad is ready.
+## The loop of these games is level, star, repair: when the player can now
+## afford a repair, "Mansion" becomes the gold button and says so; otherwise
+## "Next level" stays the main action.
 
 
 static func show_for(parent: Node, result: MiniGameResult, game_name: String) -> ModalPanel:
@@ -30,11 +33,17 @@ static func show_for(parent: Node, result: MiniGameResult, game_name: String) ->
 			m.content.add_child(saved)
 		_add_double_coins(m, result, rewards)
 
+	var repair := result.won and not MansionData.affordable_now(GameState.completed_tasks, GameState.stars).is_empty()
+	if repair:
+		var l := ModalPanel.label("You can restore something now!", 30)
+		l.add_theme_color_override("font_color", UiTheme.MINT)
+		m.content.add_child(l)
 	var again := "Next level" if result.won else "Try again"
-	m.add_button_row([
-		ModalPanel.button("Mansion", SceneRouter.go_to_hub),
-		ModalPanel.primary(again, SceneRouter.start_minigame.bind(result.game_id)),
-	])
+	var go_home := ModalPanel.primary("Mansion", SceneRouter.go_to_hub) if repair \
+			else ModalPanel.button("Mansion", SceneRouter.go_to_hub)
+	var replay := ModalPanel.button(again, SceneRouter.start_minigame.bind(result.game_id)) if repair \
+			else ModalPanel.primary(again, SceneRouter.start_minigame.bind(result.game_id))
+	m.add_button_row([go_home, replay])
 	return m
 
 
