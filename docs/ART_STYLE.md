@@ -53,3 +53,15 @@ Room shells: replace the subject with "an empty isometric room corner, two walls
 `assets/art/<area>/<room>_<item>_<variant>.png`, for example `assets/art/rooms/foyer_chandelier_2.png`, `assets/art/rooms/foyer_shell_haunted.png`.
 
 The game picks up room art automatically: `assets/art/rooms/<task_id>_<style>.png` (style 1–3; items without styles use `_1`) and `assets/art/rooms/<room_id>_shell_haunted.png` / `_shell_restored.png`. Drop a file in with the right name and it replaces the placeholder. Decor props (rooms.json `props`) use `assets/art/rooms/<prop_id>.png`; a prop with `art` reuses that file instead (`<art>_<style>.png` when `styled`), flipped when `mirror` is set. Hanging lights include their short chain in the picture: the chain's top touches the top of the box.
+
+Outside the rooms, the same rule (right name, and it replaces the placeholder):
+
+| What | File | Painted in |
+|---|---|---|
+| Cast portraits and room sprites | `assets/art/characters/<id>_<expression>.png`, `<id>_full_<state>.png` | Part 5 (`docs/prompts/characters.md`) |
+| Mischiefs and Hobs | `assets/art/mischiefs/<kind>_mischief.png`, `<kind>_hob.png` | Part 6 (`docs/prompts/mischiefs.md`) |
+| Mini-game backdrops | `assets/art/minigames/<lab\|seance\|garden>_bg.png` (full 16:9 pictures, no cutout) | Part 7 (`docs/prompts/minigame_art.md`) |
+| Mini-game pieces | `assets/art/minigames/candle.png`, `seance_table.png` | Part 7 |
+| HUD and picker icons | `assets/art/ui/<star\|coin\|potion_sort_icon\|seance_icon\|cursed_vines_icon>.png` | Part 7 |
+
+The bottles, boards and vines stay code-drawn: they animate and change shape every level. So does anything the game moves or lights by itself (candle flames, glows, sparkles).

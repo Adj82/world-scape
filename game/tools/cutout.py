@@ -21,12 +21,16 @@ What it does:
    proportions, anchored bottom centre. Room shells
    (<room>_shell_haunted/restored[_N].png) are stretched instead, so their
    corners line up with the game's floor and walls.
-6. Writes game/assets/art/<rooms|characters>/<art file name>, and sets its Godot import
+6. Writes game/assets/art/<folder>/<art file name>, and sets its Godot import
    to lossy WebP (quality LOSSY_QUALITY): about 14x smaller in the APK, and it looks the
    same at game size. `cutout.py --lossy-all` applies that to every art file already there.
-Characters (assets/art/characters/) are scaled so their longer side is 1024: full-body
-sprites (<id>_full_<state>.png) are trimmed to the figure first, portraits keep their
-framing (split_batch.py crops them to the design box first).
+Sprites aren't fitted into a box, only trimmed and scaled so their longer side is
+SPRITE_SIDE[folder]: characters/ (full-body <id>_full_<state>.png are trimmed to the
+figure, portraits keep their framing: split_batch.py crops them to the design box first),
+mischiefs/ (<kind>_mischief.png, <kind>_hob.png), ui/ (star, coin, <game>_icon) and the
+mini-game pieces in minigames/ (candle, seance_table).
+Mini-game backdrops (minigames/<lab|seance|garden>_bg.png) keep their background: the
+sparkle mark is painted out of the corner and the picture is cropped to 1920x1080.
 --keep-bg skips background removal and only resizes.
 """
 import json
@@ -34,14 +38,21 @@ import os
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 from scipy import ndimage
 
 GAME = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MANIFEST = os.path.join(os.path.dirname(GAME), "art_guides", "manifest.json")
 CHARACTERS = ("wisp", "doorkeeper", "cook", "scholar", "musician", "child", "gardener", "lady")
+MISCHIEFS = ("dustling", "crumblin", "inkmite", "hushling", "button_imp", "thistlewick", "mothkin", "shadow")
+UI_ICONS = ("star", "coin", "potion_sort_icon", "seance_icon", "cursed_vines_icon")
+PIECES = ("candle", "seance_table")
+BACKDROPS = ("lab", "seance", "garden")
+SPRITE_SIDE = {"characters": 1024, "mischiefs": 512, "ui": 512, "minigames": 1024}
+SCREEN = (1920, 1080)
 HARD, SOFT = 38.0, 90.0      # colour distance: <= HARD is background, >= SOFT is object
 MIN_PIECE = 0.02             # pieces smaller than 2% of the biggest piece are dropped
+MIN_SPRITE_PIECE = 0.005     # ...0.5% for creatures, icons and pieces (a Dustling's dust puffs, a Hummer's note)
 CORNER = (0.74, 0.72)        # watermark zone: right 26%, bottom 28% of the picture
 LOSSY_QUALITY = 0.8         # Godot import of all game art: lossy WebP at this quality
 HOLE = 6                     # enclosed background patches at least this big are holes, not paint
@@ -172,10 +183,30 @@ def manifest():
     return json.load(open(MANIFEST, encoding="utf-8"))["files"] if os.path.exists(MANIFEST) else {}
 
 
+def is_backdrop(name):
+    stem = name.removesuffix(".png")
+    return stem.endswith("_bg") and stem[:-3] in BACKDROPS
+
+
+def min_piece(name):
+    t = target_for(name, {})
+    return MIN_SPRITE_PIECE if t and t[1] in ("mischiefs", "ui", "minigames") else MIN_PIECE
+
+
 def target_for(name, files=None):
     """-> (size, folder, stretch) for an art file name, or None if unknown."""
-    if name.split("_")[0] in CHARACTERS:
+    stem = name.removesuffix(".png")
+    if stem.split("_")[0] in CHARACTERS:
         return (1024, 1024), "characters", False
+    kind, _, form = stem.rpartition("_")
+    if kind in MISCHIEFS and form in ("mischief", "hob"):
+        return (512, 512), "mischiefs", False
+    if stem in UI_ICONS:
+        return (512, 512), "ui", False
+    if stem in PIECES:
+        return (1024, 1024), "minigames", False
+    if is_backdrop(name):
+        return SCREEN, "minigames", True
     files = files if files is not None else manifest()
     if name not in files:
         return None
@@ -200,14 +231,14 @@ def set_lossy(png):
     open(imp, "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
 
 
-def save_character(img, name, trim):
+def save_sprite(img, name, folder, trim):
     if trim:
         box = img.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
         if box:
             img = img.crop(box)
-    k = 1024 / max(img.width, img.height)
+    k = SPRITE_SIDE[folder] / max(img.width, img.height)
     img = img.resize((max(1, round(img.width * k)), max(1, round(img.height * k))), Image.LANCZOS)
-    dest_dir = os.path.join(GAME, "assets", "art", "characters")
+    dest_dir = os.path.join(GAME, "assets", "art", folder)
     os.makedirs(dest_dir, exist_ok=True)
     dest = os.path.join(dest_dir, name)
     img.save(dest)
@@ -215,9 +246,50 @@ def save_character(img, name, trim):
     return dest, ""
 
 
+def remove_sparkle(img):
+    """Full pictures (backdrops): the AI tool stamps a small light sparkle in the
+    bottom-right corner. Covers it with the picture just to its left (real texture, not
+    a smudge), blended in with a soft edge. -> (image, found)."""
+    a = np.asarray(img.convert("RGB")).astype(np.float32)
+    h, w = a.shape[:2]
+    y0, x0 = int(h * CORNER[1]), int(w * CORNER[0])
+    lum = a[y0:, x0:].mean(axis=2)
+    bright = (lum - ndimage.gaussian_filter(lum, w * 0.02)) > 24
+    lab, n = ndimage.label(bright)
+    best, best_size = 0, 0
+    for i, sl in enumerate(ndimage.find_objects(lab), 1):
+        bh, bw = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+        size = int((lab[sl] == i).sum())
+        if max(bh, bw) < w * 0.08 and size > best_size:   # sparkle-sized, not a long highlight
+            best, best_size = i, size
+    if best_size < 40:
+        return img, False
+    m = np.zeros((h, w), bool)
+    m[y0:, x0:] = ndimage.binary_dilation(lab == best, iterations=max(3, int(w * 0.004)))
+    xs = np.nonzero(m.any(axis=0))[0]
+    dx = int(xs[-1] - xs[0] + 1 + w * 0.01)
+    src = np.roll(a, dx, axis=1)                       # the picture shifted right: pixel x shows x - dx
+    soft = np.maximum(ndimage.gaussian_filter(m.astype(np.float32), w * 0.003), m)[..., None]
+    a = a * (1 - soft) + src * soft
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8), "RGB"), True
+
+
+def save_backdrop(src, name):
+    img, found = remove_sparkle(Image.open(src))
+    img = ImageOps.fit(img, SCREEN, Image.LANCZOS)
+    dest_dir = os.path.join(GAME, "assets", "art", "minigames")
+    os.makedirs(dest_dir, exist_ok=True)
+    dest = os.path.join(dest_dir, name)
+    img.save(dest)
+    set_lossy(dest)
+    return dest, "" if found else f"NOTE {name}: no sparkle mark found in the corner; check it by eye."
+
+
 def save_art(img, name, size, folder, stretch, ratio_check=True, trim=None):
-    if folder == "characters":
-        return save_character(img, name, "_full_" in name if trim is None else trim)
+    if folder in SPRITE_SIDE and not stretch:
+        if folder == "characters" and trim is None:
+            trim = "_full_" in name
+        return save_sprite(img, name, folder, True if trim is None else trim)
     out, ratio = fit(img, size, stretch)
     warn = ""
     if ratio_check and stretch and not 0.9 <= ratio <= 1.1:
@@ -237,7 +309,7 @@ def save_art(img, name, size, folder, stretch, ratio_check=True, trim=None):
 def main():
     if sys.argv[1:] == ["--lossy-all"]:
         n = 0
-        for folder in ("rooms", "characters"):
+        for folder in ("rooms", "characters", "mischiefs", "ui", "minigames"):
             d = os.path.join(GAME, "assets", "art", folder)
             for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
                 if f.endswith(".png"):
@@ -259,6 +331,11 @@ def main():
               "(e.g. foyer_clock_1.png, foyer_shell_haunted.png).")
         sys.exit(1)
     size, folder, stretch = t
+    if is_backdrop(name):
+        dest, note = save_backdrop(src, name)
+        print(note or f"sparkle mark painted out of the corner")
+        print(f"saved {dest} ({size[0]}x{size[1]})")
+        return
     if keep_bg:
         img = Image.open(src).convert("RGB").resize(size, Image.LANCZOS)
         dest = os.path.join(GAME, "assets", "art", folder, name)

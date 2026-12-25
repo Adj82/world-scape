@@ -10,6 +10,8 @@ const GOLD_DARK := Color("b8853a")
 const GOLD_LIGHT := Color("fff0c4")
 
 static var _tex := {}
+## Art guides (tools/render_sprite_guides.gd): always the code drawing.
+static var use_art := true
 
 
 static func star(ci: CanvasItem, c: Vector2, r: float) -> void:
@@ -121,11 +123,15 @@ static func _vines(ci: CanvasItem, c: Vector2, s: float, t: float) -> void:
 
 
 static func _art(ci: CanvasItem, name: String, c: Vector2, r: float) -> bool:
+	if not use_art:
+		return false
 	if not _tex.has(name):
 		var path := ART_DIR + name + ".png"
 		_tex[name] = load(path) if ResourceLoader.exists(path) else null
 	var tex: Texture2D = _tex[name]
 	if tex == null:
 		return false
-	ci.draw_texture_rect(tex, Rect2(c - Vector2.ONE * r, Vector2.ONE * r * 2.0), false)
+	var k := r * 2.0 / maxf(tex.get_width(), tex.get_height())   # fit the square, keep the shape
+	var ts := Vector2(tex.get_width(), tex.get_height()) * k
+	ci.draw_texture_rect(tex, Rect2(c - ts / 2.0, ts), false)
 	return true

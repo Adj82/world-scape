@@ -70,7 +70,7 @@ def main():
             problems.append(f"{name}: nothing found in its spot. Regenerate this one.")
             continue
         biggest = max(sizes[i - 1] for i in ids)
-        ids = [i for i in ids if sizes[i - 1] >= biggest * cutout.MIN_PIECE]
+        ids = [i for i in ids if sizes[i - 1] >= biggest * cutout.min_piece(name)]
         mask = cutout.keep_mask(lab, ids)
         one = rgba.copy()
         one[..., 3] = np.where(mask, one[..., 3], 0)

@@ -7,13 +7,19 @@ extends Control
 ##   "garden" (Cursed Vines): night sky and moon, a mossy garden wall, ivy, grass
 ## A painted picture replaces the drawn scene automatically:
 ## res://assets/art/minigames/<kind>_bg.png (scaled to cover the screen).
-## The moving parts (dust, candle flicker, fireflies) and the vignette stay on top.
+## The candles and the Séance table are separate pieces drawn over the scene, so they
+## always sit at the board whatever the screen shape (painted: candle.png and
+## seance_table.png in the same folder). The flames, dust, wisps, fireflies and the
+## vignette stay on top.
 ##
 ## `focus` (global rect) is what the scene frames: the Séance table sits under it.
+## `guide` draws only the still scene (no candles, table or moving parts), for the art
+## guides (tools/render_sprite_guides.gd).
 
 const ART_DIR := "res://assets/art/minigames/"
 
 var kind := "lab"
+var guide := false
 var focus := Rect2():
 	set(value):
 		focus = value
@@ -25,6 +31,7 @@ var _tex: Texture2D
 var _live: _Live
 
 static var _glow_tex: GradientTexture2D
+static var _sprites := {}
 
 
 ## A soft round glow (light, candle halo) that fades smoothly to nothing.
@@ -52,13 +59,15 @@ static func make(p_kind: String) -> GameBackdrop:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	resized.connect(queue_redraw)
+	if guide:
+		return
 	var path := ART_DIR + kind + "_bg.png"
 	if ResourceLoader.exists(path):
 		_tex = load(path)
 	_live = _Live.new()
 	_live.back = self
 	add_child(_live)
-	resized.connect(queue_redraw)
 
 
 func _draw() -> void:
@@ -66,11 +75,70 @@ func _draw() -> void:
 		var s := maxf(size.x / _tex.get_width(), size.y / _tex.get_height())
 		var ts := Vector2(_tex.get_width(), _tex.get_height()) * s
 		draw_texture_rect(_tex, Rect2((size - ts) / 2.0, ts), false)
+	else:
+		match kind:
+			"seance": _draw_seance()
+			"garden": _draw_garden()
+			_: _draw_lab()
+	if guide:
 		return
-	match kind:
-		"seance": _draw_seance()
-		"garden": _draw_garden()
-		_: _draw_lab()
+	if kind == "seance":
+		table(self, _table_center(), _table_radius())
+	for cd in candles():
+		candle(self, cd[0], cd[1])
+
+
+## A candle (unlit: the live layer adds the flame at p, the top of the wax), size s.
+static func candle(ci: CanvasItem, p: Vector2, s: float) -> void:
+	var w := 22.0 * s
+	var h := 90.0 * s
+	var tex := _sprite("candle")
+	if tex:   # wick tip to the bottom of the holder
+		var sh := h + w * 0.4 + 8.0 * s
+		var sw := sh * tex.get_width() / float(tex.get_height())
+		ci.draw_texture_rect(tex, Rect2(p.x - sw / 2.0, p.y - 8.0 * s, sw, sh), false)
+		return
+	ci.draw_rect(Rect2(p.x - w / 2, p.y, w, h), Color("efe3c8"))
+	ci.draw_rect(Rect2(p.x - w / 2, p.y, w * 0.3, h), Color(1, 1, 1, 0.25))
+	ci.draw_circle(p + Vector2(w * 0.1, 2), w * 0.28, Color("efe3c8"))   # a wax drip
+	ci.draw_colored_polygon(_oval(p + Vector2(0, h), Vector2(w * 1.3, w * 0.4)), Color("6a4e38"))
+	ci.draw_line(p, p - Vector2(0, 8 * s), Color("2a1f1a"), 2.0)
+
+
+## The Séance table: a round velvet cloth with a gold fringe, centred at c, radius r.
+static func table(ci: CanvasItem, c: Vector2, r: float, shadow: bool = true) -> void:
+	if shadow:
+		ci.draw_colored_polygon(_oval(c + Vector2(0, r * 0.1), Vector2(r * 1.04, r * 0.98)), Color(0, 0, 0, 0.35))
+	var tex := _sprite("seance_table")
+	if tex:   # fringe to fringe
+		var tw := (r + 14.0) * 2.0
+		var th := tw * tex.get_height() / float(tex.get_width())
+		ci.draw_texture_rect(tex, Rect2(c - Vector2(tw, th) / 2.0, Vector2(tw, th)), false)
+		return
+	ci.draw_colored_polygon(_oval(c, Vector2(r, r * 0.94)), Color("3b1f4d"))
+	ci.draw_colored_polygon(_oval(c - Vector2(r * 0.12, r * 0.14), Vector2(r * 0.8, r * 0.72)), Color("472659"))   # lit from the upper left
+	for k in 72:
+		var a := TAU * k / 72.0
+		var p := c + Vector2(cos(a) * r, sin(a) * r * 0.94)
+		ci.draw_line(p, p + Vector2(cos(a), sin(a)) * 14, Color("c9a35a", 0.55), 3.0)
+	var ring := _oval(c, Vector2(r - 10, r * 0.94 - 10))
+	ring.append(ring[0])
+	ci.draw_polyline(ring, Color("c9a35a", 0.35), 3.0, true)
+
+
+static func _sprite(name: String) -> Texture2D:
+	if not _sprites.has(name):
+		var path := ART_DIR + name + ".png"
+		_sprites[name] = load(path) if ResourceLoader.exists(path) else null
+	return _sprites[name]
+
+
+static func _oval(c: Vector2, radii: Vector2) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for k in 48:
+		var a := TAU * k / 48.0
+		pts.append(c + Vector2(cos(a) * radii.x, sin(a) * radii.y))
+	return pts
 
 
 ## Candle flames (position, size) the live layer flickers.
@@ -146,8 +214,6 @@ func _draw_lab() -> void:
 		draw_rect(Rect2(jx + jw * 0.25, jr.position.y - 8, jw * 0.5, 9), Color("6a4a32"))
 		draw_line(jr.position + Vector2(6, 8), jr.position + Vector2(6, jh - 8), Color(1, 1, 1, 0.18), 3.0)
 		jx += jw + 16
-	for cd in candles():
-		_candle(cd[0], cd[1])
 
 
 # ---------- the séance parlour ----------
@@ -178,19 +244,6 @@ func _draw_seance() -> void:
 	draw_rect(Rect2(0, wy, size.x, 10), Color("3a2430"))
 	for k in ceili(size.x / 240.0):
 		_round_rect(Rect2(k * 240 + 24, wy + 40, 192, size.y - wy - 70), 6, Color(1, 1, 1, 0.025))
-	# The round table with its velvet cloth and fringe, under the board.
-	var c := _table_center()
-	var r := _table_radius()
-	_ellipse(c + Vector2(0, r * 0.1), Vector2(r * 1.04, r * 0.98), Color(0, 0, 0, 0.35))
-	_ellipse(c, Vector2(r, r * 0.94), Color("3b1f4d"))
-	_ellipse(c - Vector2(r * 0.12, r * 0.14), Vector2(r * 0.8, r * 0.72), Color("472659"))   # lit from the upper left
-	for k in 72:
-		var a := TAU * k / 72.0
-		var p := c + Vector2(cos(a) * r, sin(a) * r * 0.94)
-		draw_line(p, p + Vector2(cos(a), sin(a)) * 14, Color("c9a35a", 0.55), 3.0)
-	_ring(c, Vector2(r - 10, r * 0.94 - 10), Color("c9a35a", 0.35), 3.0)
-	for cd in candles():
-		_candle(cd[0], cd[1])
 
 
 # ---------- the moonlit garden ----------
@@ -270,19 +323,7 @@ func _round_rect(r: Rect2, radius: float, col: Color) -> void:
 
 
 func _ellipse(c: Vector2, radii: Vector2, col: Color) -> void:
-	var pts := PackedVector2Array()
-	for k in 48:
-		var a := TAU * k / 48.0
-		pts.append(c + Vector2(cos(a) * radii.x, sin(a) * radii.y))
-	draw_colored_polygon(pts, col)
-
-
-func _ring(c: Vector2, radii: Vector2, col: Color, w: float) -> void:
-	var pts := PackedVector2Array()
-	for k in 65:
-		var a := TAU * k / 64.0
-		pts.append(c + Vector2(cos(a) * radii.x, sin(a) * radii.y))
-	draw_polyline(pts, col, w, true)
+	draw_colored_polygon(_oval(c, radii), col)
 
 
 ## An arch-topped shape; with `bottom_col` it shades from col (top) to bottom_col.
@@ -301,16 +342,6 @@ func _arch(r: Rect2, col: Color, bottom_col: Color = Color(0, 0, 0, 0)) -> void:
 	for p in pts:
 		cols.append(col.lerp(bottom_col, (p.y - r.position.y) / r.size.y))
 	draw_polygon(pts, cols)
-
-
-func _candle(p: Vector2, s: float) -> void:
-	var w := 22.0 * s
-	var h := 90.0 * s
-	draw_rect(Rect2(p.x - w / 2, p.y, w, h), Color("efe3c8"))
-	draw_rect(Rect2(p.x - w / 2, p.y, w * 0.3, h), Color(1, 1, 1, 0.25))
-	draw_circle(p + Vector2(w * 0.1, 2), w * 0.28, Color("efe3c8"))   # a wax drip
-	_ellipse(p + Vector2(0, h), Vector2(w * 1.3, w * 0.4), Color("6a4e38"))
-	draw_line(p, p - Vector2(0, 8 * s), Color("2a1f1a"), 2.0)
 
 
 func _leaf(p: Vector2, s: float, a: float, col: Color) -> void:

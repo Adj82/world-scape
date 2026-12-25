@@ -1,6 +1,6 @@
-# The Mischiefs: design draft (for OK)
+# The Mischiefs
 
-> Status: **agreed 2026-12-25, except the creatures' second version (below), which waits for an OK.** Written from INSPIRATION.md M1, H1 and M2. Agreed: the Kitchen rats become Crumblins, the rewards, and haunted levels every 10th level. **The in-room parts are built** (peeking, Wisp's first-sight lines, the transformation, Hobs to find, map and album badges, the finale parade) with code-drawn placeholders of the second version; the looks go to the Chrome-side Claude as art Part 6 once the creatures are approved. Haunted levels are built too (GDD §7), with placeholder looks for the blot, the hole and the knot.
+> Status: **agreed 2026-12-25, including the creatures' second version (approved for art the same day).** Written from INSPIRATION.md M1, H1 and M2. Agreed: the Kitchen rats become Crumblins, the rewards, and haunted levels every 10th level. **Built:** the in-room parts (peeking, Wisp's first-sight lines, the transformation, Hobs to find, map and album badges, the finale parade) and haunted levels (GDD §7), all with code-drawn placeholders. **Art:** Part 6 of the art plan is ready for Flow (`make_flow_task.py 6`, words in `docs/prompts/mischiefs.md`).
 
 ## The idea in one line
 
@@ -11,7 +11,7 @@ While the house slept for fifty years, small creatures grew out of what was left
 - **Cute first.** Dot eyes, small mouths, no teeth, no claws, nothing that looks like it bites. Under a thumb's width on a phone (about 60–90 px tall in the room).
 - **Made of their room.** Each creature is clearly built from one thing found in its room.
 - **No two alike** (feedback 2026-12-25: the first draft had too many small round blobs in one violet). Each one differs from every other in **silhouette, body plan, way of moving, size and colour family**, so you can tell them apart in silhouette alone (the table below).
-- **One family trait only: the eyes.** Every Mischief has the same glowing mint dot eyes (`#A8F0E0`), which turn warm gold (`#F4C77B`) in the Hob. That's how players know "that's a Mischief" without the bodies looking alike.
+- **One family trait only: the eyes.** Every Mischief has the same glowing mint dot eyes (`#A8F0E0`). In the Hob they become small dark happy eyes with a warm gold glint (`#F4C77B`) and a smile (gold dots alone read as "still spooky"; the placeholders showed this first). That's how players know "that's a Mischief" without the bodies looking alike.
 - **Haunted look vs Hob look.** The Mischief is its own colour family, faded and dusty. The Hob is the same body, saturated and clean, with one small accessory and a happy face. One silhouette, two paint jobs: half the art work.
 - **No look-alikes** (INSPIRATION.md §8): no round black soot balls with big eyes (Ghibli), no button eyes (Coraline), no ink-monster horror (Bendy), no Disney Haunted Mansion or Luigi's Mansion ghosts.
 
@@ -82,13 +82,8 @@ Later, each room can bring its own twist (a cracked bottle that holds 3, a Hushl
 
 ## Art plan (Part 6 for Flow)
 
-- **16 sprites:** 8 Mischiefs + 8 Hobs, each one pose, about 512 px, on a flat background for the cutout tool. They're drawn in the same storybook style as the cast (docs/CHARACTERS.md), so they share one style reference.
-- **Batch:** two sheets of 8 (Mischiefs, Hobs), the same way Part 5 batches the cast.
-- Code adds the motion: peek, wiggle, hop, the poof, glow pulses. No animation frames needed.
-- Until the art exists, the game draws code placeholders (simple shapes in the right colours), the same way the rooms worked before their paintings.
-
-## Questions for you
-
-1. Are the **eight creatures, second version** (more different from each other) right? The Hushling is now a slow velvet snail with an ear-trumpet shell, the Thistlewick walks on stilts, the Dustlings are a floating flock, and the Crumblins march.
-
-Answered 2026-12-25: rats become Crumblins (yes), rewards as proposed (yes), haunted levels every 10th level with double coins (yes).
+- **16 sprites:** 8 Mischiefs + 8 Hobs, one pose each, in `game/assets/art/mischiefs/<kind>_mischief.png` and `<kind>_hob.png` (trimmed, longest side 512). Same storybook style as the cast.
+- **Four sheets of 4**, not the two sheets of 8 first planned: each row is one creature as a Mischief and as its Hob, so "one silhouette, two paint jobs" is painted in one picture. Purple and pink creatures go on green, green and mint ones on magenta. How and why: `docs/prompts/mischiefs.md`.
+- **Painted over the placeholders** (`tools/render_sprite_guides.gd`), so shapes, sizes and facing stay. `MischiefArt.ART_BOX` puts each painting over exactly what its placeholder covers (crumb, note and needle included).
+- **Best after the cast (Part 5):** the painted Wisp then becomes the style reference, so creatures and ghosts match. `make_flow_task.py 6` uses it automatically once it exists.
+- Code adds the motion: peek, wiggle, hop, the poof, glow pulses, and the luna moth's and lanterns' glow. No animation frames needed.

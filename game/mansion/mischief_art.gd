@@ -13,7 +13,8 @@ const GOLD := Color("f4c77b")
 const EYE_DARK := Color("3a2a20")
 
 ## h = height in tiles; group = how many peek out together; motion = how they move
-## (RoomView animates it); fly = they hover off the floor; sfx = tapped sound.
+## (RoomView animates it); fly = they hover off the floor; sfx = tapped sound;
+## hob_glow = the Hob glows (drawn behind painted art too, which has no halo of its own).
 const KINDS := {
 	"dustling": {"h": 0.34, "group": 4, "motion": "float", "fly": true, "sfx": "sneeze",
 		"col": Color("a99fb8"), "hob_col": Color("f6eedc")},
@@ -29,12 +30,29 @@ const KINDS := {
 	"thistlewick": {"h": 0.82, "group": 2, "motion": "tiptoe", "fly": false, "sfx": "poof",
 		"col": Color("9c8ab8"), "hob_col": Color("f2c14e"), "legs": Color("7c8c74"), "hob_legs": Color("6b9a4a")},
 	"mothkin": {"h": 0.36, "group": 3, "motion": "flutter", "fly": true, "sfx": "flutter",
-		"col": Color("8e8a93"), "hob_col": Color("bdf5e6")},
+		"col": Color("8e8a93"), "hob_col": Color("bdf5e6"), "hob_glow": Color(0.74, 0.96, 0.9, 0.3)},
 	"shadow": {"h": 0.92, "group": 1, "motion": "twirl", "fly": false, "sfx": "swish",
-		"col": Color("2a2350"), "hob_col": Color("f2a65a")},
+		"col": Color("2a2350"), "hob_col": Color("f2a65a"), "hob_glow": Color(0.96, 0.78, 0.48, 0.28)},
+}
+
+## Where painted art goes, so it covers what the placeholder covers (the crumb on a
+## Crumblin's head, the note over a Hummer): [height, lift off the feet, centre x], in
+## creature heights, for [Mischief, Hob]. Measured from the guides: render_sprite_guides.gd
+## prints any that no longer match the placeholders.
+const ART_BOX := {
+	"dustling": [[0.83, 0.05, -0.25], [0.88, 0.11, 0.13]],
+	"crumblin": [[1.36, 0.0, 0.0], [1.16, 0.0, 0.1]],
+	"inkmite": [[1.0, 0.0, 0.05], [1.08, -0.08, 0.05]],
+	"hushling": [[0.95, 0.0, 0.06], [1.36, 0.0, -0.02]],
+	"button_imp": [[1.08, 0.02, 0.01], [1.24, 0.02, 0.04]],
+	"thistlewick": [[1.05, -0.02, 0.0], [1.09, -0.02, 0.0]],
+	"mothkin": [[0.72, 0.18, 0.0], [0.72, 0.18, 0.0]],
+	"shadow": [[1.0, 0.0, -0.07], [0.91, 0.1, -0.01]],
 }
 
 static var _tex_cache := {}
+## Art guides (tools/render_sprite_guides.gd): always the placeholder, with no floor shadow.
+static var guide := false
 
 
 static func kinds() -> Array:
@@ -57,11 +75,15 @@ static func draw(ci: CanvasItem, feet: Vector2, kind: String, hob: bool, t: floa
 	var u := height_px(kind) * size
 	var tex := _texture("%s_%s.png" % [kind, "hob" if hob else "mischief"])
 	if tex:
-		var h := u * sy
+		if hob and info(kind).has("hob_glow"):
+			GameBackdrop.glow(ci, feet - Vector2(0, u * 0.45), u * 0.75, Color(info(kind).hob_glow, info(kind).hob_glow.a * alpha))
+		var box: Array = ART_BOX.get(kind, [[1.0, 0.0, 0.0], [1.0, 0.0, 0.0]])[1 if hob else 0]
+		var h: float = u * box[0] * sy
 		var w := h * tex.get_width() / float(tex.get_height()) * absf(sx) / maxf(sy, 0.01)
-		var r := Rect2(feet - Vector2(w * 0.5, h), Vector2(w, h))
-		if sx < 0.0:
-			r = Rect2(r.position + Vector2(r.size.x, 0), Vector2(-r.size.x, r.size.y))
+		var base := feet + Vector2(box[2] * u * sx, -box[1] * u * sy)
+		var r := Rect2(base - Vector2(w * 0.5, h), Vector2(w, h))
+		if sx < 0.0:   # a negative width mirrors the picture in place
+			r.size.x = -r.size.x
 		ci.draw_texture_rect(tex, r, false, Color(1, 1, 1, alpha))
 		return
 	var d := _Pen.new(ci, feet, u, sx, sy, alpha)
@@ -77,6 +99,8 @@ static func draw(ci: CanvasItem, feet: Vector2, kind: String, hob: bool, t: floa
 
 
 static func _texture(file: String) -> Texture2D:
+	if guide:
+		return null
 	if not _tex_cache.has(file):
 		var path := ART_DIR + file
 		_tex_cache[file] = load(path) if ResourceLoader.exists(path) else null
@@ -89,7 +113,8 @@ static func _dustling(d: _Pen, hob: bool, t: float) -> void:
 	var col: Color = info("dustling").hob_col if hob else info("dustling").col
 	if not hob:   # a little dust trail
 		for i in 3:
-			d.blob(Vector2(-0.55 - i * 0.22, -0.12 - i * 0.05), Vector2(0.09, 0.07) * (1.0 - i * 0.25), Color(col, 0.35 - i * 0.1))
+			var a := 1.0 if guide else 0.35 - i * 0.1   # guides: solid, so the sheet colour can't show through
+			d.blob(Vector2(-0.55 - i * 0.22, -0.12 - i * 0.05), Vector2(0.09, 0.07) * (1.0 - i * 0.25), Color(col, a))
 	d.blob(Vector2(-0.36, -0.68), Vector2(0.09, 0.22), col.darkened(0.12), -0.5)   # floppy ears
 	d.blob(Vector2(0.36, -0.68), Vector2(0.09, 0.22), col.darkened(0.12), 0.5)
 	for c in [[0.0, -0.42, 0.34], [-0.3, -0.36, 0.22], [0.31, -0.36, 0.22], [-0.15, -0.62, 0.22], [0.16, -0.64, 0.2]]:
@@ -219,7 +244,7 @@ static func _thistlewick(d: _Pen, hob: bool, t: float) -> void:
 static func _mothkin(d: _Pen, hob: bool, t: float) -> void:
 	var col: Color = info("mothkin").hob_col if hob else info("mothkin").col
 	var flap := 0.55 + 0.45 * absf(sin(t * (7.0 if hob else 13.0)))
-	if hob:
+	if hob and not guide:
 		d.blob(Vector2(0, -0.45), Vector2(0.5, 0.42), Color(col, 0.16))       # soft glow
 	for s in [-1.0, 1.0]:
 		d.blob(Vector2(s * 0.25 * flap, -0.52), Vector2(0.27 * flap, 0.19), col, s * 0.3)
@@ -236,10 +261,11 @@ static func _mothkin(d: _Pen, hob: bool, t: float) -> void:
 
 
 static func _shadow(d: _Pen, hob: bool, t: float) -> void:
-	var col: Color = info("shadow").hob_col if hob else Color(info("shadow").col, 0.88)
+	var col: Color = info("shadow").hob_col if hob else Color(info("shadow").col, 1.0 if guide else 0.88)
 	d.shadow(0.4)
 	if hob:   # paper-lantern dancers with a warm glow inside
-		d.blob(Vector2(0, -0.45), Vector2(0.48, 0.42), Color(GOLD, 0.14))
+		if not guide:
+			d.blob(Vector2(0, -0.45), Vector2(0.48, 0.42), Color(GOLD, 0.14))
 		for f in [[-0.18, -0.42, 0.18, 0.32], [0.18, -0.46, 0.16, 0.34]]:
 			d.blob(Vector2(f[0], f[1]), Vector2(f[2], f[3]), col)
 			d.blob(Vector2(f[0], f[1]), Vector2(f[2] * 0.55, f[3] * 0.8), col.lightened(0.3))
@@ -318,6 +344,8 @@ class _Pen:
 
 	## A soft contact shadow on the floor.
 	func shadow(half_w: float) -> void:
+		if MischiefArt.guide:
+			return
 		blob(Vector2(0, 0), Vector2(half_w, half_w * 0.22), Color(0, 0, 0, 0.22))
 
 	## The family trait: glowing mint eyes on a Mischief; happy dark eyes with a

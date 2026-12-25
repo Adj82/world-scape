@@ -6,9 +6,9 @@
 
 Reads art_guides/upload/part<N>/jobs.json (make_flow_task.py). Takes the pictures
 downloaded after the part was built, oldest first, and checks each against its job's
-guide (aspect ratio and where the non-magenta shapes are), so a skipped or extra
-download can't silently shift everything. Then runs cutout.py (rooms) or
-split_batch.py (sheets) on each.
+guide (aspect ratio and where the non-magenta shapes are; for full-picture backdrops,
+the rough light and dark layout), so a skipped or extra download can't silently shift
+everything. Then runs cutout.py (rooms, backdrops) or split_batch.py (sheets) on each.
 """
 import hashlib
 import json
@@ -36,6 +36,23 @@ def mask(path):
     border = np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]])
     bg = np.median(border, axis=0)
     return np.sqrt(((a - bg) ** 2).sum(axis=2)) > 90
+
+
+def layout(path):
+    """Coarse light/dark layout of a full picture, for matching a backdrop to its guide."""
+    a = np.asarray(Image.open(path).convert("L").resize((16, 9), Image.BILINEAR)).astype(float).ravel()
+    return (a - a.mean()) / (a.std() or 1.0)
+
+
+KEYS = np.array([[255, 0, 255], [0, 255, 0]])   # the sheets' background colours
+
+
+def keyed(path):
+    """True if the picture stands on a flat magenta or green background (a sheet, not a scene)."""
+    im = Image.open(path).convert("RGB").resize((GRID, GRID), Image.BILINEAR)
+    a = np.asarray(im).astype(int)
+    bg = np.median(np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]]), axis=0)
+    return bool(np.sqrt(((KEYS - bg) ** 2).sum(axis=1)).min() < 60)
 
 
 def aspect(path):
@@ -82,17 +99,25 @@ def main():
 
     guides = {}
     for j in jobs:
-        g = os.path.join(part_dir, j["file"]) if j["type"] == "sheet" else \
-            os.path.join(part_dir, j["file"].split("_shell_")[0] + "_room_guide.png")
-        if not os.path.exists(g):   # restored shell of a room whose haunted art came earlier
-            g = os.path.join(part_dir, j["file"].split("_shell_")[0] + "_shell_haunted.png")
-        guides[j["job"]] = (aspect(g), mask(g))
-    feats = {c: (aspect(c), mask(c)) for c in cands}
+        if j.get("guide"):
+            g = os.path.join(part_dir, j["guide"])
+        elif j["type"] == "sheet":
+            g = os.path.join(part_dir, j["file"])
+        else:
+            g = os.path.join(part_dir, j["file"].split("_shell_")[0] + "_room_guide.png")
+            if not os.path.exists(g):   # restored shell of a room whose haunted art came earlier
+                g = os.path.join(part_dir, j["file"].split("_shell_")[0] + "_shell_haunted.png")
+        guides[j["job"]] = (aspect(g), layout(g) if j["type"] == "backdrop" else mask(g))
+    feats = {c: (aspect(c), mask(c), keyed(c), layout(c)) for c in cands}
 
     def fit(j, c):
         ga, gm = guides[j["job"]]
-        ca, cm = feats[c]
-        return 0.0 if abs(ca / ga - 1) > 0.12 else iou(gm, cm)
+        ca, cm, flat, cl = feats[c]
+        if abs(ca / ga - 1) > 0.12:
+            return 0.0
+        if j["type"] == "backdrop":   # a full scene: anything on a flat colour is a sheet instead
+            return 0.0 if flat else 0.4 + 0.5 * max(0.0, float(np.dot(gm, cl)) / gm.size)
+        return iou(gm, cm)
 
     # Line the downloads up with the jobs in order (like a diff): an extra download or a
     # skipped job is passed over, a pair must look alike, and the most alike wins.
