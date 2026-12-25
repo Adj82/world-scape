@@ -31,6 +31,13 @@ static func finale() -> Array:
 	return data().get("finale", [])
 
 
+## The stopped clock (docs/STORY.md): {clock: task id, stopped: Wisp's line
+## when it's tapped before the finale, ticking: after it, lines: dialogue
+## after it strikes midnight at the start of the finale}.
+static func midnight() -> Dictionary:
+	return data().get("midnight", {})
+
+
 ## The closing card: {title, text, note, button}.
 static func ending() -> Dictionary:
 	return data().get("ending", {})

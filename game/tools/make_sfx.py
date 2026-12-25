@@ -175,4 +175,86 @@ for k in range(16):
     shower.append(at(t0, seq(tone(note(n), 0.04, vol, "tri"), tone(note(n + 5), 0.08, vol, "tri"))))
 save("reward", mix(*shower))
 
+# ---- Added with the living house (tap a restored item; before/after photos;
+# the stopped clock). Their own RNG again, so nothing above changes.
+rng = random.Random(23)
+
+
+def click(freq, length, vol, rng):
+    """A short woody click: a noise tick plus a fast-decaying tone."""
+    out = []
+    for i in range(int(RATE * length)):
+        t = i / RATE
+        e = math.exp(-t * 60.0)
+        n = rng.uniform(-1, 1) * math.exp(-t * 400.0)
+        out.append(vol * (e * math.sin(2 * math.pi * freq * t) + 0.5 * n))
+    return out
+
+
+def chime_note(freq, length, vol):
+    """Celesta-like: fundamental, a soft octave and a glassy 4th partial."""
+    out = []
+    for i in range(int(RATE * length)):
+        t = i / RATE
+        e = math.exp(-t * 3.2 / length) * min(1.0, t / 0.004)
+        out.append(vol * e * (math.sin(2 * math.pi * freq * t)
+                              + 0.3 * math.sin(2 * math.pi * freq * 2 * t) * math.exp(-t * 3)
+                              + 0.08 * math.sin(2 * math.pi * freq * 4 * t) * math.exp(-t * 8)))
+    return out
+
+
+# Grandfather clock poked: tick ... tock.
+save("tick", mix(click(2100, 0.12, 0.6, rng), at(0.32, click(1350, 0.16, 0.6, rng))), target=0.7)
+
+# One soft celesta note on C4. Code plays it at other pitches: the rising
+# restore notes (C major pentatonic, two octaves) and instruments playing themselves.
+save("note", chime_note(note(60), 1.6, 0.5), target=0.75)
+
+# Old wood creaking (chairs, doors, the rocking horse): a stick-slip pulse train.
+creak, ph, n = [], 0.0, int(RATE * 0.55)
+for i in range(n):
+    x = i / n
+    rate = 38 + 55 * math.sin(math.pi * x) + 8 * math.sin(2 * math.pi * 3 * x)
+    ph += rate / RATE
+    k = ph % 1.0     # time since the last slip, in cycles
+    pulse = math.exp(-k * 9.0) * math.sin(2 * math.pi * 820 * k / rate)
+    creak.append(0.6 * pulse * math.sin(math.pi * x) ** 0.6)
+save("creak", creak, target=0.6)
+
+# Glass and candlelight: a few tiny high bells.
+save("tinkle", mix(*[at(0.055 * i + rng.uniform(0, 0.02), bell(note(n), 0.5, 0.25))
+                     for i, n in enumerate([98, 103, 101, 106])]), target=0.6)
+
+# Leaves and petals: three quick brushes of filtered noise.
+save("rustle", mix(*[at(0.11 * i, noise_sweep(0.16, 1800 + 700 * i, 4200, 0.9, rng)) for i in range(3)]), target=0.55)
+
+# Anything else: one soft wooden knock.
+save("knock", mix(tone(196, 0.12, 0.5, "sine", attack=0.002), tone(392, 0.06, 0.25, "tri", attack=0.002),
+                  click(900, 0.05, 0.25, rng)), target=0.65)
+
+# The jack-in-the-box: a springy boing.
+boing, ph = [], 0.0
+for i in range(int(RATE * 0.6)):
+    t = i / RATE
+    f = 260 + 220 * t + 90 * math.sin(2 * math.pi * 11 * t) * math.exp(-t * 4)
+    ph += 2 * math.pi * f / RATE
+    boing.append(0.5 * math.sin(ph) * math.exp(-t * 4.5) * min(1.0, t / 0.005))
+save("boing", boing, target=0.6)
+
+# Wisp's camera for the before/after photos: click, whirr, click.
+save("shutter", mix(click(3000, 0.03, 0.8, rng), at(0.02, noise_sweep(0.14, 2500, 6000, 0.35, rng)),
+                    at(0.09, click(2200, 0.04, 0.8, rng))), target=0.6)
+
+# The grandfather clock striking: one deep bell. The finale plays it twelve times.
+bong = []
+for i in range(int(RATE * 2.4)):
+    t = i / RATE
+    e = math.exp(-t * 1.9) * min(1.0, t / 0.004)
+    f = note(48)   # C3, with partials so small speakers still hear it
+    bong.append(e * (0.55 * math.sin(2 * math.pi * f * t)
+                     + 0.5 * math.sin(2 * math.pi * f * 2 * t) * math.exp(-t * 0.8)
+                     + 0.3 * math.sin(2 * math.pi * f * 2.76 * t) * math.exp(-t * 2.5)
+                     + 0.15 * math.sin(2 * math.pi * f * 5.4 * t) * math.exp(-t * 6)))
+save("bong", bong, target=0.8)
+
 print("Wrote", sorted(os.listdir(OUT)))

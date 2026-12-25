@@ -25,6 +25,7 @@ func _init() -> void:
 	_test_story()
 	_test_rules()
 	_test_game_complete()
+	_test_living_house()
 	if _failures:
 		printerr("Mansion: %d check(s) FAILED" % _failures)
 	else:
@@ -284,3 +285,54 @@ func _test_game_complete() -> void:
 	_check(not MansionData.is_game_complete(done), "one task left = not complete")
 	_check(MansionData.current_room_index(done) == rooms.size() - 1, "last room is current while unfinished")
 	_check(MansionData.ghost_names().size() == 7, "7 distinct ghosts (the Lady appears twice)")
+
+
+## The living house: tap reactions, the rising restore notes, the stopped clock.
+func _test_living_house() -> void:
+	# Every restored item and prop answers a tap with a sound that exists.
+	for snd in DecorReactions.SOUNDS:
+		_check(ResourceLoader.exists("res://assets/audio/sfx/%s.wav" % snd) or ResourceLoader.exists("res://assets/audio/sfx/%s.ogg" % snd),
+				"reaction sound '%s' exists" % snd)
+	for room in MansionData.rooms():
+		var things: Array = room.tasks.filter(func(t): return t.get("kind", "item") == "item")
+		things.append_array(MansionData.props(room))
+		for t in things:
+			var r := DecorReactions.for_id(t.id, str(t.get("art", "")))
+			_check(DecorReactions.SOUNDS.has(r.sfx), "%s reacts with a known sound (%s)" % [t.id, r.sfx])
+			_check(["wobble", "rock", "swing"].has(r.motion), "%s has a known motion (%s)" % [t.id, r.motion])
+	# Keyword matching: whole words and plurals, the first matching rule wins.
+	var expect := {"foyer_clock": "tick", "foyer_doormat": "knock", "garden_flower_beds": "rustle", "nursery_bed": "creak",
+			"music_rug": "knock", "music_bench": "creak", "music_harp_stool": "creak", "music_piano": "note",
+			"attic_music_box": "note", "library_shelves2": "page", "garden_lamppost": "tinkle", "nursery_tea_table": "creak",
+			"nursery_tea_set": "pour", "library_teacup": "tinkle", "kitchen_chair_b": "creak", "foyer_armchair": "creak"}
+	for id in expect:
+		_check(DecorReactions.for_id(id).sfx == expect[id], "%s sounds like '%s' (got '%s')" % [id, expect[id], DecorReactions.for_id(id).sfx])
+	_check(DecorReactions.for_id("nursery_rocking_horse").motion == "rock", "the rocking horse rocks")
+	_check(DecorReactions.for_id("music_cello").notes, "instruments play a phrase")
+	_check(DecorReactions.for_id("music_sconce_left", "music_sconces").glow, "lights glow")
+
+	# Restore notes climb (never fall) through a room and end two octaves up.
+	for room in MansionData.rooms():
+		var done := {}
+		var last := 0.0
+		for t in room.tasks:
+			done[t.id] = true
+			var p := DecorReactions.restore_pitch(room, done)
+			_check(p >= last and p >= 1.0, "%s: restore notes never fall (%s)" % [room.id, t.id])
+			last = p
+		_check(is_equal_approx(last, 4.0), "%s: the last task plays the top C (%.2f)" % [room.id, last])
+	for k in 20:
+		for p in DecorReactions.phrase(k):
+			_check(p >= 1.0 and p <= 2.0, "instrument phrases stay in the lower octave (%.2f)" % p)
+
+	# The stopped clock.
+	var mid := MansionData.midnight()
+	var clock := MansionData.task(str(mid.get("clock", "")))
+	_check(not clock.is_empty() and clock.get("kind", "item") == "item", "midnight.clock is an item task (%s)" % mid.get("clock", ""))
+	for key in ["stopped", "ticking"]:
+		var line := str(mid.get(key, ""))
+		_check(line != "" and line.length() <= MAX_CHEER_CHARS, "midnight.%s fits Wisp's bubble" % key)
+	_check_lines(mid.get("lines", []), "midnight")
+	var speakers := MansionData.ghost_names() + ["Wisp"]
+	for line in mid.get("lines", []):
+		_check(speakers.has(line.speaker), "midnight speaker '%s' is in the cast" % line.speaker)

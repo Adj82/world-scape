@@ -5,6 +5,7 @@ extends RefCounted
 ## yard beside the house). Rooms sit at their rooms.json "map" [col, row],
 ## row 0 = attic under the roof. Tap an open room to travel there; locked
 ## rooms sit under fog. on_pick(room_index) is called after the map closes.
+## "Photos" opens the PhotoAlbum on top (before/after photos of restored rooms).
 ## Everything is placeholder drawing in code (docs/ART_STYLE.md).
 
 const CARD := Vector2(320, 172)
@@ -24,7 +25,9 @@ static func open(parent: Node, current: int, on_pick: Callable) -> ModalPanel:
 	canvas.build(current, func(i: int):
 		m.close()
 		on_pick.call(i))
-	m.add_button_row([ModalPanel.button("Close", m.close, Vector2(260, 76))])
+	var photos := ModalPanel.button("Photos", func(): PhotoAlbum.open(parent), Vector2(260, 76))
+	photos.disabled = MansionData.rooms_restored(GameState.completed_tasks) == 0
+	m.add_button_row([photos, ModalPanel.button("Close", m.close, Vector2(260, 76))])
 	return m
 
 

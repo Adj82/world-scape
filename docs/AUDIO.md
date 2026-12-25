@@ -77,6 +77,15 @@ Keep them short (under 1.5 s unless noted). Mono is fine. Peak at about −1 dBF
 | `page` | **Each dialogue line** | Very soft paper flick plus a tiny blip. Mastered quiet (≈ −7 dBFS peak). | 0.08 s |
 | `daily` | **Daily gift claimed** | Pop, quick jingle, sparkly trill | 0.9 s |
 | `reward` | **Ad reward granted** | Coin shower that thins out | 1 s |
+| `note` | **Each repair** (a rising scale), instruments tapped (a little phrase) | One soft celesta/music-box note on **C4** exactly: the code pitches it up two octaves, so it must be in tune | 1.6 s |
+| `tick` | Grandfather clock tapped | Tick ... tock (two woody clicks) | 0.5 s |
+| `creak` | Chairs, doors, beds, the rocking horse tapped | Short friendly wood creak | 0.55 s |
+| `tinkle` | Lights, glass, mirrors tapped | A few tiny high glass bells | 0.4 s |
+| `rustle` | Plants, flowers, garlands tapped | Leaves brushed | 0.4 s |
+| `knock` | Anything else tapped (rugs at a lower pitch) | One soft wooden "tok" | 0.12 s |
+| `boing` | The jack-in-the-box tapped | Springy toy boing | 0.6 s |
+| `shutter` | Wisp's camera (before/after photo) | Old camera click-whirr-click | 0.15 s |
+| `bong` | The clock strikes midnight (12 times, ~0.55 s apart) | One deep grandfather-clock bell strike, long tail | 2.4 s |
 
 When a sound needs to vary, the code changes its pitch (`Audio.play("swish", randf_range(0.9, 1.15))`), so one good file is enough.
 

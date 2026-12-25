@@ -901,7 +901,7 @@ Players who already have progress get every page for tasks they've already done,
 5. **The Musician and the Lady are lifelong friends**, not a romance **[RECONCILE]**.
 6. **Why they had to leave:** an ordinary, blameless reason (roof, bank, money gone) and a sale to a gentle buyer with no villain **[RECONCILE]**.
 7. **Solicitor firm:** "Thimble, Thimble & Thimble", across three generations **[DECIDE]**.
-8. **Midsummer timing:** the Lady went up at 11:52, and the foyer clock stopped at 11:59. The restored clock ticking again is the Foyer's visual payoff **[RECONCILE]**.
+8. **Midsummer timing:** the Lady went up at 11:52, and the foyer clock stopped at 11:59. Reconciled (STORY.md, "The stopped clock"): the restored clock ticks again but holds at 11:59 until the finale, when it strikes midnight and the final song begins.
 9. **Letter 101:** Pip hid it in the piano bench on Midsummer Eve, so the Musician never got it. He played at midnight anyway, out of tradition. That lets the Music Room page be the first time he (and we) read it.
 10. **Waltz No. 31:** its passages are the rooms of the house, and its ending is blank until the finale.
 11. **A sealed second envelope** comes with the solicitor's letter, to be opened in the Ballroom (tied to `ballroom_banner`, "Hang the welcome-home banner").

@@ -16,8 +16,15 @@ extends Control
 ## Room flags: "outdoor" draws sky, hedges and a lawn instead of walls and
 ## floorboards (Garden); "beams" adds attic rafters. The finale's dancing
 ## ghosts are drawn here too (gather_guests / send_off_guests).
+##
+## The living house: tapping a restored item or prop makes it wobble, rock or
+## swing (DecorReactions) and emits item_poked; the hub plays its sound.
+## Photo mode (photo = true, progress from photo_done) draws a still picture
+## for the before/after photos: no Wisp, no animation (RoomPhoto).
 
 signal task_tapped(task_id: String)
+## A restored item or prop was tapped: item_id is the prop's own id for props.
+signal item_poked(task_id: String, item_id: String, local_pos: Vector2)
 
 const ART_DIR := "res://assets/art/rooms/"
 const SLAB := 0.45                 # thickness of the diorama base, in tiles
@@ -33,6 +40,7 @@ const SLAB_COLOR := Color("1f1828")
 const WOOD := Color("9c6b43")
 const PROP_WOOD := Color("a88462")   # placeholder props: a lighter wood, no gold outline
 const PROP_STAGGER := 0.5          # props land over the first half of their animation
+const POKE_TIME := 0.75            # a tapped item wobbles for this long (s)
 const ITEM_STYLES: Array[Color] = [Color("9c6b43"), Color("c8553d"), Color("5f7fbf")]
 const WALL_STYLES: Array[Color] = [Color("6b4e71"), Color("3f6b5e"), Color("8a5a44")]
 
@@ -65,6 +73,11 @@ var _textures: Dictionary = {}
 var _particles: Array = []         # {p, v, life, max, col, r} in world px
 var _props: Array = []             # rooms.json props, each with kind "prop" and its place in its task's group
 var _xf := Transform2D.IDENTITY    # camera transform of the current _draw()
+var _poke: Dictionary = {}         # item/prop id -> {start, motion, glow} while it wobbles
+
+## Photo mode: a still picture of this room with photo_done as the progress.
+var photo := false
+var photo_done: Dictionary = {}
 
 # Finale: every ghost dancing in a ring, then floating away.
 var _guests: Array = []
@@ -132,7 +145,7 @@ func _notification(what: int) -> void:
 
 ## Re-reads progress. With animate, the haunted tint eases to the new value.
 func refresh(animate: bool = true) -> void:
-	_done = GameState.completed_tasks
+	_done = photo_done if photo else GameState.completed_tasks
 	_decor = GameState.decor_choices
 	var was_freed := _freed
 	_freed = MansionData.is_room_complete(room, _done)
@@ -190,14 +203,16 @@ func reset_camera() -> void:
 	focus_on(_bounds.get_center(), 1.0)
 
 
-## Finale: the named ghosts fade in and dance in a ring on the floor.
-func gather_guests(names: Array) -> void:
+## Finale: the named ghosts fade in and dance in a ring on the floor
+## (with confetti unless party is false).
+func gather_guests(names: Array, party: bool = true) -> void:
 	_guests = names
 	_guests_rise = 0.0
 	# Aim below the ring so it sits above the docked finale dialogue.
 	focus_on(Iso.to_screen(Vector3(W * 0.5, D * 0.5, 1.4)) + Vector2(0, 240), 1.3)
 	create_tween().tween_property(self, "_guests_alpha", 1.0, 1.5)
-	celebrate()
+	if party:
+		celebrate()
 
 
 ## Finale: the ghosts float up and fade away. Await it.
@@ -239,9 +254,15 @@ func _task_focus(t: Dictionary) -> Vector2:
 	return Iso.to_screen(_v3(t.at) + _v3(t.size) * 0.5)
 
 
-func _wisp_react(target: Vector2) -> void:
+## Wisp floats over to an item and says a line (e.g. at the stopped clock).
+func say_at(item_id: String, text: String) -> void:
+	var t := _item_by_id(item_id)
+	_wisp_react(_task_focus(t) if not t.is_empty() else _bounds.get_center(), text)
+
+
+func _wisp_react(target: Vector2, text: String = "") -> void:
 	var lines: Array = MansionData.data().get("wisp_cheers", ["Mrrow!"])
-	_bubble = lines[randi() % lines.size()]
+	_bubble = text if text != "" else lines[randi() % lines.size()]
 	var spot := target + Vector2(90, -80)
 	var tw := create_tween()
 	tw.tween_property(self, "_wisp", spot, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -279,6 +300,9 @@ func _burst(t: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	for id in _poke.keys():
+		if _t - float(_poke[id].start) > POKE_TIME:
+			_poke.erase(id)
 	for p in _particles:
 		p.life += delta
 		p.p += p.v * delta
@@ -362,9 +386,17 @@ func _tap(local: Vector2) -> void:
 	var order := _draw_order()
 	for i in range(order.size() - 1, -1, -1):
 		var t: Dictionary = order[i]
+		var is_prop: bool = t.get("kind") == "prop"
+		var task_id: String = t.task if is_prop else t.id
+		if t.get("kind") == "remove" and _done.has(t.id):
+			continue   # cleared clutter is gone: tap what's behind it
 		var outline := _task_outline(t)
 		if outline.size() >= 3 and Geometry2D.is_point_in_polygon(p, outline):
-			task_tapped.emit(t.task if t.get("kind") == "prop" else t.id)
+			if _done.has(task_id) and t.get("kind", "item") != "remove":
+				_start_poke(t)
+				item_poked.emit(task_id, t.id, local)
+			else:
+				task_tapped.emit(task_id)
 			return
 	# Walls and floor last (they're behind everything).
 	for kind in ["wall", "floor"]:
@@ -372,6 +404,52 @@ func _tap(local: Vector2) -> void:
 		if t and Geometry2D.is_point_in_polygon(p, _task_outline(t)):
 			task_tapped.emit(t.id)
 			return
+
+
+## The item reacts to a tap: wobble, rock on its base or swing from the ceiling.
+func _start_poke(t: Dictionary) -> void:
+	var r := DecorReactions.for_id(t.id, str(t.get("art", "")))
+	var motion: String = "swing" if _hangs(t) else r.motion
+	_poke[t.id] = {"start": _t, "motion": motion, "glow": r.glow}
+
+
+## Extra transform for an item that is wobbling, around its screen rect `r`.
+func _poke_xf(id: String, r: Rect2) -> Transform2D:
+	if not _poke.has(id):
+		return Transform2D.IDENTITY
+	var pk: Dictionary = _poke[id]
+	var k := clampf((_t - float(pk.start)) / POKE_TIME, 0.0, 1.0)
+	var wave := sin(k * TAU * 2.0) * (1.0 - k) * (1.0 - k)
+	var base := Vector2(r.get_center().x, r.end.y)
+	match pk.motion:
+		"rock":
+			return Transform2D(0.0, base) * Transform2D(0.12 * wave, Vector2.ZERO) * Transform2D(0.0, -base)
+		"swing":
+			var top := Vector2(r.get_center().x, r.position.y)
+			return Transform2D(0.0, top) * Transform2D(0.09 * wave, Vector2.ZERO) * Transform2D(0.0, -top)
+	var sq := 0.09 * wave
+	return Transform2D(0.0, base) * Transform2D(0.0, Vector2(1.0 + sq, 1.0 - sq), 0.0, Vector2.ZERO) * Transform2D(0.0, -base)
+
+
+## Lights flare up for a moment when tapped.
+func _draw_poke_glow(id: String, r: Rect2) -> void:
+	if not _poke.has(id) or not _poke[id].glow:
+		return
+	var k := clampf((_t - float(_poke[id].start)) / POKE_TIME, 0.0, 1.0)
+	var a := sin(k * PI)
+	var rad := maxf(r.size.x, r.size.y) * 0.75
+	draw_circle(r.get_center(), rad, Color(UiTheme.GOLD, 0.16 * a))
+	draw_circle(r.get_center(), rad * 0.55, Color(1, 0.95, 0.8, 0.18 * a))
+
+
+func _item_by_id(id: String) -> Dictionary:
+	for t in room.tasks:
+		if t.id == id:
+			return t
+	for pr in _props:
+		if pr.id == id:
+			return pr
+	return {}
 
 
 # ---------- drawing ----------
@@ -577,9 +655,12 @@ func _draw_item(t: Dictionary) -> void:
 	var a := _appear_of(t)
 	var drop := Vector3(0, 0, (1.0 - a) * 2.5)     # falls in from above
 	var tex := _texture("%s_%d.png" % [t.id, _style(t) + 1])
+	var r := Iso.bounds(Iso.box_hull(at + drop, sz))
+	draw_set_transform_matrix(_xf * _poke_xf(t.id, r))
 	if tex:
-		var r := Iso.bounds(Iso.box_hull(at + drop, sz))
 		draw_texture_rect(tex, r, false, Color(1, 1, 1, minf(1.0, a * 3.0)))
+		draw_set_transform_matrix(_xf)
+		_draw_poke_glow(t.id, r)
 		return
 	var col := WOOD
 	if MansionData.style_count(t) > 0:
@@ -591,6 +672,8 @@ func _draw_item(t: Dictionary) -> void:
 		var top := at + drop + Vector3(sz.x * 0.5, sz.y * 0.5, sz.z)
 		draw_line(Iso.to_screen(top), Iso.to_screen(Vector3(top.x, top.y, H)), Color(Color("2a2018"), 0.85 * alpha), 6.0)
 	_draw_box(at + drop, sz, col, alpha)
+	draw_set_transform_matrix(_xf)
+	_draw_poke_glow(t.id, r)
 
 
 ## A decor prop: invisible until its task is done, then drops in after the item.
@@ -603,18 +686,25 @@ func _draw_prop(pr: Dictionary) -> void:
 	var drop := Vector3(0, 0, (1.0 - a) * 1.5)
 	var alpha := minf(1.0, a * 3.0)
 	var tex := _texture(MansionData.prop_art(pr, _style(MansionData.task(pr.task))))
+	var r := Iso.bounds(Iso.box_hull(at + drop, sz))
+	var poke := _xf * _poke_xf(pr.id, r)
 	if tex:
-		var r := Iso.bounds(Iso.box_hull(at + drop, sz))
 		if pr.get("mirror", false):   # reuse art made for the other wall: flip around the box's centre
-			draw_set_transform_matrix(_xf * Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(2.0 * r.get_center().x, 0)))
+			draw_set_transform_matrix(poke * Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(2.0 * r.get_center().x, 0)))
+		else:
+			draw_set_transform_matrix(poke)
 		draw_texture_rect(tex, r, false, Color(1, 1, 1, alpha))
 		draw_set_transform_matrix(_xf)
+		_draw_poke_glow(pr.id, r)
 		return
+	draw_set_transform_matrix(poke)
 	var col := Color(pr.tint) if pr.has("tint") else PROP_WOOD
 	if _hangs(pr):
 		var top := at + drop + Vector3(sz.x * 0.5, sz.y * 0.5, sz.z)
 		draw_line(Iso.to_screen(top), Iso.to_screen(Vector3(top.x, top.y, H)), Color(Color("2a2018"), 0.85 * alpha), 4.0)
 	_draw_box(at + drop, sz, col, alpha, false)
+	draw_set_transform_matrix(_xf)
+	_draw_poke_glow(pr.id, r)
 
 
 ## 0..1: how far a prop has dropped in. Props of a task land one after another.
@@ -794,6 +884,8 @@ func _draw_guests() -> void:
 
 
 func _draw_wisp() -> void:
+	if photo:
+		return
 	var bob := sin(_t * 2.6) * 8.0 - _wisp_hop * 40.0
 	var pos := _wisp + Vector2(0, bob)
 	GhostArt.draw(self, pos, 0.42 + _wisp_hop * 0.06, true, 0.95)

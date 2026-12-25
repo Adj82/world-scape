@@ -10,7 +10,8 @@ extends SceneTree
 
 const MUSIC := ["mansion", "potion_sort", "seance", "cursed_vines", "finale"]
 const SFX := ["tap", "pour", "chime", "error", "swish", "coin", "win", "sparkle", "ghost",
-	"fanfare", "unlock", "page", "daily", "reward"]
+	"fanfare", "unlock", "page", "daily", "reward",
+	"tick", "note", "creak", "tinkle", "rustle", "knock", "boing", "shutter", "bong"]
 const MUSIC_DIR := "res://assets/audio/music/"
 const SFX_DIR := "res://assets/audio/sfx/"
 ## Placeholder WAV loops are 30-45 s, mono 22050 Hz, under 2 MB. Real tracks
@@ -186,6 +187,21 @@ func _test_music_system() -> void:
 	_check(AudioServer.get_bus_volume_db(bus) < base - 5.0, "'win' ducks the music")
 	await create_timer(1.6).timeout
 	_check(absf(AudioServer.get_bus_volume_db(bus) - base) < 0.1, "music comes back after the duck")
+
+	# Muffle: a low-pass on the Music bus, cleared by every new scene.
+	audio.set_muffle(1.0, 0.0)
+	var lp: AudioEffect = AudioServer.get_bus_effect(bus, 0) if AudioServer.get_bus_effect_count(bus) > 0 else null
+	_check(lp is AudioEffectLowPassFilter, "the Music bus has a low-pass filter")
+	if lp is AudioEffectLowPassFilter:
+		_check(AudioServer.is_bus_effect_enabled(bus, 0) and absf((lp as AudioEffectLowPassFilter).cutoff_hz - 1100.0) < 1.0,
+			"muffle 1 cuts the music at 1100 Hz (%.0f)" % (lp as AudioEffectLowPassFilter).cutoff_hz)
+		audio.set_muffle(0.5, 0.0)
+		var mid := (lp as AudioEffectLowPassFilter).cutoff_hz
+		_check(mid > 3000.0 and mid < 6000.0, "muffle 0.5 sits in between (%.0f Hz)" % mid)
+	var other := _scene("res://minigames/potion_sort/potion_sort.tscn")
+	await _frames(1)
+	_check(audio.get_muffle() == 0.0 and not AudioServer.is_bus_effect_enabled(bus, 0), "a new scene clears the muffle")
+	other.queue_free()
 
 	audio.stop_music(0.0)
 	_check(audio.current_track() == "", "stop_music stops")

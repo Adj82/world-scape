@@ -14,6 +14,10 @@ extends Node
 ## (falling back to "mansion"). That switch happens only when a new scene
 ## enters the tree, so an explicit play_music() (e.g. "finale") lasts until
 ## the player changes screen. Every Button in the game clicks automatically.
+##
+## Muffle: set_muffle(0..1) puts a low-pass filter on the Music bus, so a
+## haunted room's music sounds as if it plays behind a wall; the hub sets it
+## from the room's progress and every new scene clears it.
 
 const SFX_DIR := "res://assets/audio/sfx/"
 const MUSIC_DIR := "res://assets/audio/music/"
@@ -28,6 +32,8 @@ const DUCK_SFX := ["win", "fanfare"]      # these briefly lower the music
 const DUCK_DB := -6.0
 const DUCK_HOLD := 0.9
 const DUCK_RELEASE := 0.6
+const MUFFLE_HZ := 1100.0                 # low-pass cutoff at muffle 1 (a fully haunted room)
+const CLEAR_HZ := 20000.0                 # ... and at muffle 0
 
 ## Track the hub (and any non-mini-game screen) plays. The mansion view can
 ## set this to "finale" once the whole mansion is restored.
@@ -47,6 +53,9 @@ var _resume := {}                         # track -> position when music was swi
 var _music_streams: Dictionary = {}
 var _duck: Tween
 var _music_base_db := MUSIC_VOLUME_DB     # Music bus level when not ducked
+var _lowpass: AudioEffectLowPassFilter
+var _muffle := 0.0
+var _muffle_tween: Tween
 
 
 func _ready() -> void:
@@ -54,6 +63,10 @@ func _ready() -> void:
 	_ensure_bus(SFX_BUS, 0.0)
 	_ensure_bus(MUSIC_BUS, MUSIC_VOLUME_DB)
 	_music_base_db = AudioServer.get_bus_volume_db(AudioServer.get_bus_index(MUSIC_BUS))
+	_lowpass = AudioEffectLowPassFilter.new()
+	var music_bus := AudioServer.get_bus_index(MUSIC_BUS)
+	AudioServer.add_bus_effect(music_bus, _lowpass, 0)
+	_apply_muffle(0.0)
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
 		p.bus = SFX_BUS
@@ -150,6 +163,32 @@ func duck(hold: float = DUCK_HOLD) -> void:
 	_duck.tween_method(set_db, low, _music_base_db, DUCK_RELEASE)
 
 
+## 0 = clear, 1 = muffled as if through a wall. Eases there over `time` s.
+func set_muffle(amount: float, time: float = 0.8) -> void:
+	amount = clampf(amount, 0.0, 1.0)
+	if _muffle_tween:
+		_muffle_tween.kill()
+		_muffle_tween = null
+	if time <= 0.0:
+		_apply_muffle(amount)
+		return
+	_muffle_tween = create_tween()
+	_muffle_tween.tween_method(_apply_muffle, _muffle, amount, time)
+
+
+func get_muffle() -> float:
+	return _muffle
+
+
+func _apply_muffle(v: float) -> void:
+	_muffle = v
+	var bus := AudioServer.get_bus_index(MUSIC_BUS)
+	if bus < 0 or _lowpass == null:
+		return
+	_lowpass.cutoff_hz = CLEAR_HZ * pow(MUFFLE_HZ / CLEAR_HZ, v)   # even steps to the ear
+	AudioServer.set_bus_effect_enabled(bus, 0, v > 0.001)
+
+
 func _apply_music(fade: float) -> void:
 	var target := _wanted if _music_on else ""
 	if target == _playing:
@@ -232,6 +271,7 @@ func _on_node_added(node: Node) -> void:
 	# A new scene root (from SceneRouter or change_scene_*) enters the tree
 	# before its _ready(), so the scene can still override with play_music().
 	elif node.get_parent() == get_tree().root and (node is MiniGame or node.scene_file_path != ""):
+		set_muffle(0.0, 0.0)   # the hub sets its own in _ready()
 		play_music(track_for(node))
 
 

@@ -3,6 +3,11 @@ extends Control
 ## at a time (RoomView), the currency bar, and Map / Tasks / Play buttons.
 ## Story beats (intro, greetings, ghost freed, the finale) are driven from
 ## here and remembered with GameState flags. Story outline: docs/STORY.md.
+##
+## The living house: restored items answer a tap with a sound (DecorReactions),
+## each repair plays the next note of a rising scale, a haunted room's music
+## is muffled (Audio.set_muffle), a freed room gets a before/after photo
+## (PhotoAlbum), and the stopped Foyer clock strikes midnight at the finale.
 
 const HUD_HEIGHT := 124.0
 
@@ -17,6 +22,7 @@ var _room_label: Label
 var _progress_label: Label
 var _toast: Label
 var _toast_tween: Tween
+var _chip: Button              # "Change look" next to a tapped decor item
 
 
 func _ready() -> void:
@@ -75,6 +81,10 @@ func _do_task(task_id: String) -> void:
 	view.refresh()
 	_update_hud()
 	Audio.play("sparkle")
+	# The next note of the room's rising scale, as the item lands.
+	var pitch := DecorReactions.restore_pitch(_rooms[_current], GameState.completed_tasks)
+	get_tree().create_timer(0.8).timeout.connect(Audio.play.bind("note", pitch, -2.0))
+	_update_muffle(1.5)
 	await view.play_restore(task_id)
 
 	if MansionData.style_count(t) > 0:
@@ -92,6 +102,8 @@ func _room_completed(index: int) -> void:
 	Audio.play("fanfare")
 	await get_tree().create_timer(1.6).timeout     # let the ghost fade out
 	await DialoguePopup.play(self, _rooms[index].get("freed", []), false, "freed").closed
+	if index + 1 < _rooms.size():   # the last room's photo comes after the finale
+		await PhotoAlbum.card(self, index, true).closed
 	for v in _room_views:
 		v.refresh()
 	if index + 1 < _rooms.size():
@@ -110,9 +122,10 @@ func _finale() -> void:
 	if _current != last:
 		await _travel(last)
 	var view := _room_views[last]
+	await _midnight(view)
 	_play_music("finale")
 	Audio.play("fanfare")
-	view.gather_guests(MansionData.ghost_names())
+	view.celebrate()
 	await get_tree().create_timer(2.0).timeout
 	await DialoguePopup.play(self, MansionData.finale(), true, "finale").closed
 	Audio.play("ghost")
@@ -120,10 +133,40 @@ func _finale() -> void:
 	GameState.set_flag("game_complete")
 	view.celebrate()
 	Audio.play("win")
+	await PhotoAlbum.card(self, last, true).closed
 	await EndingCard.open(self).closed
 	view.reset_camera()
 	_play_music("mansion")
 	_update_hud()
+
+
+## The stopped clock (STORY.md): it has waited at 11:59 for fifty years. Now
+## the music falls silent, it strikes twelve, and every ghost gathers for the
+## song that was meant to start at midnight.
+func _midnight(view: RoomView) -> void:
+	Audio.stop_music(1.2)
+	await get_tree().create_timer(1.4).timeout
+	view.gather_guests(MansionData.ghost_names(), false)
+	for i in 12:
+		Audio.play("bong", 1.0, -2.0)
+		_pulse(Color(UiTheme.GOLD, 0.12))
+		await get_tree().create_timer(0.55).timeout
+	await get_tree().create_timer(0.9).timeout
+	var lines: Array = MansionData.midnight().get("lines", [])
+	if not lines.is_empty():
+		await DialoguePopup.play(self, lines, true, "finale").closed
+
+
+## A soft full-screen flash that fades out.
+func _pulse(col: Color) -> void:
+	var r := ColorRect.new()
+	r.color = col
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(r)
+	var tw := r.create_tween()
+	tw.tween_property(r, "color:a", 0.0, 0.45)
+	tw.tween_callback(r.queue_free)
 
 
 ## Music lives in the Audio autoload once the audio work lands; call it
@@ -135,6 +178,60 @@ func _play_music(track: String) -> void:
 
 func _pick_style(task_id: String) -> void:
 	DecorPicker.open(self, MansionData.task(task_id), _room_views[_current].queue_redraw)
+
+
+## The living house: a restored item or prop was tapped (RoomView already wobbles it).
+func _on_item_poked(task_id: String, item_id: String, local_pos: Vector2) -> void:
+	if _busy:
+		return
+	var view := _room_views[_current]
+	var r := DecorReactions.for_id(item_id, _art_of(item_id))
+	if r.notes:   # instruments play themselves a little phrase
+		var notes := DecorReactions.phrase(randi())
+		for k in notes.size():
+			get_tree().create_timer(0.17 * k).timeout.connect(Audio.play.bind("note", notes[k], -4.0))
+	else:
+		Audio.play(r.sfx, r.pitch * randf_range(0.94, 1.06), -3.0)
+	var mid := MansionData.midnight()
+	if item_id == mid.get("clock", ""):
+		view.say_at(item_id, mid.get("ticking" if GameState.has_flag("game_complete") else "stopped", ""))
+	if MansionData.style_count(MansionData.task(task_id)) > 0:
+		_show_style_chip(task_id, view.get_global_transform() * local_pos)
+
+
+func _art_of(item_id: String) -> String:
+	for pr in MansionData.props(_rooms[_current]):
+		if pr.id == item_id:
+			return str(pr.get("art", ""))
+	return ""
+
+
+## A small "Change look" button by a tapped decor item; it fades after a moment.
+func _show_style_chip(task_id: String, at: Vector2) -> void:
+	_hide_style_chip()
+	var chip := ModalPanel.button("Change look", func():
+		_hide_style_chip()
+		if not _busy:
+			_pick_style(task_id), Vector2(240, 68))
+	chip.add_theme_font_size_override("font_size", 28)
+	add_child(chip)
+	chip.position = (at - Vector2(120, 130)).clamp(Vector2(16, HUD_HEIGHT + 8), size - Vector2(256, 84))
+	_chip = chip
+	var tw := chip.create_tween()
+	tw.tween_interval(2.6)
+	tw.tween_property(chip, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(_hide_style_chip)
+
+
+func _hide_style_chip() -> void:
+	if is_instance_valid(_chip):
+		_chip.queue_free()
+	_chip = null
+
+
+## Haunted rooms sound muffled; the music clears as the room is restored.
+func _update_muffle(time: float) -> void:
+	Audio.set_muffle(1.0 - MansionData.room_progress(_rooms[_current], GameState.completed_tasks), time)
 
 
 func _on_room_tapped(task_id: String) -> void:
@@ -166,6 +263,7 @@ func _travel_and_greet(index: int) -> void:
 
 ## Fade to another room.
 func _travel(index: int) -> void:
+	_hide_style_chip()
 	Audio.play("unlock")
 	var old := _room_views[_current]
 	var tw := create_tween()
@@ -182,6 +280,7 @@ func _show_room(index: int, fade_in: bool) -> void:
 	var v := _room_views[index]
 	v.refresh(false)
 	v.reset_camera()
+	_update_muffle(0.8 if fade_in else 0.0)
 	if fade_in:
 		v.modulate.a = 0.0
 		create_tween().tween_property(v, "modulate:a", 1.0, 0.3)
@@ -229,6 +328,7 @@ func _build_ui() -> void:
 		v.offset_top = HUD_HEIGHT
 		v.setup(_rooms[i], i)
 		v.task_tapped.connect(_on_room_tapped)
+		v.item_poked.connect(_on_item_poked)
 		v.visible = false
 		add_child(v)
 		_room_views.append(v)

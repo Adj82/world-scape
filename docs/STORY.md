@@ -68,11 +68,20 @@ The player pieces this together across rooms 3 to 7. The Attic tells the whole t
 When the last Ballroom task is bought:
 
 1. The ghost-freed dialogue plays as usual (the Lady, then the Musician: "at long last, our final song").
-2. The **finale track** starts and every ghost fades into the ballroom and dances in a slow ring, with confetti.
-3. Each ghost says goodbye (`finale` in rooms.json), with the room behind still visible.
-4. The ghosts float up and fade away, at peace. Wisp stays.
-5. **The ending card**: "The mansion is restored!", the whole cast waving, a thank-you, totals (rooms, stars, puzzles), and a gentle note that more rooms are coming.
-6. Flag `game_complete` is set. The game keeps working: every room can be visited and redecorated, mini-games still pay coins and stars, and the HUD says new rooms are coming.
+2. **Midnight.** The music falls silent and the Foyer's grandfather clock, stopped at 11:59 for fifty years, strikes twelve. The ghosts fade into the ballroom on the strikes. The Doorkeeper: "Midnight, precisely. Fifty years late, but precisely." (`midnight` in rooms.json.) The ball goes on exactly where it stopped.
+3. The **finale track** (the final song) starts, with confetti, and the ghosts dance in a slow ring.
+4. Each ghost says goodbye (`finale` in rooms.json), with the room behind still visible.
+5. The ghosts float up and fade away, at peace. Wisp stays. Wisp's camera takes the Ballroom's before/after photo.
+6. **The ending card**: "The mansion is restored!", the whole cast waving, a thank-you, totals (rooms, stars, puzzles), and a gentle note that more rooms are coming.
+7. Flag `game_complete` is set. The game keeps working: every room can be visited and redecorated, mini-games still pay coins and stars, and the HUD says new rooms are coming.
+
+### The stopped clock
+
+Every clock in the house stopped at **11:59** on the ball night (LORE.md timeline). Restoring the Foyer's grandfather clock makes it tick again, but its hands won't pass one minute to midnight: the Doorkeeper notes it when he's freed ("It is waiting for something"), and tapping the clock gets Wisp's "Tick... tock... still 11:59. Hmm." It strikes midnight only at the finale, and after that Wisp says "Tick, tock! Past midnight at last!" Clock art should show the hands at 11:59.
+
+### The living house
+
+Restored rooms answer back: tapping a restored item makes it wobble, rock or swing with its own sound (the clock ticks, instruments play a little phrase, lights flare). Each repair plays the next note of a rising scale, so a room "tunes up" as it's restored. A haunted room's music sounds muffled, as if through a wall, and clears as the room is restored. When a ghost is freed, Wisp takes a before/after photo: the "before" is an old sepia print with the ghost still in it. Photos live in the album (Map, then Photos).
 
 ## Future chapters (Phase 3 ideas)
 

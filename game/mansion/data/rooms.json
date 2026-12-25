@@ -1,5 +1,5 @@
 {
-  "_doc": "Room/task data for the isometric room view (see mansion/iso.gd and docs/ART_STYLE.md). Story outline: docs/STORY.md. Room space is in floor tiles: x runs along the RIGHT back wall, y along the LEFT back wall, z is height; (0,0,0) is the back corner. size = [W, D] floor tiles, wall_height in tiles, map = [column, row] on the house map (row 0 = attic under the roof, then upper floor, then ground floor; outdoor rooms sit beside the house). Optional room flags: outdoor = true draws sky, hedges and grass instead of walls and boards (the wall task trims the hedges, the floor task mows the lawn); beams = true draws attic rafters. Task kinds: item = a box that appears when done (at = [x,y,z] of its back-bottom corner, size = [w,d,h]; anything above the floor must touch a wall, sit on another item, or be a hanging chandelier/lamp/lantern/mobile); remove = clutter that vanishes (clutter = cobwebs | critters | books | dust_sheets | toys | leaves | vines | crates | streamers; everything except cobwebs uses at/size as a floor area); wall / floor = recolours the room shell. styles: 0 = no choice, 3 = decor slot. tint = optional '#rrggbb' placeholder colour for items without styles (wood otherwise). Art hook: assets/art/rooms/<task_id>_<style+1>.png replaces the placeholder box. props (per room, after tasks) = free decor pieces that drop in after their task is done and open that task when tapped: {id, task, name, at, size} plus optional art (reuse another prop's or a task's art, any room), mirror (flip it for the other wall), styled (follow the task's decor choice: <art>_<style+1>.png) and tint; their art is assets/art/rooms/<art or id>.png; at most 4 per task, ids must not end in _<number>. Top level: intro (first launch), wisp_cheers (bubble after a repair), finale (farewell lines after the last room), ending (the closing card).",
+  "_doc": "Room/task data for the isometric room view (see mansion/iso.gd and docs/ART_STYLE.md). Story outline: docs/STORY.md. Room space is in floor tiles: x runs along the RIGHT back wall, y along the LEFT back wall, z is height; (0,0,0) is the back corner. size = [W, D] floor tiles, wall_height in tiles, map = [column, row] on the house map (row 0 = attic under the roof, then upper floor, then ground floor; outdoor rooms sit beside the house). Optional room flags: outdoor = true draws sky, hedges and grass instead of walls and boards (the wall task trims the hedges, the floor task mows the lawn); beams = true draws attic rafters. Task kinds: item = a box that appears when done (at = [x,y,z] of its back-bottom corner, size = [w,d,h]; anything above the floor must touch a wall, sit on another item, or be a hanging chandelier/lamp/lantern/mobile); remove = clutter that vanishes (clutter = cobwebs | critters | books | dust_sheets | toys | leaves | vines | crates | streamers; everything except cobwebs uses at/size as a floor area); wall / floor = recolours the room shell. styles: 0 = no choice, 3 = decor slot. tint = optional '#rrggbb' placeholder colour for items without styles (wood otherwise). Art hook: assets/art/rooms/<task_id>_<style+1>.png replaces the placeholder box. props (per room, after tasks) = free decor pieces that drop in after their task is done and open that task when tapped: {id, task, name, at, size} plus optional art (reuse another prop's or a task's art, any room), mirror (flip it for the other wall), styled (follow the task's decor choice: <art>_<style+1>.png) and tint; their art is assets/art/rooms/<art or id>.png; at most 4 per task, ids must not end in _<number>. Top level: intro (first launch), wisp_cheers (bubble after a repair), finale (farewell lines after the last room), midnight (the stopped clock: clock = its task id, stopped / ticking = Wisp's line when it is tapped before / after the finale, lines = dialogue after it strikes twelve at the start of the finale), ending (the closing card).",
   "wisp_cheers": ["Purr-fect!", "Ooh, so cozy!", "The house is smiling!", "Mrrow, much better!", "Fancy!", "I can feel the warmth!", "Pawsitively lovely!", "Meow-velous!", "Fur real, that's gorgeous!", "Whisker-licking good!", "Paws for applause!", "Even the dust bunnies approve!", "The cat's pajamas!", "Purrfectly polished!", "My tail is wagging! Wait, that's dogs."],
   "intro": [
     {"speaker": "A letter", "text": "\"To my dear relative, whom I never got to meet: the old house is yours now. It has been asleep for far too long. Please wake it up for me. With love, P.\""},
@@ -17,6 +17,15 @@
     {"speaker": "The Lady of the House", "text": "This house was never meant to sleep. It was meant to be lived in, laughed in and loved. It's yours now. Welcome home."},
     {"speaker": "Wisp", "text": "They're all at peace... but I'm staying! Someone has to keep you company. Mrrow!"}
   ],
+  "midnight": {
+    "clock": "foyer_clock",
+    "stopped": "Tick... tock... still 11:59. Hmm.",
+    "ticking": "Tick, tock! Past midnight at last!",
+    "lines": [
+      {"speaker": "The Doorkeeper", "text": "Twelve. Midnight, precisely. Fifty years late, but precisely."},
+      {"speaker": "Wisp", "text": "The old clock! It's going past 11:59. Time is moving again!"}
+    ]
+  },
   "ending": {
     "title": "The mansion is restored!",
     "text": "Every room is warm again, and every ghost has found their rest.\nThank you for playing!",
@@ -37,6 +46,7 @@
       ],
       "freed": [
         {"speaker": "The Doorkeeper", "text": "The door shines, the clock ticks... I kept this entrance for forty years. It looks the way it did on my first day."},
+        {"speaker": "The Doorkeeper", "text": "It will not go past one minute to midnight, mind. Hmph. It is waiting for something."},
         {"speaker": "The Doorkeeper", "text": "Thank you, young one. The Cook has been waiting in the kitchen. She was always the first one awake."},
         {"speaker": "Wisp", "text": "He's gone to rest! And look, the kitchen door is open now."}
       ],
