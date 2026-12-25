@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/foyer_chandelier_1.png-c28b0694a8f5f4a5f86e2f
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0

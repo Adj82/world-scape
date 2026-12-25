@@ -41,6 +41,7 @@ python game/tools/make_art_guides.py               # art guides + art_guides/man
 python game/tools/make_flow_task.py plan|<part>    # the art plan: build art_guides/upload/part<N>/ for Google Flow (part 5 = the cast)
 godot --path game -s res://tools/render_cast.gd    # cast guide pictures for part 5 (art_guides/cast/; needs a window)
 python game/tools/collect_art.py <part> [--dry]    # newest Downloads -> art_inbox/ -> cut out into assets/art/rooms/
+python game/tools/cutout.py --lossy-all            # set every art file's Godot import to lossy WebP (cutout does it for new art)
 godot --path game --headless -s res://tools/gen_seance_levels.gd  # REGENERATES Séance levels.json (changes everyone's levels)
 ```
 

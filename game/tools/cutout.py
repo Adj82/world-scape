@@ -21,7 +21,9 @@ What it does:
    proportions, anchored bottom centre. Room shells
    (<room>_shell_haunted/restored[_N].png) are stretched instead, so their
    corners line up with the game's floor and walls.
-6. Writes game/assets/art/<rooms|characters>/<art file name>.
+6. Writes game/assets/art/<rooms|characters>/<art file name>, and sets its Godot import
+   to lossy WebP (quality LOSSY_QUALITY): about 14x smaller in the APK, and it looks the
+   same at game size. `cutout.py --lossy-all` applies that to every art file already there.
 Characters (assets/art/characters/) are scaled so their longer side is 1024: full-body
 sprites (<id>_full_<state>.png) are trimmed to the figure first, portraits keep their
 framing (split_batch.py crops them to the design box first).
@@ -41,6 +43,7 @@ CHARACTERS = ("wisp", "doorkeeper", "cook", "scholar", "musician", "child", "gar
 HARD, SOFT = 38.0, 90.0      # colour distance: <= HARD is background, >= SOFT is object
 MIN_PIECE = 0.02             # pieces smaller than 2% of the biggest piece are dropped
 CORNER = (0.74, 0.72)        # watermark zone: right 26%, bottom 28% of the picture
+LOSSY_QUALITY = 0.8         # Godot import of all game art: lossy WebP at this quality
 HOLE = 6                     # enclosed background patches at least this big are holes, not paint
 
 
@@ -180,6 +183,23 @@ def target_for(name, files=None):
     return tuple(files[name]["size"]), "rooms", stretch
 
 
+def set_lossy(png):
+    """Make Godot import this art file as lossy WebP. Writes the .import file before
+    Godot's first import if needed (Godot keeps the [params] it finds there)."""
+    imp = png + ".import"
+    want = {"compress/mode": "1", "compress/lossy_quality": str(LOSSY_QUALITY)}
+    if not os.path.exists(imp):
+        lines = ['[remap]', '', 'importer="texture"', 'type="CompressedTexture2D"', '', '[params]', '']
+        lines += [f"{k}={v}" for k, v in want.items()]
+        open(imp, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
+        return
+    out = []
+    for line in open(imp, encoding="utf-8").read().splitlines():
+        k = line.split("=", 1)[0]
+        out.append(f"{k}={want[k]}" if k in want else line)
+    open(imp, "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
+
+
 def save_character(img, name, trim):
     if trim:
         box = img.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
@@ -191,6 +211,7 @@ def save_character(img, name, trim):
     os.makedirs(dest_dir, exist_ok=True)
     dest = os.path.join(dest_dir, name)
     img.save(dest)
+    set_lossy(dest)
     return dest, ""
 
 
@@ -209,10 +230,21 @@ def save_art(img, name, size, folder, stretch, ratio_check=True, trim=None):
     os.makedirs(dest_dir, exist_ok=True)
     dest = os.path.join(dest_dir, name)
     out.save(dest)
+    set_lossy(dest)
     return dest, warn
 
 
 def main():
+    if sys.argv[1:] == ["--lossy-all"]:
+        n = 0
+        for folder in ("rooms", "characters"):
+            d = os.path.join(GAME, "assets", "art", folder)
+            for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+                if f.endswith(".png"):
+                    set_lossy(os.path.join(d, f))
+                    n += 1
+        print(f"{n} art files set to lossy WebP; run godot --path game --headless --import to apply")
+        return
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     keep_bg = "--keep-bg" in sys.argv
     if len(args) != 2:
@@ -232,6 +264,7 @@ def main():
         dest = os.path.join(GAME, "assets", "art", folder, name)
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         img.save(dest)
+        set_lossy(dest)
         print(f"saved {dest}")
         return
     rgba, bg = remove_background(load_rgb(src))
