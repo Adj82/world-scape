@@ -308,6 +308,8 @@ func _test_rules() -> void:
 
 	# The play flow's "what can I buy now" (the hub's glowing Tasks, the result popup).
 	_check(MansionData.affordable_now(done, 0).is_empty(), "nothing affordable with no stars")
+	var mixed := [{"id": "a", "cost": 2}, {"id": "b", "cost": 1}, {"id": "c", "cost": 3}, {"id": "d", "cost": 1}]
+	_check(MansionData.affordable_first(mixed, 1).map(func(t): return t.id) == ["b", "d", "a", "c"], "affordable repairs are listed first, order kept")
 	var first: Array = MansionData.affordable_now(done, 1).map(func(t): return t.id)
 	_check(first == ["foyer_cobwebs"], "the first star buys the cobwebs (the guide's spend line names them)")
 

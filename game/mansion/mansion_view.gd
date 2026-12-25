@@ -459,7 +459,7 @@ func _update_hud() -> void:
 		marks.append([pct / 100.0, complete or GameState.chests.has(MansionData.chest_key(str(room.id), pct))])
 	_progress_bar.chests = marks
 	if GameState.has_flag("game_complete") and MansionData.is_game_complete(done):
-		_progress_label.text = "Mansion restored! New rooms coming in a future update"
+		_progress_label.text = "Mansion restored!"   # keep it short: a long line pushes Play off the screen
 	elif MansionData.is_room_complete(room, done):
 		_progress_label.text = "Restored! Ghost at peace"
 	else:
