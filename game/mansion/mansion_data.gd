@@ -93,6 +93,8 @@ static func prop_art(p: Dictionary, style: int) -> String:
 	var art: String = p.get("art", p.id)
 	if p.get("styled", false):
 		return "%s_%d.png" % [art, style + 1]
+	if not task(art).is_empty():   # an item with a single look is still saved as <id>_1.png
+		return art + "_1.png"
 	return art + ".png"
 
 

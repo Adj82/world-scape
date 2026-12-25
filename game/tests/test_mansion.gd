@@ -189,6 +189,8 @@ func _check_props(room: Dictionary, in_room: Dictionary, seen_ids: Dictionary, b
 			var t := MansionData.task(pr.art)
 			_check(t.get("kind", "") == "item", "%s reuses the art of an item or a prop (%s)" % [pr.id, pr.art])
 			_check(pr.get("styled", false) == (MansionData.style_count(t) > 0), "%s is styled exactly when %s has styles" % [pr.id, pr.art])
+			# Same file name RoomView uses for the item itself: <id>_<style+1>.png.
+			_check(MansionData.prop_art(pr, 0) == "%s_1.png" % pr.art, "%s finds %s's picture (%s)" % [pr.id, pr.art, MansionData.prop_art(pr, 0)])
 			src = t
 		else:
 			_check(not pr.get("styled", false), "%s can't be styled: %s has a single look" % [pr.id, pr.art])
