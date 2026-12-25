@@ -6,8 +6,17 @@ extends RefCounted
 ## so the rules can be tested without GameState.
 
 const PATH := "res://mansion/data/rooms.json"
+const LORE_PATH := "res://mansion/data/lore.json"
+
+## Found pages' kinds (lore.json) and the heading PagePopup shows for each.
+const PAGE_KINDS := {
+	"letter": "A letter", "note": "A note", "log": "A logbook", "recipe": "A recipe",
+	"card": "A card", "diary": "A diary page", "drawing": "A drawing", "score": "Sheet music",
+	"programme": "A programme", "photo": "A photograph", "invitation": "An invitation",
+}
 
 static var _data: Dictionary = {}
+static var _lore: Dictionary = {}
 
 
 static func data() -> Dictionary:
@@ -213,9 +222,89 @@ static func affordable_now(done: Dictionary, stars: int) -> Array:
 	return affordable_tasks(rooms()[i], done, stars)
 
 
-## The first-session guide's lines (rooms.json "guide"): play, spend or done.
+## The first-session guide's lines (rooms.json "guide"): spend, play or done.
 static func guide(step: String) -> Array:
 	return data().get("guide", {}).get(step, [])
+
+
+# ---------- room chests (Economy.CHEST_COINS) ----------
+
+static func chest_key(room_id: String, percent: int) -> String:
+	return "%s:%d" % [room_id, percent]
+
+
+## The chest this room has earned but not opened yet (its percentage), or 0.
+## Checked after each repair, so an old save only meets a chest on its next one.
+static func chest_due(room: Dictionary, done: Dictionary, opened: Dictionary) -> int:
+	var pct := room_progress(room, done) * 100.0
+	var keys: Array = Economy.CHEST_COINS.keys()
+	keys.sort()
+	for k in keys:
+		if pct >= k - 0.001 and not opened.has(chest_key(str(room.id), k)):
+			return k
+	return 0
+
+
+# ---------- lore (lore.json, docs/LORE.md) ----------
+
+static func lore() -> Dictionary:
+	if _lore.is_empty():
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(LORE_PATH))
+		assert(typeof(parsed) == TYPE_DICTIONARY, "lore.json is not valid JSON")
+		_lore = parsed
+	return _lore
+
+
+static func pages() -> Array:
+	return lore().get("pages", [])
+
+
+static func mementos() -> Array:
+	return lore().get("mementos", [])
+
+
+## The found page a repair uncovers, or {} (at most one per task).
+static func page_of_task(task_id: String) -> Dictionary:
+	for p in pages():
+		if p.get("task") == task_id:
+			return p
+	return {}
+
+
+## A page is found once its task is done; the solicitor's letter (trigger
+## "intro") comes with the house. Nothing extra is saved.
+static func page_owned(p: Dictionary, done: Dictionary) -> bool:
+	if str(p.get("trigger", "")) == "intro":
+		return true
+	return done.has(str(p.get("task", "")))
+
+
+## The memento a room's chest holds (its freed ghost's keepsake), or {}.
+static func memento_of_room(room_id: String) -> Dictionary:
+	for m in mementos():
+		if m.get("room") == room_id:
+			return m
+	return {}
+
+
+static func memento_owned(m: Dictionary, done: Dictionary) -> bool:
+	for i in rooms().size():
+		if rooms()[i].id == m.get("room"):
+			return is_room_complete(rooms()[i], done)
+	return false
+
+
+## One of Wisp's lines from a lore.json pool (e.g. "page_found"), chosen by
+## `pick`; `sub` picks inside a keyed pool (milestone "50").
+static func wisp_line(pool: String, pick: int, sub: String = "") -> String:
+	var lines: Variant = lore().get("wisp", {}).get(pool, [])
+	if lines is Dictionary:
+		lines = lines.get(sub, [])
+	if lines is String:   # keyed pools of one line each (room_complete)
+		return lines
+	if lines is Array and not lines.is_empty():
+		return str(lines[posmod(pick, lines.size())])
+	return ""
 
 
 static func missing_requirements(t: Dictionary, done: Dictionary) -> Array:

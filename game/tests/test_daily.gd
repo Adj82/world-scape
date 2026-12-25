@@ -1,6 +1,6 @@
 extends SceneTree
 ## Headless checks for the daily gift rules (core/daily_rewards.gd) and the
-## ad/daily economy numbers.
+## ad/daily, streak, chest and starting-star economy numbers.
 ## Run: godot --path game --headless -s res://tests/test_daily.gd
 
 const R := [50, 75, 100, 125, 150, 200, 300]
@@ -150,3 +150,14 @@ func _test_economy() -> void:
 		_check(spooky.coins == plain.coins * Economy.HAUNTED_COIN_MULTIPLIER and spooky.stars == plain.stars,
 				"haunted win doubles coins, not stars (perfect %s)" % perfect)
 	_check(Economy.rewards_for(false, false, true).coins == 0, "losing a haunted level gives nothing")
+	# The play flow (docs/PLAY_FLOW.md): one gifted star, the perfect streak, room chests.
+	_check(Economy.STARTING_STARS == 1, "a new player starts with one star (GDD §6)")
+	_check(Economy.streak_bonus(0) == 0 and Economy.streak_bonus(1) == 0, "a first perfect win has no streak bonus")
+	_check(Economy.streak_bonus(2) == Economy.STREAK_STEP_COINS, "the 2nd perfect win in a row pays one step")
+	_check(Economy.streak_bonus(3) == 2 * Economy.STREAK_STEP_COINS, "the 3rd pays two steps")
+	_check(Economy.streak_bonus(99) == Economy.STREAK_MAX_COINS, "the streak bonus stops growing at its cap")
+	var pcts: Array = Economy.CHEST_COINS.keys()
+	pcts.sort()
+	_check(pcts == [50, 100], "room chests at 50% and 100% (GDD §6)")
+	for k in pcts:
+		_check(typeof(Economy.CHEST_COINS[k]) == TYPE_INT and Economy.CHEST_COINS[k] > 0, "chest %d%% pays coins" % k)

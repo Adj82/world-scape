@@ -319,9 +319,21 @@ func _test_rules() -> void:
 	_check(not MansionData.is_task_available(MansionData.task("foyer_cobwebs"), done), "done task not available")
 	_check(is_equal_approx(MansionData.room_progress(rooms[0], done), 1.0 / 18.0), "progress counts stars")
 
+	# Room chests (Economy.CHEST_COINS): due once the room passes each mark, once each.
+	_check(MansionData.chest_due(rooms[0], done, {}) == 0, "no chest after one repair")
+	var half := {}
+	for t in rooms[0].tasks:
+		if MansionData.room_progress(rooms[0], half) >= 0.5:
+			break
+		half[t.id] = true
+	_check(MansionData.chest_due(rooms[0], half, {}) == 50, "the 50% chest is due at half way")
+	_check(MansionData.chest_due(rooms[0], half, {MansionData.chest_key("foyer", 50): true}) == 0, "an opened chest isn't due again")
+
 	for t in rooms[0].tasks:
 		done[t.id] = true
 	_check(MansionData.is_room_complete(rooms[0], done), "foyer complete")
+	_check(MansionData.chest_due(rooms[0], done, {}) == 50, "a skipped 50% chest still opens first")
+	_check(MansionData.chest_due(rooms[0], done, {MansionData.chest_key("foyer", 50): true}) == 100, "then the 100% chest")
 	_check(MansionData.is_room_unlocked(1, done), "kitchen unlocks after foyer")
 	_check(MansionData.current_room_index(done) == 1, "current room moves to kitchen")
 	_check(MansionData.affordable_now(done, 99).all(func(t): return str(t.id).begins_with("kitchen")), "affordable tasks come from the current room")

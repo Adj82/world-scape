@@ -63,6 +63,11 @@ func dock_bottom() -> void:
 	_center.anchor_top = 0.68
 
 
+## Gives the panel another look (PagePopup's paper).
+func set_panel_style(sb: StyleBox) -> void:
+	_panel.add_theme_stylebox_override("panel", sb)
+
+
 ## Closes at once for whoever awaits `closed`; the panel itself fades out quickly.
 func close() -> void:
 	if _closing or is_queued_for_deletion():

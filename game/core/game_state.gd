@@ -8,16 +8,19 @@ signal task_completed(task_id: String)
 const SAVE_PATH := "user://save.json"
 ## 2: added daily_gift and ad_log (older saves load with fresh defaults).
 ## 3: added hobs_found.
-const SAVE_VERSION := 3
+## 4: added perfect_streak and chests.
+const SAVE_VERSION := 4
 const DEFAULT_SETTINGS := {"sfx": true, "music": true, "vibration": true}
 
-var stars: int = 0
+var stars: int = Economy.STARTING_STARS
 var coins: int = Economy.STARTING_COINS
 var minigame_levels: Dictionary = {}   # game_id -> next level to play (int)
 var completed_tasks: Dictionary = {}   # task_id -> true
 var decor_choices: Dictionary = {}     # slot/task_id -> chosen style (int)
 var flags: Dictionary = {}             # one-off story flags, e.g. "intro_seen" -> true
 var hobs_found: Dictionary = {}        # "<room_id>:<index>" -> true (MansionData.hob_key)
+var chests: Dictionary = {}            # "<room_id>:<percent>" -> true: room chests opened (MansionData.chest_key)
+var perfect_streak := 0                # perfect wins in a row (Economy.streak_bonus)
 var settings: Dictionary = DEFAULT_SETTINGS.duplicate()
 var daily_gift: Dictionary = DailyRewards.new_state()   # see core/daily_rewards.gd
 var ad_log: Dictionary = _new_ad_log()  # rewarded ads seen today: {"day", "count", "last_unix"}
@@ -71,12 +74,16 @@ func get_level(game_id: String) -> int:
 
 func apply_result(result: MiniGameResult) -> void:
 	last_result = result
+	perfect_streak = perfect_streak + 1 if result.won and result.perfect else 0
 	if result.won:
+		result.streak = perfect_streak
+		result.streak_coins = Economy.streak_bonus(perfect_streak) if result.perfect else 0
+		result.coins += result.streak_coins
 		minigame_levels[result.game_id] = result.level + 1
 		stars += result.stars
 		stars_to_show += result.stars
 		coins += result.coins
-		_changed()
+	_changed()
 
 
 ## "×2 coins" ad reward: adds the level's coins again (Economy.AD_COIN_MULTIPLIER),
@@ -152,6 +159,17 @@ func set_decor(task_id: String, style: int) -> void:
 	save_game()
 
 
+## Opens a room chest (MansionData.chest_due) once. Returns the coins granted.
+func open_chest(room_id: String, percent: int) -> int:
+	var key := MansionData.chest_key(room_id, percent)
+	if chests.has(key):
+		return 0
+	chests[key] = true
+	var got: int = Economy.CHEST_COINS.get(percent, 0)
+	add_coins(got)   # also saves
+	return got
+
+
 ## A Hob found in a restored room (docs/MISCHIEFS.md). Pays its coins once;
 ## returns the coins granted (0 if it was found before).
 func find_hob(room_id: String, i: int) -> int:
@@ -197,6 +215,8 @@ func save_game() -> void:
 		"decor_choices": decor_choices,
 		"flags": flags,
 		"hobs_found": hobs_found,
+		"chests": chests,
+		"perfect_streak": perfect_streak,
 		"settings": settings,
 		"daily_gift": daily_gift,
 		"ad_log": ad_log,
@@ -216,13 +236,15 @@ func load_game() -> void:
 		push_warning("Save file unreadable; starting fresh.")
 		return
 	# JSON numbers load as floats, so cast back to int.
-	stars = int(parsed.get("stars", 0))
+	stars = int(parsed.get("stars", 0))   # an old save keeps its own count, gift or not
 	coins = int(parsed.get("coins", Economy.STARTING_COINS))
 	minigame_levels = parsed.get("minigame_levels", {})
 	completed_tasks = parsed.get("completed_tasks", {})
 	decor_choices = parsed.get("decor_choices", {})
 	flags = parsed.get("flags", {})
 	hobs_found = parsed.get("hobs_found", {})   # save version 3
+	chests = parsed.get("chests", {})           # save version 4
+	perfect_streak = int(parsed.get("perfect_streak", 0))
 	settings = DEFAULT_SETTINGS.duplicate()
 	settings.merge(parsed.get("settings", {}), true)
 	for k in minigame_levels:
@@ -248,8 +270,10 @@ static func _int_fields(saved, defaults: Dictionary) -> Dictionary:
 ## kept: they're about the player and the clock, not about progress, and keeping
 ## them means a reset can't be used to claim today's gift or ads twice.
 func reset_progress() -> void:
-	stars = 0
+	stars = Economy.STARTING_STARS
 	coins = Economy.STARTING_COINS
+	perfect_streak = 0
+	chests.clear()
 	minigame_levels.clear()
 	completed_tasks.clear()
 	decor_choices.clear()

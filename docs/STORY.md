@@ -21,7 +21,7 @@ You get a letter from a relative you never met, signed only "P.". They've left y
 
 ## The reveal (the truth, in order of events)
 
-1. **Fifty years ago** the family *[DECIDE: name; placeholder "the family" / "the Lady"]* lost their fortune and had to move far away *[DECIDE: reason. Lost fortune is the default; keep it vague in-game]*. They couldn't afford to keep the house and couldn't bear to sell it.
+1. **Fifty years ago** the family *[DECIDE: name; placeholder "the family" / "the Lady"]* lost their fortune and had to move far away *[DECIDE: reason. Lost fortune is the default; keep it vague in-game]*. They couldn't afford to keep the house, so the Lady signed it over to a gentle buyer (the found pages, docs/LORE.md, tell how). The sale never went through: when the house fell asleep, the door would not open for anyone but family.
 2. On their last night they held one final **Midsummer Ball** as a goodbye. The Musician was to play "our final song" *[DECIDE: song title, e.g. "The Lantern Waltz"]* at midnight.
 3. The Lady couldn't bear to hear the song end, so she slipped away to the attic before it started. There she wrote in her diary: *"I wish the house would sleep until our family comes home."*
 4. Little **Pip**, her daughter, didn't want to move either. She hid her mother's attic key in the garden fountain so nobody could finish packing.

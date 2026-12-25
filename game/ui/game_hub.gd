@@ -2,7 +2,8 @@ class_name GameHub
 extends RefCounted
 ## Game hub (GDD §8.5): one card per mini-game, with its picture, its next
 ## level, and a "Haunted level!" badge when that level is a haunted one.
-## All games pay the same ★, so the player picks freely.
+## All games pay the same ★, so the player picks freely. A running perfect
+## streak (GameState.perfect_streak) shows what the next perfect win pays.
 
 const CARD := Vector2(380, 330)
 
@@ -12,6 +13,11 @@ static func open(parent: Node) -> ModalPanel:
 	var hint := ModalPanel.label("Win levels to earn ★ for repairs", 28)
 	hint.add_theme_color_override("font_color", UiTheme.MINT)
 	m.content.add_child(hint)
+	if GameState.perfect_streak > 0:
+		var streak := ModalPanel.label("Perfect streak ×%d: the next perfect win pays +%d coins"
+				% [GameState.perfect_streak, Economy.streak_bonus(GameState.perfect_streak + 1)], 26)
+		streak.add_theme_color_override("font_color", UiTheme.GOLD)
+		m.content.add_child(streak)
 	var cards: Array = []
 	for game_id in SceneRouter.MINIGAMES:
 		cards.append(_card(game_id))

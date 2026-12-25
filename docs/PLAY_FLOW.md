@@ -52,12 +52,13 @@ sources only.
   `ui/nudge.gd`). Tasks glows and shows a gold count when a repair is
   affordable. Otherwise Play glows while there is still something to restore.
   Nothing glows during a story sequence.
-- **The guided first loop** (flags `guide_play`, `guide_spend`, `guide_done`;
-  Wisp's lines are `guide` in `rooms.json`). After the greeting, Wisp explains
-  that repairs cost stars and puzzles pay them, and her paw points at Play.
-  With the first star she says to spend it, and the paw points at Tasks, then
-  at the first "Do it". After the first repair she sums up the loop. An old
-  save with repairs skips all of this.
+- **The guided first loop** (flags `guide_spend`, `guide_play`, `guide_done`;
+  Wisp's lines are `guide` in `rooms.json`). A new player starts with one star
+  (`Economy.STARTING_STARS`). After the greeting, Wisp hands it over and her
+  paw points at Tasks, then at the first "Do it", so the house changes within
+  the first half minute. After that repair she says stars come from puzzles,
+  and the paw points at Play. When the player comes back with a star they won,
+  she sums up the loop. An old save with repairs skips all of this.
 - **Stars fly home.** Stars won in puzzles (`GameState.stars_to_show`, not
   saved) fly from the middle of the screen into the star chip when the player
   returns to the hub. The count ticks up as each one lands.
@@ -71,24 +72,35 @@ sources only.
   vine that is free to come out (Cursed Vines); the ghost in the smallest room
   (Séance). The paw goes away after that first move. Potion Sort also shows a
   rules line on levels 1–3.
-- **The daily gift waits** until the first repair, so the first session is the
-  loop alone.
+- **The daily gift waits** until the guided loop is over, so the first
+  session is the loop alone.
 
-## Open questions for the owners [DECIDE]
+### Decided with the owners (2026-12-25) and built
 
-These change the economy or the design, so they are not built.
+- **The first star is a gift** (above).
+- **A perfect streak, not a win streak.** Our puzzles almost can't be lost, so
+  a win streak would only count games played. Perfect wins in a row (all games
+  together) pay more: the 2nd +5 coins, the 3rd +10, up to +25
+  (`Economy.streak_bonus`, `GameState.perfect_streak`). A win that isn't
+  perfect, or a loss, starts it again. Quitting a level doesn't count either
+  way. The result popup shows the bonus (or what the next perfect win pays),
+  and the game picker shows a running streak.
+- **Room chests at 50% and 100%** of each room's stars (`Economy.CHEST_COINS`,
+  `GameState.chests`, `MansionData.chest_due`). 50%: 100 coins. 100%: 200
+  coins plus the freed ghost's keepsake, opened after their farewell. Both
+  chests sit on the hub's room bar, so the next one is always in sight.
+- **Found pages and keepsakes** (`lore.json`, `docs/LORE.md`). 24 pages, each
+  uncovered by one repair, open on paper right after it (`PagePopup`). The 7
+  keepsakes come in the 100% chests. Both live in the journal on the house map
+  (`LoreBook`), with "new" marks, and the Map button counts what's unread.
 
-1. **Gift the first star?** Gardenscapes starts players with one star, so the
-   very first thing they do is a restore. Our first star comes from a puzzle.
-   That teaches the loop, but the first change to the house comes later.
-2. **Win streak.** For example, after 3 wins in a row the next level starts
-   with a free booster, and a loss resets the streak. We'd need to decide how
-   it interacts with "perfect" (a free booster shouldn't cost the perfect
-   bonus).
-3. **Room milestone chests** at 25/50/75/100% of a room (coins, a booster),
-   possibly combined with the lore pages (`LORE.md`).
-4. **A story line per task.** Lily's Garden tells a little story with every
-   task. We have greetings and farewells, but most tasks have no line.
+## Still open
+
+1. **A story line per task.** Lily's Garden tells a little story with every
+   task. We have greetings, farewells and now 24 pages, but most tasks still
+   have no line.
+2. The streak and chest numbers are **[DECIDE]** placeholders to tune in
+   playtests.
 
 ## What we don't copy
 

@@ -13,7 +13,10 @@ extends Control
 ## The play flow (docs/PLAY_FLOW.md): the hub always points at the next step.
 ## Tasks glows with a count when a repair is affordable, Play glows when stars
 ## are needed, stars won in puzzles fly into the star chip on the way back, and
-## the first session is a guided loop (Wisp's paw: Play, win, Tasks, repair).
+## the first session is a guided loop (Wisp's paw: Tasks, repair, Play, win).
+## After a repair: its found page (PagePopup), then any room chest the room
+## has earned (ChestPopup: 50%, and 100% with the ghost's keepsake after their
+## farewell). The journal of pages and keepsakes is on the Map (LoreBook).
 
 const HUD_HEIGHT := 124.0
 
@@ -37,6 +40,8 @@ var _chip: Button              # "Change look" next to a tapped decor item
 var _tasks_button: Button
 var _play_button: Button
 var _tasks_badge: Label        # how many repairs the player can afford right now
+var _map_button: Button
+var _map_badge: Label          # journal entries found but not read yet
 var _stars_flying := 0         # stars won in puzzles that still have to fly into the chip
 
 
@@ -50,6 +55,8 @@ func _ready() -> void:
 	_current = MansionData.current_room_index(GameState.completed_tasks)
 	_show_room(_current, false)
 	GameState.currency_changed.connect(func(_s, _c): _update_hud())
+	# A popup closing may have read a journal page or spent stars elsewhere.
+	child_exiting_tree.connect(func(n: Node): if n is ModalPanel: _update_nudges.call_deferred())
 	_story_on_enter.call_deferred()
 
 
@@ -84,32 +91,40 @@ func _greet(index: int) -> void:
 	GameState.set_flag(flag)
 
 
-## The first-session guide (flags guide_play, guide_spend, guide_done): Wisp
-## explains the loop once, and her paw points at Play until the first star,
-## then at Tasks until the first repair. An old save that already has repairs
-## skips it. Wisp's lines are rooms.json "guide".
+## The first-session guide (flags guide_spend, guide_play, guide_done). A new
+## player starts with one star (Economy.STARTING_STARS): Wisp hands it over and
+## her paw points at Tasks, then at the first "Do it". After that repair she
+## says where stars come from and the paw points at Play. When the player comes
+## back with a star they won, she sums up the loop. An old save that already
+## has repairs skips it all. Wisp's lines are rooms.json "guide".
 func _guide() -> void:
 	if GameState.has_flag("guide_done"):
 		return
-	if not GameState.completed_tasks.is_empty():
-		GameState.set_flag("guide_done")
+	if not GameState.has_flag("guide_spend"):
+		if not GameState.completed_tasks.is_empty():
+			GameState.set_flag("guide_done")   # an old save
+		elif _can_afford():
+			await _guide_say("spend")
 		return
-	var step := "spend" if _can_afford() else "play"
-	if not GameState.has_flag("guide_" + step):
-		await get_tree().create_timer(0.4).timeout
-		await DialoguePopup.play(self, MansionData.guide(step), true).closed
-		GameState.set_flag("guide_" + step)
+	if GameState.has_flag("guide_play") and _can_afford():
+		await _guide_say("done")
+		GameState.set_flag("guide_done")
 
 
-## The guide is still on (its last lines come right after the first repair).
+func _guide_say(step: String) -> void:
+	await get_tree().create_timer(0.4).timeout
+	await DialoguePopup.play(self, MansionData.guide(step), true).closed
+	GameState.set_flag("guide_" + step)
+
+
 func _guiding() -> bool:
 	return not GameState.has_flag("guide_done")
 
 
-## Wisp's paw points instead of a plain glow: the guide is on and nothing is
-## repaired yet (an old save never sees the paw, not even for a frame).
+## Wisp's paw points instead of a plain glow (an old save never sees it, not
+## even for the frame before _guide() runs).
 func _pawing() -> bool:
-	return _guiding() and GameState.completed_tasks.is_empty()
+	return _guiding() and GameState.has_flag("guide_spend")
 
 
 func _can_afford() -> bool:
@@ -134,6 +149,9 @@ func _update_nudges() -> void:
 	var n := _affordable().size()
 	_tasks_badge.text = str(n)
 	_tasks_badge.visible = n > 0 and not _busy
+	var unread := LoreBook.unread_count()
+	_map_badge.text = str(unread)
+	_map_badge.visible = unread > 0 and not _busy
 	var tasks_on := not _busy and n > 0
 	var play_on := not _busy and n == 0 and not MansionData.is_game_complete(GameState.completed_tasks)
 	for pair in [[_tasks_button, tasks_on], [_play_button, play_on]]:
@@ -184,13 +202,37 @@ func _do_task(task_id: String) -> void:
 		await DecorPicker.open(self, t, view.queue_redraw).closed
 	view.reset_camera()
 
-	if _guiding():
-		await DialoguePopup.play(self, MansionData.guide("done"), true).closed
-		GameState.set_flag("guide_done")
+	var page := MansionData.page_of_task(task_id)
+	if not page.is_empty():
+		await get_tree().create_timer(0.25).timeout
+		await PagePopup.open(self, page, MansionData.wisp_line("page_found", randi())).closed
+	if _guiding() and not GameState.has_flag("guide_play"):
+		if GameState.has_flag("guide_spend"):
+			await _guide_say("play")
+		else:
+			GameState.set_flag("guide_done")   # started with no star to hand over
+	await _open_chests(_current, false)
 	var room: Dictionary = _rooms[_current]
 	if MansionData.is_room_complete(room, GameState.completed_tasks):
 		await _room_completed(_current)
 	_busy = false
+
+
+## Opens every chest this room has earned (Economy.CHEST_COINS). The 100% chest
+## waits for the ghost's farewell (full = true) and holds their keepsake.
+func _open_chests(index: int, full: bool) -> void:
+	var room: Dictionary = _rooms[index]
+	while true:
+		var pct := MansionData.chest_due(room, GameState.completed_tasks, GameState.chests)
+		if pct <= 0 or (pct >= 100 and not full):
+			return
+		var coins := GameState.open_chest(str(room.id), pct)
+		var keep := MansionData.memento_of_room(str(room.id)) if pct >= 100 else {}
+		var title := "%s restored!" % room.name if pct >= 100 else "Halfway there!"
+		var wisp := MansionData.wisp_line("room_complete", 0, str(room.id)) if pct >= 100 \
+				else MansionData.wisp_line("milestone", randi(), str(pct))
+		await ChestPopup.open(self, title, wisp, coins, keep).closed
+		_update_hud()
 
 
 func _room_completed(index: int) -> void:
@@ -202,6 +244,7 @@ func _room_completed(index: int) -> void:
 	get_tree().create_timer(RoomView.TRANSFORM_TIME * RoomView.POOF_AT).timeout.connect(func(): Audio.play("poof"))
 	await get_tree().create_timer(RoomView.TRANSFORM_TIME).timeout
 	await DialoguePopup.play(self, _rooms[index].get("freed", []), false, "freed").closed
+	await _open_chests(index, true)   # the 100% chest, with the ghost's keepsake
 	if index + 1 < _rooms.size():   # the last room's photo comes after the finale
 		await PhotoAlbum.card(self, index, true).closed
 	for v in _room_views:
@@ -410,6 +453,11 @@ func _update_hud() -> void:
 	_room_label.text = "%s · %s" % [room.name, room.ghost]
 	var done := GameState.completed_tasks
 	_progress_bar.set_progress(MansionData.room_progress(room, done))
+	var marks: Array = []   # a room restored before chests existed shows them open
+	var complete := MansionData.is_room_complete(room, done)
+	for pct in Economy.CHEST_COINS:
+		marks.append([pct / 100.0, complete or GameState.chests.has(MansionData.chest_key(str(room.id), pct))])
+	_progress_bar.chests = marks
 	if GameState.has_flag("game_complete") and MansionData.is_game_complete(done):
 		_progress_label.text = "Mansion restored! New rooms coming in a future update"
 	elif MansionData.is_room_complete(room, done):
@@ -569,7 +617,7 @@ func _build_ui() -> void:
 	title.add_child(_room_label)
 	var progress := HBoxContainer.new()
 	progress.alignment = BoxContainer.ALIGNMENT_CENTER
-	progress.add_theme_constant_override("separation", 14)
+	progress.add_theme_constant_override("separation", 30)   # room for the 100% chest marker
 	title.add_child(progress)
 	_progress_bar = ProgressStrip.new()
 	_progress_bar.custom_minimum_size = Vector2(240, 14)
@@ -579,7 +627,10 @@ func _build_ui() -> void:
 	_progress_label.add_theme_color_override("font_color", UiTheme.MINT)
 	progress.add_child(_progress_label)
 	bar.add_child(ModalPanel.button("⚙", func(): if not _busy: SettingsPopup.open(self), Vector2(84, 84)))
-	bar.add_child(ModalPanel.button("Map", _open_map, Vector2(170, 84)))
+	_map_button = ModalPanel.button("Map", _open_map, Vector2(170, 84))
+	bar.add_child(_map_button)
+	_map_badge = _badge()
+	_map_button.add_child(_map_badge)
 	_tasks_button = ModalPanel.button("Tasks", _open_tasks, Vector2(190, 84))
 	bar.add_child(_tasks_button)
 	_tasks_badge = _badge()

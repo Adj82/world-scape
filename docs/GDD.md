@@ -125,7 +125,7 @@ When the Ballroom's last task is bought, after the Lady's dialogue, every ghost 
 ### Currencies
 | | ★ Stars | 🪙 Coins |
 |---|---|---|
-| Earned from | Winning mini-game levels only | Winning levels, bonuses, ads, purchases (later) |
+| Earned from | Winning mini-game levels (plus 1 ★ a new player starts with) | Winning levels, bonuses, chests, ads, purchases (later) |
 | Spent on | Restoration tasks (required progress) | Boosters, premium decor styles, continues |
 | Can be bought? | **No** (keeps progress fair) | Yes (later) |
 
@@ -133,8 +133,11 @@ When the Ballroom's last task is bought, after the Lady's dialogue, every ghost 
 | Thing | Value |
 |---|---|
 | Starting coins | 500 |
+| Starting stars | 1 (so the very first thing a player does is a repair; docs/PLAY_FLOW.md) |
 | Win any level | 1 ★ + 20 🪙 |
 | "Perfect" bonus (no boosters / no mistakes) | +10 🪙 |
+| Perfect streak **[DECIDE]** (perfect wins in a row, all games together) | The 2nd in a row +5 🪙 more, the 3rd +10 … up to +25. A win that isn't perfect, or a loss, starts it again; quitting a level doesn't count |
+| Room chests **[DECIDE]** (each room, by its stars) | 50%: 100 🪙. 100%: 200 🪙 + the freed ghost's keepsake (lore.json) |
 | Watch ad after a win | Double that level's coins (once per result; stars never doubled) |
 | Room 1 | ≈18 levels to finish |
 | Haunted level (every 10th level of each game, §7) | Coins ×2 (40 🪙, or 60 🪙 if perfect); stars stay 1 ★. The ad's ×2 doubles that again |
@@ -151,7 +154,7 @@ Retention bonus, shown when the mansion opens. Pure rules in `core/daily_rewards
 |---|---|---|---|---|---|---|---|
 | 🪙 coins **[DECIDE]** | 50 | 75 | 100 | 125 | 150 | 200 | 300 |
 
-- **Coins only.** Stars are never given away (they come only from winning levels).
+- **Coins only.** Stars are never given away (they come only from winning levels; the one exception is a new player's first star).
 - One claim per **local calendar day** (a new gift at midnight, not 24 h after the last one).
 - After day 7 the row starts again at day 1 (1,000 🪙 per full week).
 - **Missing a day pauses the calendar** **[DECIDE]**: the next claim continues where you left off. That's kinder for a cozy game; set `DAILY_STREAK_RESETS = true` to restart at day 1 instead (the classic "streak" pressure).

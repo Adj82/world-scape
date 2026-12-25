@@ -1,6 +1,8 @@
 # world-scape: lore & voice pack
 
 > For the owners to review. The game data is `game/mansion/data/lore.json`. Sections 3–6 below are generated from that file, so edit the JSON and regenerate rather than editing this doc by hand.
+> **Status (2026-12-25):** the rooms branch is merged, and every page's task exists in its own room (`tests/test_lore.gd`). Built so far: found pages (a paper popup after their repair), keepsakes (in each room's 100% chest), the journal on the house map (`LoreBook`), and Wisp's `page_found`, `milestone` and `room_complete` lines. The solicitor's letter waits in the journal from the start rather than popping up before the intro, to keep the first session short. The sale question is settled in STORY.md: the Lady did sign the house over, and the sale never went through. Not wired yet: map captions, tips, idle lines and the other Wisp pools.
+>
 > **[DECIDE]** means a placeholder the owners should confirm. **[RECONCILE]** means a plot detail that has to be checked against `docs/STORY.md` (written on another branch) before it ships. In the JSON, every item with `"reconcile": true` is one of these.
 
 ## 0. What's canon, and what this pack adds

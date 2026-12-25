@@ -22,6 +22,11 @@ static func show_for(parent: Node, result: MiniGameResult, game_name: String) ->
 			m.content.add_child(p)
 		var rewards := ModalPanel.label(_rewards_text(result.stars, result.coins), 48)
 		m.content.add_child(rewards)
+		var streak := _streak_text(result)
+		if streak != "":
+			var sl := ModalPanel.label(streak, 28)
+			sl.add_theme_color_override("font_color", UiTheme.GOLD)
+			m.content.add_child(sl)
 		if result.haunted:
 			var h := ModalPanel.label("Haunted level: coins ×%d!" % Economy.HAUNTED_COIN_MULTIPLIER, 28)
 			h.add_theme_color_override("font_color", UiTheme.MINT)
@@ -45,6 +50,16 @@ static func show_for(parent: Node, result: MiniGameResult, game_name: String) ->
 			else ModalPanel.primary(again, SceneRouter.start_minigame.bind(result.game_id))
 	m.add_button_row([go_home, replay])
 	return m
+
+
+## The perfect streak (Economy.streak_bonus): its bonus, or what the next one pays.
+static func _streak_text(result: MiniGameResult) -> String:
+	if not result.perfect:
+		return ""
+	var next := Economy.streak_bonus(result.streak + 1)
+	if result.streak_coins > 0:
+		return "Perfect streak ×%d: +%d coins included" % [result.streak, result.streak_coins]
+	return "Perfect streak started! Win the next one perfectly for +%d coins" % next
 
 
 static func _rewards_text(stars: int, coins: int) -> String:

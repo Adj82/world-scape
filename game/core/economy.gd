@@ -3,10 +3,24 @@ class_name Economy
 ## Change values here, never hard-code rewards inside a mini-game.
 
 const STARTING_COINS := 500
+## A new player starts with one star, so the very first thing they do is a
+## repair (docs/PLAY_FLOW.md). Every other star comes from winning a level.
+const STARTING_STARS := 1
 
 const WIN_STARS := 1
 const WIN_COINS := 20
 const PERFECT_BONUS_COINS := 10
+
+# Perfect streak (docs/PLAY_FLOW.md): perfect wins in a row, across all games.
+# The 2nd perfect win in a row pays +5 more, the 3rd +10 ... up to +25. Any win
+# that isn't perfect, or a loss, starts it again; quitting a level doesn't count.
+const STREAK_STEP_COINS := 5       # [DECIDE]
+const STREAK_MAX_COINS := 25       # [DECIDE]
+
+# Room chests (docs/PLAY_FLOW.md): when a room's restoration passes these
+# percentages (of its stars), a chest opens. Coins only; the 100% chest also
+# holds the freed ghost's memento (mansion/data/lore.json).
+const CHEST_COINS := {50: 100, 100: 200}   # [DECIDE]
 
 # Booster prices (coins)
 const PRICE_UNDO_PACK := 50        # +5 undos (Potion Sort)
@@ -36,6 +50,11 @@ const HOB_ROOM_BONUS := 50         # extra for finding all of a room's Hobs
 # Mischief obstacle and pays double coins. Stars stay the same.
 const HAUNTED_EVERY := 10
 const HAUNTED_COIN_MULTIPLIER := 2
+
+
+## Extra coins for a perfect win that makes the streak `streak` long.
+static func streak_bonus(streak: int) -> int:
+	return clampi((streak - 1) * STREAK_STEP_COINS, 0, STREAK_MAX_COINS)
 
 
 static func is_haunted(level: int) -> bool:

@@ -5,7 +5,8 @@ extends RefCounted
 ## yard beside the house). Rooms sit at their rooms.json "map" [col, row],
 ## row 0 = attic under the roof. Tap an open room to travel there; locked
 ## rooms sit under fog. on_pick(room_index) is called after the map closes.
-## "Photos" opens the PhotoAlbum on top (before/after photos of restored rooms).
+## "Photos" opens the PhotoAlbum on top (before/after photos of restored rooms),
+## "Journal" the found pages and keepsakes (LoreBook).
 ## Everything is placeholder drawing in code (docs/ART_STYLE.md).
 
 const CARD := Vector2(320, 172)
@@ -27,7 +28,10 @@ static func open(parent: Node, current: int, on_pick: Callable) -> ModalPanel:
 		on_pick.call(i))
 	var photos := ModalPanel.button("Photos", func(): PhotoAlbum.open(parent), Vector2(260, 76))
 	photos.disabled = MansionData.rooms_restored(GameState.completed_tasks) == 0
-	m.add_button_row([photos, ModalPanel.button("Close", m.close, Vector2(260, 76))])
+	var unread := LoreBook.unread_count()
+	var journal := ModalPanel.button("Journal" + ("  (%d new)" % unread if unread > 0 else ""),
+			func(): LoreBook.open(parent), Vector2(320, 76))
+	m.add_button_row([photos, journal, ModalPanel.button("Close", m.close, Vector2(260, 76))])
 	return m
 
 
