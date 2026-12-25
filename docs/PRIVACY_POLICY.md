@@ -1,6 +1,6 @@
 # Privacy policy: DRAFT
 
-> **Status: draft, not legal advice.** Fill in every `[PLACEHOLDER]`, pick the options marked **[DECIDE]**, and host the final text at a public URL (Google Play wants a web page, not a PDF). Then put that URL in the Play Console and in the game's Settings → Privacy policy button.
+> **Status: draft, not legal advice.** Fill in every `[PLACEHOLDER]`, pick the options marked **[DECIDE]**, and host the final text at a public URL (Google Play wants a web page, not a PDF). Then put that URL in the Play Console and in `game/core/app_info.gd`, which switches on the Privacy policy button in Settings.
 >
 > The policy has to match what the game really does. If we add analytics, cloud save, accounts or purchases later, update this page **before** that version ships.
 
@@ -20,7 +20,7 @@ How we answer Google Play's **Target audience** question changes which rules app
 - Our design already says "all ages, never scary", so families can still enjoy the game.
 - The Families-policy setup (age screen, certified SDK settings, stricter review) can wait until we see who actually plays.
 
-**Honest risk:** Google can decide an app "appeals to children" from its art and listing even if we tick 13+. Cute ghost cats are close to that line. In that case Google would ask us to follow Families rules anyway. To lower the risk:
+**Honest risk:** Google Play [may reject](https://support.google.com/googleplay/android-developer/answer/9867159) a 13+ app whose listing suggests it is for children, and it names youthful animation and young characters as examples. Google can decide an app "appeals to children" from its art and listing even if we tick 13+. Cute ghost cats are close to that line. In that case Google would ask us to follow Families rules anyway. To lower the risk:
 - Keep the store art and text aimed at cozy-puzzle players in general, not at kids (no "for kids", no nursery-style visuals in the listing).
 - Keep ads at G rating.
 
@@ -47,13 +47,13 @@ This file never leaves your device and we can't see it. Uninstalling the game de
 
 ### Advertising **[DECIDE: keep this section only if ads are on]**
 The game can show optional **rewarded video ads**. You choose to watch one in exchange for in-game coins or a hint. To do this we use **Google AdMob**, provided by Google LLC. AdMob may collect and use:
-- your device's **advertising ID** and other device identifiers,
+- your device's **advertising ID**, **app set ID** and similar device identifiers,
 - **approximate location** (from your IP address),
-- information about the ad and your interaction with it, and
-- diagnostic and performance information.
+- how you use the app (such as launches, taps and video views) and how you interact with ads, and
+- crash, diagnostic and performance information.
 
 Google uses this to show ads, limit how often you see them, measure them and prevent fraud. **[DECIDE: depends on the audience choice above]**
-- **Option A:** if you are in the EEA, the UK or Switzerland, we ask for your consent before personalised ads are shown, and you can change your choice later in [WHERE: Settings → Privacy choices].
+- **Option A:** if you are in the EEA, the UK or Switzerland, we ask for your choice before any ad is requested, and you can change it later in **Settings → Privacy choices**.
 - **Options B/C:** for users under 13 (or for all users), ads are requested as child-directed: no personalised ads and no advertising ID.
 
 You can reset your advertising ID or opt out of personalised ads in your Android settings (*Settings → Google → Ads* or *Settings → Privacy → Ads*).

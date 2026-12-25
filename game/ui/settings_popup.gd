@@ -13,9 +13,16 @@ static func open(parent: Node) -> ModalPanel:
 	lang.modulate.a = 0.7
 	m.content.add_child(lang)
 
-	var privacy := ModalPanel.button("Privacy policy (coming soon)", func(): pass, Vector2(560, 72))
-	privacy.disabled = true   # TODO (M5): link the hosted privacy policy.
+	var has_policy := AppInfo.PRIVACY_POLICY_URL != ""
+	var privacy := ModalPanel.button("Privacy policy" if has_policy else "Privacy policy (coming soon)",
+		func(): OS.shell_open(AppInfo.PRIVACY_POLICY_URL), Vector2(560, 72))
+	privacy.disabled = not has_policy
 	m.content.add_child(privacy)
+
+	# Only where the law asks for it (EEA, UK, Switzerland): change the ad consent answer.
+	var ads := parent.get_node_or_null("/root/Ads")
+	if ads != null and ads.privacy_options_required():
+		m.content.add_child(ModalPanel.button("Privacy choices", ads.show_privacy_options, Vector2(560, 72)))
 
 	var reset := ModalPanel.button("Reset progress…", func(): _confirm_reset(m), Vector2(560, 72))
 	reset.add_theme_color_override("font_color", Color("e8a0a0"))
