@@ -287,7 +287,7 @@ tools/            offline level generators
 | **M2 The loop** ⭐ | Mansion view + Grand Foyer tasks + save, linked to Potion Sort | 3–5 | ✅ done |
 | **M3 More games** | Séance + Cursed Vines | 5–8 | ✅ done |
 | **M4 Content & feel** | Kitchen + Library, ghost dialogue, sound, animations, real art | 8–12 | 🟡 in progress: Kitchen + Library (placeholder content), dialogue, SFX, haptics, settings, near-isometric rooms + house map, restore animation are done; music, more rooms and **real art** are still to do |
-| **M5 Launch prep** | Android build, rewarded ads, privacy policy, Play closed test (**≥12 testers × 14 days** for new personal accounts) | 12+ | 🟡 groundwork done: Android + Windows export presets, placeholder icon/splash, `Ads` autoload (AdMob adapter + dev stub), ×2 coins, daily gift, build guide, privacy-policy and store-listing drafts. Still to do: upgrade Godot (Google Play needs API 36, which 4.4 can't build), install the AdMob plugin and test on a device, publish the consent message in AdMob (the game side is built), real ad ids + package name, hosted privacy policy, Play account and closed test |
+| **M5 Launch prep** | Android build, rewarded ads, privacy policy, Play closed test (**≥12 testers × 14 days** for new personal accounts) | 12+ | 🟡 groundwork done: Android + Windows export presets, placeholder icon/splash, `Ads` autoload (AdMob adapter + dev stub), ×2 coins, daily gift, build guide, privacy-policy and store-listing drafts. Still to do: install the AdMob plugin and test on a device, publish the consent message in AdMob (the game side is built), real ad ids + package name, hosted privacy policy, Play account and closed test |
 | **Phase 3** | More rooms, backend + cloud save, coin packs, events, PC release | after launch | — |
 
 Launch docs: `docs/ANDROID_BUILD.md` (step-by-step build + Play Console), `docs/PRIVACY_POLICY.md` (draft + the Families-policy decision), `docs/STORE_LISTING.md`.
@@ -317,6 +317,6 @@ Launch docs: `docs/ANDROID_BUILD.md` (step-by-step build + Play Console), `docs/
 - [ ] Daily gift amounts, and whether a missed day pauses (current) or resets the calendar.
 - [ ] Rewarded-ad daily cap (20) and cooldown (none): right numbers?
 - [ ] Do we ever want interstitial ads? (Current plan: no, rewarded only; better for a cozy game.)
-- [ ] Upgrade Godot before launch if Play's target-API requirement moves past what 4.4.1's Android template supports?
+- [x] Upgrade Godot before launch: done, 4.7.2 (Google Play needs API 36, which 4.4.1's Android template can't build).
 - [ ] Final app icon and splash art (placeholders now: Wisp on deep purple).
 - [ ] Privacy policy hosting (GitHub Pages / Google Sites) and contact email.

@@ -4,25 +4,25 @@ This guide assumes you've never built an Android app before. Do sections 1–5 o
 
 > **Version check first (checked 25 Dec 2026).** Google Play only accepts new apps and updates that target **Android 16 (API 36)** ([Google's rule](https://support.google.com/googleplay/android-developer/answer/11926878), since 31 Aug 2026). From **1 Feb 2027** updates must also support [16 KB memory pages](https://developer.android.com/16kb-page-size).
 >
-> **Godot 4.4.1 can't meet either rule:** its Android template is built with API 34 and an older NDK. Godot 4.6 and later use API 36 and NDK 29. All our tests pass unchanged on 4.7.2 (level hashes included), and the AdMob plugin we use is tested up to 4.7.2. **[DECIDE]** upgrade to 4.7.2 before the first upload. Until then this guide and the preset (API 35) are fine for trying the game on your own phone, not for Google Play.
+> We're on **Godot 4.7.2**, whose Android template meets both (API 36, NDK 29). Godot 4.4 did not, which is why we upgraded. Google usually raises the bar each August, so check *Play Console → Policy status → Target API level* before every release.
 
 ---
 
 ## 1. Install the tools (once per computer)
 
-1. **Godot 4.4.1** (the standard build, not .NET), from godotengine.org. Keep the exe somewhere permanent, e.g. `C:\Tools\Godot\`.
-2. **Export templates 4.4.1.** Open the Godot editor, then go to **Editor → Manage Export Templates → Download and Install**. They must match the editor version exactly.
+1. **Godot 4.7.2** (the standard build, not .NET), from godotengine.org. Keep the exe somewhere permanent, e.g. `C:\Tools\Godot\`.
+2. **Export templates 4.7.2.** Open the Godot editor, then go to **Editor → Manage Export Templates → Download and Install**. They must match the editor version exactly.
 3. **Java (JDK 17).** Install OpenJDK 17 (e.g. *Eclipse Temurin 17* from adoptium.net, Windows x64 `.msi`). Tick "Set JAVA_HOME" in the installer. It usually goes to `C:\Program Files\Eclipse Adoptium\jdk-17...`.
 4. **Android SDK.** The easy way is to install **Android Studio**, open *More Actions → SDK Manager*, and tick:
-   - *SDK Platforms:* Android 15 (API 35). Also tick the API level Play currently requires, if that's higher.
-   - *SDK Tools:* Android SDK Build-Tools (35.x), Android SDK Platform-Tools, Android SDK Command-line Tools (latest), CMake, NDK (Side by side).
+   - *SDK Platforms:* Android 16 (API 36). Also tick the API level Play currently requires, if that's higher.
+   - *SDK Tools:* Android SDK Build-Tools (36.1.0), Android SDK Platform-Tools, Android SDK Command-line Tools (latest), CMake, NDK (Side by side).
 
    The SDK lands in `C:\Users\<you>\AppData\Local\Android\Sdk`.
    *No-Android-Studio way:* download only the "Command line tools" zip, unzip it into `Sdk\cmdline-tools\latest\`, then run:
    ```
-   sdkmanager "platform-tools" "build-tools;35.0.0" "platforms;android-35" "cmdline-tools;latest"
+   sdkmanager "platform-tools" "build-tools;36.1.0" "platforms;android-36" "cmdline-tools;latest"
    ```
-   Godot's docs page *Exporting for Android* (pick the 4.4 version) lists the exact package versions. Follow it if it differs from this list.
+   Godot's docs page *Exporting for Android* (pick the 4.7 version) lists the exact package versions. Follow it if it differs from this list.
 
 ## 2. Tell Godot where the tools are
 
@@ -49,7 +49,7 @@ Without the plugin the game still builds and runs:
 
 `core/ads.gd` switches to real AdMob automatically once the plugin is installed.
 
-1. In the editor, open **AssetLib** and search **"AdMob"** by *Poing Studios* (`godot-admob-plugin`). Install it into `addons/`. Our code was checked against **v5.1.0** (Godot 4.4 to 4.7.2).
+1. In the editor, open **AssetLib** and search **"AdMob"** by *Poing Studios* (`godot-admob-plugin`). Install it into `addons/`. Our code was checked against **v5.1.0** (tested by its makers up to Godot 4.7.2).
 2. **Project → Project Settings → Plugins:** enable *AdMob*. If the Android part doesn't download by itself, use *Project → Tools → AdMob Manager → Android → Download & Install*.
 3. **AdMob App ID:** *Project Settings → AdMob → General → Android → App Id*. It starts as Google's test id, which is right until we have our own.
 4. In `game/core/ads.gd`, `AdMobAdapter.REWARDED_UNIT_ANDROID` holds Google's **test** rewarded unit. **[DECIDE]** Create our own AdMob account, app and *rewarded* ad unit, then swap in the real ids just before release. Never tap your own live ads, because AdMob can ban the account.
@@ -126,7 +126,7 @@ The **Windows Desktop** preset builds `build/windows/world-scape.exe` for PC pla
 
 | Problem | Fix |
 |---|---|
-| "No export template found" | Editor → Manage Export Templates → install 4.4.1 |
+| "No export template found" | Editor → Manage Export Templates → install 4.7.2 |
 | "A valid Java SDK path is required" | Editor Settings → Export → Android → Java SDK Path (JDK 17) |
 | "Missing platform-tools / build-tools" | Install them in the SDK Manager (section 1) |
 | "Android build template not installed" | Project → Install Android Build Template… |

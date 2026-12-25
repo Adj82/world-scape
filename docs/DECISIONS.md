@@ -9,7 +9,7 @@ To change one, just tell Claude, e.g. "D-12: make it reset-to-day-1". The item n
 ## Agreed so far (✅)
 | # | Decision |
 |---|---|
-| A-1 | Engine: Godot 4.4, GDScript, GL Compatibility; Android first, landscape 1920×1080 |
+| A-1 | Engine: Godot 4.7.2 (upgraded from 4.4 on 25 Dec 2026, because Google Play needs Android 16 builds), GDScript, GL Compatibility; Android first, landscape 1920×1080 |
 | A-2 | "Perfect" = no booster used (free Potion Sort undos included) and no mistake |
 | A-3 | Angled 2D (near-isometric, 2:1, orthographic), not 3D |
 | A-4 | Focused rooms + a house map, not one continuous house |
@@ -83,7 +83,7 @@ To change one, just tell Claude, e.g. "D-12: make it reset-to-day-1". The item n
 | # | Decision ⏳ | Notes / alternatives |
 |---|---|---|
 | P-1 | AdMob through the Poing godot-admob plugin, Google test ids for now | Real ids once the AdMob account exists |
-| P-2 | Android: min SDK 24, target SDK 35 (check Play's rule before release; likely 36 by now), Gradle build | Maybe upgrade Godot before launch |
+| P-2 | Android: min SDK 24, target SDK 36 (what Google Play asks for since 31 Aug 2026), Gradle build | Maybe upgrade Godot before launch |
 | P-3 | Sensor landscape (either way round) | |
 | P-4 | Placeholder icon and splash: Wisp on deep purple, no Godot logo | |
 | P-5 | Reset progress keeps settings, the daily gift calendar and today's ad count | |

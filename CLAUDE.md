@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-world-scape: a cozy-spooky 2D puzzle game where the player restores a haunted mansion room by room. Mini-game wins pay ★ stars, and stars are spent on restoration tasks. Built with **Godot 4.4, GDScript, GL Compatibility renderer**. Android comes first, in landscape at a 1920×1080 design resolution.
+world-scape: a cozy-spooky 2D puzzle game where the player restores a haunted mansion room by room. Mini-game wins pay ★ stars, and stars are spent on restoration tasks. Built with **Godot 4.7, GDScript, GL Compatibility renderer**. Android comes first, in landscape at a 1920×1080 design resolution.
 
 - `docs/GDD.md` is the design source of truth: rules, difficulty curves and generation algorithms for each mini-game, economy numbers, roadmap (M0–M5). Items marked **[DECIDE]** are placeholder decisions the owners may change.
 - `docs/ART_STYLE.md` covers the palette, asset rules, the AI prompt template and asset naming (`assets/art/<area>/<room>_<item>_<variant>.png`).
@@ -114,7 +114,7 @@ Size and difficulty curves (GDD §7) live in each game's generator or levels cla
 
 Not built yet:
 - Real art for the Attic, Ballroom and cast (Foyer, Kitchen, Library, Music Room, Nursery and Garden are painted; `docs/ART_STYLE.md`, `docs/CHARACTERS.md`, `docs/prompts/descriptions/` hold what every file shows; `make_flow_task.py` turns them into 4 Flow parts, plus part 5 for the cast from `docs/prompts/characters.md`), the Mischiefs (part 6, `docs/prompts/mischiefs.md`), the mini-game backdrops, icons and pieces (part 7, `docs/prompts/minigame_art.md`; file names in `docs/ART_STYLE.md`), and real audio (`docs/AUDIO.md`)
-- Testing AdMob and the consent message on a device, real ad ids and package name, a hosted privacy policy, and a Godot upgrade (Google Play needs API 36, which 4.4 can't build: `docs/ANDROID_BUILD.md`)
+- Testing AdMob and the consent message on a device, real ad ids and package name, and a hosted privacy policy
 - The rest of lore.json (map captions, Wisp's tips, idle and late-game lines), keepsake art, a story line per task, and the ideas in `docs/CONTENT_PLAN.md`
 
 Offline tools live in `game/tools/`, not a top-level `tools/` as the GDD sketches, because they need the game's classes. The export presets exclude `tools/*` and `tests/*`.
