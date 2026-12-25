@@ -58,6 +58,10 @@ static func open(parent: Node) -> ModalPanel:
 		center.add_child(p.frame)
 		b.add_child(center)
 		if restored:
+			var hb := HobBadge.for_room(rooms[i])   # the Hobs page: found ones in colour
+			hb.position = Vector2(b.custom_minimum_size.x - hb.custom_minimum_size.x - 4, 2)
+			hb.size = hb.custom_minimum_size
+			b.add_child(hb)
 			b.pressed.connect(func(): card(parent, i))
 			jobs.append([i, true, p.picture, Vector2i(RoomPhoto.THUMB)])
 		else:

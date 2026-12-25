@@ -257,4 +257,40 @@ for i in range(int(RATE * 2.4)):
                      + 0.15 * math.sin(2 * math.pi * f * 5.4 * t) * math.exp(-t * 6)))
 save("bong", bong, target=0.8)
 
+# ---------- the Mischiefs (docs/MISCHIEFS.md): one tapped sound each ----------
+# Own RNG, so the sounds above stay exactly as they were.
+rng = random.Random(31)
+
+# Dustlings: a tiny "tchoo!" (a breathy rise, then a noise burst).
+save("sneeze", mix(noise_sweep(0.16, 600, 1800, 0.25, rng), at(0.14, noise_sweep(0.12, 5000, 1500, 0.9, rng)),
+                   at(0.14, glide(900, 500, 0.08, 0.25))), target=0.55)
+
+# Crumblins: a crunchy nibble, a few dry crackles.
+save("crunch", mix(*[at(0.035 * i + rng.uniform(0, 0.01), click(rng.uniform(1500, 3200), 0.03, 0.7, rng)) for i in range(6)]),
+     target=0.55)
+
+# Inkmites: a glossy "blop" as one melts into a puddle.
+blop, ph = [], 0.0
+for i in range(int(RATE * 0.18)):
+    t = i / RATE
+    f = 300 + 900 * t / 0.18
+    ph += 2 * math.pi * f / RATE
+    blop.append(math.sin(ph) * math.exp(-t * 18) * min(1.0, t / 0.003))
+save("blop", blop, target=0.6)
+
+# Hushlings: a muffled, sleepy hum (low, soft, with a slow wobble).
+save("hum", [s * min(1.0, i / (RATE * 0.08)) for i, s in enumerate(glide(196, 185, 0.7, 0.5, vibrato=0.02))], target=0.35)
+
+# Thistlewicks: a soft poof into floating seeds. Also the poof of every Mischief turning into a Hob.
+save("poof", mix(noise_sweep(0.35, 3000, 600, 0.8, rng), at(0.05, bell(note(93), 0.5, 0.15))), target=0.5)
+
+# Mothkins: a quick flutter of wings.
+flutter = noise_sweep(0.4, 2500, 2500, 0.8, rng)
+save("flutter", [v * (0.5 + 0.5 * math.sin(2 * math.pi * 26 * i / RATE)) * min(1.0, (len(flutter) - i) / (RATE * 0.1))
+                 for i, v in enumerate(flutter)], target=0.45)
+
+# A giggle (tapped Mischiefs, found Hobs): three little rising chirps.
+save("giggle", mix(*[at(0.09 * i, glide(note(84 + 2 * i), note(88 + 2 * i), 0.07, 0.4, vibrato=0.04)) for i in range(3)]),
+     target=0.45)
+
 print("Wrote", sorted(os.listdir(OUT)))

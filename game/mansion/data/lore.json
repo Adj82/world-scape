@@ -9,7 +9,7 @@
       "locked": "The front door. It has been waiting for you."
     },
     "kitchen": {
-      "haunted": "A cold stove, rattling pots, and rats who think they own the place.",
+      "haunted": "A cold stove, rattling pots, and Crumblins who think they own the pantry.",
       "restored": "Warm bread, shining copper, and a kettle that's always on.",
       "locked": "Something in here still smells faintly of cinnamon."
     },
@@ -446,7 +446,7 @@
       "kitchen": [
         "Something smells amazing. Is it fish? Tell me it's fish.",
         "Cook used to save me cream. Just a saucer.",
-        "Those rats never paid rent. Not once."
+        "Those Crumblins never paid rent. Not once."
       ],
       "library": [
         "Shhh. The books are napping.",

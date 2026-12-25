@@ -236,7 +236,7 @@ Each freed ghost lets slip their own name for her. Wisp is mortified every time.
 ### Running gags
 - **She tries to knock things off shelves and her paw goes straight through.** Every time. "I was *testing* it. It passed."
 - **Cat puns, rationed:** about one line in four, never two in a row (LORE.md's rule). [canon] "Purr-fect!", "Pawsitively lovely!"
-- **Scared of the kitchen rats**, despite being a cat. And a ghost.
+- **Scared of the Crumblins**, despite being a cat. And a ghost.
 - **The battle of the knitted mouse:** a tiny notch in her left ear (LORE.md), which she says came from "a fierce struggle". It was Pip's knitted mouse.
 - Claims she "doesn't need" naps, and is found asleep on the warmest restored item in every room.
 
@@ -401,7 +401,7 @@ A cold stove and nobody to feed ([canon] "Do you know how long it's been since I
 ### Running gags
 - **She offers food to everyone, including ghosts, who can't eat**, and she's surprised every time.
 - **She measures time in loaves:** "That was three loaves ago." "Fifty years? That's... a terrible lot of loaves."
-- [canon] "Rats don't count, dear." The rats are her nemesis (they're shooed out kindly; see §14).
+- [canon] "Crumblins don't count, dear." The Crumblins are her nemesis (they're shooed out kindly; see §14).
 
 ### Voice guide
 - Warm and bustling: run-on sentences joined with commas and "and". "Oh!", "Goodness!", "Now then".
@@ -885,9 +885,9 @@ LORE.md's solicitor is "polite, nervous, honest". A dry legal letter with a huma
 
 The **intro letter itself is from "P."** [branch]. Thimble's role is the practical side: keys, deeds, and the sealed envelope "For the ballroom" (LORE.md).
 
-### The Rats (Kitchen critters)
-- Not ghosts: very much alive, small, round, grey-brown and harmless. They're the "critters" clutter in the Kitchen (*Chase out the rats*).
-- **Tone rule:** they're **shooed out kindly**, never harmed. Suggested gag: after the Kitchen is restored they turn up living happily in the Garden shed, one wearing a thimble as a hat (a wink at the solicitor). The Cook pretends not to know who leaves crumbs out there.
+### The Crumblins (Kitchen critters)
+- The Kitchen's Mischiefs (docs/MISCHIEFS.md; they replaced the old rats on 2026-12-25): blocky crouton-shaped pantry pests that march in a line, each carrying a crumb bigger than itself. They're the "critters" clutter in the Kitchen (*Shoo the Crumblins*).
+- **Tone rule:** they're **shooed out kindly**, never harmed. When the Cook is freed they turn into Little bakers (flour on the nose, a floppy cook's cap). The Cook pretends she doesn't know who's been leaving crumbs out for them.
 - Wisp is terrified of them (§6).
 
 ### Optional, later: the house itself

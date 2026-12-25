@@ -70,7 +70,7 @@ When the last Ballroom task is bought:
 1. The ghost-freed dialogue plays as usual (the Lady, then the Musician: "at long last, our final song").
 2. **Midnight.** The music falls silent and the Foyer's grandfather clock, stopped at 11:59 for fifty years, strikes twelve. The ghosts fade into the ballroom on the strikes. The Doorkeeper: "Midnight, precisely. Fifty years late, but precisely." (`midnight` in rooms.json.) The ball goes on exactly where it stopped.
 3. A fanfare and confetti, and the ghosts dance in a slow ring.
-4. Each ghost says goodbye (`finale` in rooms.json), with the room behind still visible. **Under each goodbye, that ghost's own instrument from the house music plays alone** over a soft pad (the Lady plays both of hers; Wisp's line leaves just the music box).
+4. Each ghost says goodbye (`finale` in rooms.json), with the room behind still visible and every Hob the player found standing along the ballroom's front edges. **Under each goodbye, that ghost's own instrument from the house music plays alone** over a soft pad (the Lady plays both of hers; Wisp's line leaves just the music box).
 5. All eight instruments play together, the song that was meant to start at midnight, as the ghosts float up and fade away, at peace. Wisp stays. Wisp's camera takes the Ballroom's before/after photo.
 6. **The ending card**, over the finale track: "The mansion is restored!", the whole cast waving, a thank-you, totals (rooms, stars, puzzles), and a gentle note that more rooms are coming.
 7. Flag `game_complete` is set. The game keeps working: every room can be visited and redecorated, mini-games still pay coins and stars, and the HUD says new rooms are coming.
@@ -82,6 +82,10 @@ Every clock in the house stopped at **11:59** on the ball night (LORE.md timelin
 ### The living house
 
 Restored rooms answer back: tapping a restored item makes it wobble, rock or swing with its own sound (the clock ticks, instruments play a little phrase, lights flare). Each repair plays the next note of a rising scale, so a room "tunes up" as it's restored. A haunted room's music sounds muffled, as if through a wall, and clears as the room is restored. The house music itself grows: at first a music box plays alone, and every freed ghost adds their own instrument to it (the Doorkeeper's horn, the Cook's plucked strings, the Scholar's harpsichord, the Musician's violin, Pip's toy piano, the Gardener's accordion, the Lady's glass harmonica, then a harp for the ball). When a ghost is freed, Wisp takes a before/after photo: the "before" is an old sepia print with the ghost still in it. Photos live in the album (Map, then Photos).
+
+### The Mischiefs (docs/MISCHIEFS.md)
+
+Each haunted room has its own little creatures, the house's bad dreams, made from what was left lying around (dust, crumbs, ink, silence...). They peek out now and then and hide again when tapped; Wisp names them the first time. When the room's ghost is freed, they *poof* into Hobs, tiny helpers who stay. Each restored room then hides three Hobs to find for a few coins, and at the finale every Hob the player found stands along the ballroom's edges for the farewells.
 
 ## Future chapters (Phase 3 ideas)
 

@@ -106,6 +106,15 @@ Keep them short (under 1.5 s unless noted). Mono is fine. Peak at about −1 dBF
 | `boing` | The jack-in-the-box tapped | Springy toy boing | 0.6 s |
 | `shutter` | Wisp's camera (before/after photo) | Old camera click-whirr-click | 0.15 s |
 | `bong` | The clock strikes midnight (12 times, ~0.55 s apart) | One deep grandfather-clock bell strike, long tail | 2.4 s |
+| `giggle` | A Mischief tapped, a Hob found (with the creature's own sound) | Three tiny rising chirps, cheeky, not a human laugh | 0.25 s |
+| `sneeze` | Dustlings tapped (Foyer) | A tiny "tchoo!": breathy rise, then a puff | 0.26 s |
+| `crunch` | Crumblins tapped (Kitchen) | A dry crunchy nibble | 0.21 s |
+| `blop` | Inkmites tapped (Library) | A glossy liquid "blop" | 0.18 s |
+| `hum` | Hushlings tapped (Music Room) | A muffled, sleepy low hum with a slow wobble | 0.7 s |
+| `poof` | Thistlewicks tapped (Garden), and **every Mischief turning into a Hob** when a ghost is freed | A soft airy poof with a sparkle | 0.55 s |
+| `flutter` | Mothkins tapped (Attic) | A quick soft flutter of wings | 0.4 s |
+
+Button-imps reuse `boing` and the Waltzing shadows reuse `swish` (`MischiefArt.KINDS` names each creature's sound).
 
 When a sound needs to vary, the code changes its pitch (`Audio.play("swish", randf_range(0.9, 1.15))`), so one good file is enough.
 

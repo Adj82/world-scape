@@ -11,7 +11,8 @@ extends SceneTree
 const MUSIC := ["mansion", "potion_sort", "seance", "cursed_vines", "finale"]
 const SFX := ["tap", "pour", "chime", "error", "swish", "coin", "win", "sparkle", "ghost",
 	"fanfare", "unlock", "page", "daily", "reward",
-	"tick", "note", "creak", "tinkle", "rustle", "knock", "boing", "shutter", "bong"]
+	"tick", "note", "creak", "tinkle", "rustle", "knock", "boing", "shutter", "bong",
+	"sneeze", "crunch", "blop", "hum", "poof", "flutter", "giggle"]
 ## Tracks that grow in layers: <track>_layer1 .. _layerN play in sync on top.
 const LAYERED := {"mansion": 8}
 const MUSIC_DIR := "res://assets/audio/music/"

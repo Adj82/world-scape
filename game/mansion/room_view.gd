@@ -25,6 +25,11 @@ extends Control
 signal task_tapped(task_id: String)
 ## A restored item or prop was tapped: item_id is the prop's own id for props.
 signal item_poked(task_id: String, item_id: String, local_pos: Vector2)
+## The Mischiefs (docs/MISCHIEFS.md): a haunted room's creatures came out to peek,
+## one was tapped, or one of a restored room's hidden Hobs was tapped.
+signal mischief_seen(world_pos: Vector2)
+signal mischief_tapped(kind: String)
+signal hob_tapped(index: int)
 
 const ART_DIR := "res://assets/art/rooms/"
 const SLAB := 0.45                 # thickness of the diorama base, in tiles
@@ -41,6 +46,18 @@ const WOOD := Color("9c6b43")
 const PROP_WOOD := Color("a88462")   # placeholder props: a lighter wood, no gold outline
 const PROP_STAGGER := 0.5          # props land over the first half of their animation
 const POKE_TIME := 0.75            # a tapped item wobbles for this long (s)
+const PEEK_TIME := 3.4             # a Mischief stays out this long (s) ...
+const PEEK_GAP := Vector2(8.0, 15.0)   # ... then hides for 8-15 s
+const PEEK_SIZE := 1.25            # peeking Mischiefs are drawn a little big, to be seen,
+const PEEK_MIN_H := 0.56           # and at least this many tiles tall
+const TAP_R := 46.0                # world px: creatures are small, so taps get some slack
+const TRANSFORM_TIME := 2.4        # the freed room's Mischiefs turning into Hobs
+const POOF_AT := 0.42              # ... the poof, as a fraction of it
+## Where a group stands around its spot (tiles): a flock, a marching line, a few.
+const GROUP_OFFSETS := {
+	"dustling": [Vector3(0, 0, 0), Vector3(0.28, 0.12, 0.08), Vector3(-0.12, 0.3, 0.14), Vector3(0.22, 0.36, 0.02)],
+	"crumblin": [Vector3(0, 0, 0), Vector3(0.42, 0, 0), Vector3(0.84, 0, 0)],
+}
 const ITEM_STYLES: Array[Color] = [Color("9c6b43"), Color("c8553d"), Color("5f7fbf")]
 const WALL_STYLES: Array[Color] = [Color("6b4e71"), Color("3f6b5e"), Color("8a5a44")]
 
@@ -76,6 +93,13 @@ var _particles: Array = []         # {p, v, life, max, col, r} in world px
 var _props: Array = []             # rooms.json props, each with kind "prop" and its place in its task's group
 var _xf := Transform2D.IDENTITY    # camera transform of the current _draw()
 var _poke: Dictionary = {}         # item/prop id -> {start, motion, glow} while it wobbles
+var _mischief: Dictionary = {}     # rooms.json mischief of this room (empty = none)
+var _peek: Dictionary = {}         # {start, spot: Vector3, scared: time tapped or -1} while out
+var _next_peek := 0.0
+var _hob_hop: Dictionary = {}      # hob index -> time it was tapped
+var _transform_t := -1.0           # 0..1 while the transformation plays, else -1
+## Finale: kinds of the Hobs the player found, waving along the front edges.
+var hob_parade: Array = []
 
 ## Photo mode: a still picture of this room with photo_done as the progress.
 var photo := false
@@ -134,6 +158,8 @@ func setup(p_room: Dictionary, p_index: int) -> void:
 			pr["kind"] = "prop"
 			pr["_k"] = float(i) / maxf(1.0, group.size() - 1.0)   # 0..1: when it lands within the group
 			_props.append(pr)
+	_mischief = MansionData.mischief(room)
+	_next_peek = randf_range(2.5, 5.0)
 	_wisp_home = Iso.to_screen(Vector3(W * 0.82, D * 0.92, 1.6))
 	_wisp = _wisp_home
 	refresh(false)
@@ -271,7 +297,7 @@ func _wisp_react(target: Vector2, text: String = "") -> void:
 	tw.parallel().tween_property(self, "_bubble_alpha", 1.0, 0.3).set_delay(0.4)
 	tw.tween_property(self, "_wisp_hop", 1.0, 0.35).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(self, "_wisp_hop", 0.0, 0.25)
-	tw.tween_interval(1.0)
+	tw.tween_interval(1.0 + _bubble.length() / 22.0)
 	tw.tween_property(self, "_bubble_alpha", 0.0, 0.3)
 	tw.tween_property(self, "_wisp", _wisp_home, 0.8).set_trans(Tween.TRANS_SINE)
 
@@ -310,7 +336,204 @@ func _process(delta: float) -> void:
 		p.p += p.v * delta
 		p.v.y += 90.0 * delta
 	_particles = _particles.filter(func(p): return p.life < p.max)
+	_update_peek()
 	queue_redraw()   # ghosts bob, Wisp floats, particles fly
+
+
+# ---------- the Mischiefs (docs/MISCHIEFS.md) ----------
+
+## Wisp floats over to a spot (world px) and says a line.
+func say_near(world: Vector2, text: String) -> void:
+	_wisp_react(world, text)
+
+
+## A haunted room's Mischiefs come out now and then, wiggle and duck back.
+func _update_peek() -> void:
+	if _mischief.is_empty() or _freed or photo or _transform_t >= 0.0 or not is_visible_in_tree():
+		_peek = {}
+		return
+	if _peek.is_empty():
+		if _t >= _next_peek:
+			var spots := MansionData.peek_spots(room)
+			_peek = {"start": _t, "spot": spots[randi() % spots.size()], "scared": -1.0}
+			mischief_seen.emit(Iso.to_screen(_peek.spot))
+		return
+	var scared: float = _peek.scared
+	if _t - float(_peek.start) > PEEK_TIME or (scared >= 0.0 and _t - scared > 0.55):
+		_peek = {}
+		_next_peek = _t + randf_range(PEEK_GAP.x, PEEK_GAP.y)
+
+
+## Feet positions (world px) of a group standing around a spot, plus each one's
+## sx/sy, for a creature `age` seconds into its peek.
+func _group(spot: Vector3, age: float) -> Array:
+	var kind: String = _mischief.get("kind", "dustling")
+	var k := MischiefArt.info(kind)
+	var offs: Array = GROUP_OFFSETS.get(kind, [Vector3(0, 0, 0), Vector3(0.45, 0.3, 0), Vector3(-0.3, 0.45, 0)])
+	var out := []
+	for i in mini(int(k.group), offs.size()):
+		var lift := 0.25 if kind == "dustling" else (1.2 if kind == "mothkin" else 0.0)
+		var feet := Iso.to_screen(spot + offs[i] + Vector3(0, 0, lift))
+		var ph := age + i * 0.37
+		var sx := 1.0
+		var sy := 1.0
+		match str(k.motion):
+			"float":
+				feet += Vector2(sin(ph * 1.3) * 10.0, sin(ph * 3.0) * 6.0)
+			"march":
+				feet += Vector2(age * 18.0, -absf(sin(ph * 12.0)) * 4.0)
+			"slide":   # melt into a puddle, slide along, pop back up
+				var m := clampf(sin(age * 1.9 + i) * 1.6, 0.0, 1.0)
+				sy = 1.0 - 0.7 * m
+				sx = 1.0 + 0.5 * m
+				feet += Vector2(m * 26.0, 0)
+			"crawl":
+				feet += Vector2(age * 7.0, 0)
+				sx = 1.0 + 0.06 * sin(ph * 3.0)
+			"hop":
+				var hop := absf(sin(ph * 5.5))
+				feet += Vector2(0, -hop * 22.0)
+				sy = 0.85 + 0.15 * hop
+			"tiptoe":
+				feet += Vector2(sin(ph * 1.6) * 6.0, -absf(sin(ph * 4.0)) * 5.0)
+			"flutter":
+				feet += Vector2(sin(ph * 2.4) * 30.0, cos(ph * 4.8) * 14.0)
+			"twirl":
+				sx = cos(age * 2.5)
+				feet += Vector2(sin(age * 1.25) * 30.0, 0)
+		out.append([feet, sx, sy])
+	return out
+
+
+func _draw_peek() -> void:
+	if _peek.is_empty():
+		return
+	var kind: String = _mischief.get("kind", "dustling")
+	var age := _t - float(_peek.start)
+	var pop := minf(1.0, age / 0.25) * minf(1.0, (PEEK_TIME - age) / 0.25)
+	var scared: float = _peek.scared
+	var jump := 0.0
+	if scared >= 0.0:   # tapped: a startled jump, then gone
+		var k := (_t - scared) / 0.55
+		jump = sin(minf(k, 1.0) * PI) * 26.0
+		pop = minf(pop, 1.0 - k)
+	if pop <= 0.0:
+		return
+	for g in _group(_peek.spot, age):
+		MischiefArt.draw(self, g[0] - Vector2(0, jump), kind, false, _t, 1.0, _peek_size(), g[1], g[2] * clampf(pop * 1.15, 0.0, 1.0))
+
+
+## The freed moment: the Mischiefs pop out at every spot, poof into Hobs, wave,
+## and go off to hide. Takes TRANSFORM_TIME; the hub plays the poof sound.
+func play_transform() -> void:
+	if _mischief.is_empty():
+		return
+	_peek = {}
+	var tw := create_tween()
+	tw.tween_method(func(v: float): _transform_t = v, 0.0, 1.0, TRANSFORM_TIME)
+	tw.tween_callback(func(): _transform_t = -1.0)
+	get_tree().create_timer(TRANSFORM_TIME * POOF_AT).timeout.connect(_poof_burst)
+
+
+func _poof_burst() -> void:
+	for spot in MansionData.peek_spots(room):
+		var c := Iso.to_screen(spot) + Vector2(0, -30)
+		for i in 18:
+			var a := randf() * TAU
+			_particles.append({"p": c + Vector2(cos(a), sin(a) * 0.5) * randf_range(0, 30),
+					"v": Vector2(cos(a), sin(a) - 0.6) * randf_range(40, 120), "life": 0.0, "max": randf_range(0.5, 0.9),
+					"col": UiTheme.GOLD if i % 3 else Color(1, 1, 1, 0.9), "r": randf_range(3, 7)})
+
+
+func _draw_transform() -> void:
+	if _transform_t < 0.0:
+		return
+	var kind: String = _mischief.get("kind", "dustling")
+	var v := _transform_t
+	var age := v * TRANSFORM_TIME
+	var pop := minf(1.0, v / 0.12) * minf(1.0, (1.0 - v) / 0.12)
+	var hob := v >= POOF_AT
+	var wave := absf(sin(age * 6.0)) * 14.0 if hob else 0.0
+	for spot in MansionData.peek_spots(room):
+		for g in _group(spot, age * 0.4):
+			MischiefArt.draw(self, g[0] - Vector2(0, wave), kind, hob, _t, pop, _peek_size(), g[1], g[2] * clampf(pop * 1.15, 0.0, 1.0))
+
+
+## A restored room's hidden Hobs, as small boxes in the depth order (so the
+## furniture in front of one hides part of it).
+func _hob_boxes() -> Array:
+	if _mischief.is_empty() or not _freed or photo or _transform_t >= 0.0:
+		return []
+	var h := MansionData.hob_height(str(_mischief.kind))
+	var out := []
+	var spots: Array = _mischief.get("hobs", [])
+	for i in spots.size():
+		out.append({"kind": "hob", "id": "hob:%d" % i, "_i": i, "at": spots[i], "size": [MansionData.HOB_FOOT, MansionData.HOB_FOOT, h]})
+	return out
+
+
+func _hob_feet(t: Dictionary) -> Vector2:
+	return Iso.to_screen(_v3(t.at) + Vector3(MansionData.HOB_FOOT * 0.5, MansionData.HOB_FOOT * 0.5, 0))
+
+
+func _draw_hob(t: Dictionary) -> void:
+	var i: int = t._i
+	var feet := _hob_feet(t)
+	var lift := sin(_t * 2.0 + i) * 1.5
+	if _hob_hop.has(i):
+		var k := (_t - float(_hob_hop[i])) / 0.6
+		if k >= 1.0:
+			_hob_hop.erase(i)
+		else:
+			lift -= sin(k * PI) * 26.0
+	MischiefArt.draw(self, feet + Vector2(0, lift), str(_mischief.kind), true, _t + i, 1.0, MansionData.hob_scale(str(_mischief.kind)))
+
+
+## Finale: every found Hob waves from the front edges of the floor.
+func _draw_hob_parade() -> void:
+	var n := hob_parade.size()
+	for i in n:
+		var u := (i + 0.5) / float(n)
+		var spot := Vector3(W - 0.35, D * (0.1 + 0.85 * u * 2.0), 0) if u < 0.5 else Vector3(W * (0.1 + 0.85 * (u - 0.5) * 2.0), D - 0.35, 0)
+		var feet := Iso.to_screen(spot) - Vector2(0, absf(sin(_t * 4.0 + i)) * 10.0)
+		MischiefArt.draw(self, feet, str(hob_parade[i]), true, _t + i, 1.0, MansionData.hob_scale(str(hob_parade[i])))
+
+
+func _peek_size() -> float:
+	return maxf(PEEK_SIZE, PEEK_MIN_H / float(MischiefArt.info(str(_mischief.get("kind", "dustling"))).h))
+
+
+## Taps on the small creatures win over what's behind them. -> true if one was hit.
+func _tap_creature(p: Vector2) -> bool:
+	if not _peek.is_empty() and float(_peek.scared) < 0.0:
+		for g in _group(_peek.spot, _t - float(_peek.start)):
+			if p.distance_to(g[0] - Vector2(0, MischiefArt.height_px(str(_mischief.kind)) * _peek_size() * 0.5)) < TAP_R:
+				_peek.scared = _t
+				mischief_tapped.emit(str(_mischief.kind))
+				return true
+	for t in _hob_boxes():
+		var c := _hob_feet(t) - Vector2(0, MansionData.hob_height(str(_mischief.kind)) * Iso.Z_PX * 0.5)
+		if p.distance_to(c) < TAP_R:
+			_hob_hop[int(t._i)] = _t
+			hob_tapped.emit(int(t._i))
+			return true
+	return false
+
+
+## Word-wraps a line for Wisp's bubble.
+static func _wrap(text: String, font: Font, fs: int, max_w: float) -> Array:
+	var lines := []
+	var cur := ""
+	for word in text.split(" "):
+		var next := word if cur == "" else cur + " " + word
+		if cur != "" and font.get_string_size(next, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > max_w:
+			lines.append(cur)
+			cur = word
+		else:
+			cur = next
+	if cur != "":
+		lines.append(cur)
+	return lines
 
 
 # ---------- input: tap, drag to pan, pinch / wheel to zoom ----------
@@ -385,9 +608,13 @@ func _to_world(local: Vector2) -> Vector2:
 
 func _tap(local: Vector2) -> void:
 	var p := _to_world(local)
+	if _tap_creature(p):
+		return
 	var order := _draw_order()
 	for i in range(order.size() - 1, -1, -1):
 		var t: Dictionary = order[i]
+		if t.get("kind") == "hob":
+			continue
 		var is_prop: bool = t.get("kind") == "prop"
 		var task_id: String = t.task if is_prop else t.id
 		if t.get("kind") == "remove" and _done.has(t.id):
@@ -483,7 +710,12 @@ func _draw() -> void:
 				_draw_prop(t)
 			"remove":
 				_draw_clutter(t)
+			"hob":
+				_draw_hob(t)
+	_draw_hob_parade()
 	_draw_mood(p)
+	_draw_peek()
+	_draw_transform()
 	if _ghost_alpha > 0.0 and room.has("ghost_pos"):
 		var gp := Iso.to_screen(_v3(room.ghost_pos)) + Vector2(0, sin(_t * 2.0) * 12.0)
 		GhostArt.draw(self, gp, 0.7, false, 0.85 * _ghost_alpha, room.get("ghost", ""), "haunted")
@@ -763,12 +995,12 @@ func _draw_clutter(t: Dictionary) -> void:
 	var at := _v3(t.at)
 	var sz := _v3(t.size)
 	match t.get("clutter", ""):
-		"critters":
+		"critters":   # the room's Mischiefs (Kitchen: Crumblins) loafing on the floor
+			var kind := str(_mischief.get("kind", "crumblin"))
 			for i in 5:
 				var c := Iso.to_screen(at + Vector3(fmod(i * 1.7, sz.x), fmod(i * 1.3 + 0.4, sz.y), 0))
-				draw_circle(c, 16, Color(0.15, 0.12, 0.15, a))
-				draw_circle(c + Vector2(12, -5), 3, Color(1, 0.3, 0.3, a))
-				draw_line(c + Vector2(-16, 4), c + Vector2(-36, 12), Color(0.15, 0.12, 0.15, a), 3.0)
+				MischiefArt.draw(self, c + Vector2(0, -absf(sin(_t * 3.0 + i)) * 3.0), kind, false, _t + i * 0.7, a, _peek_size(),
+						1.0 if i % 2 else -1.0)
 		"books":
 			var cols := [Color("6b3a3a"), Color("3a4f6b"), Color("4f6b3a"), Color("6b5a3a")]
 			for i in 14:
@@ -908,13 +1140,19 @@ func _draw_wisp() -> void:
 	if _bubble_alpha > 0.0:
 		var font := ThemeDB.fallback_font
 		var fs := 26
-		var w := font.get_string_size(_bubble, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 36
-		var r := Rect2(pos + Vector2(-w / 2, -120), Vector2(w, 52))
+		var lines := _wrap(_bubble, font, fs, 560.0)
+		var w := 0.0
+		for line in lines:
+			w = maxf(w, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+		w += 36
+		var h := 52.0 + 30.0 * (lines.size() - 1)
+		var r := Rect2(pos + Vector2(-w / 2, -68 - h), Vector2(w, h))
 		var box := StyleBoxFlat.new()
 		box.bg_color = Color(1, 1, 1, 0.95 * _bubble_alpha)
 		box.set_corner_radius_all(18)
 		draw_style_box(box, r)
-		draw_string(font, r.position + Vector2(18, 35), _bubble, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UiTheme.DARK, _bubble_alpha))
+		for i in lines.size():
+			draw_string(font, r.position + Vector2(18, 35 + 30 * i), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UiTheme.DARK, _bubble_alpha))
 
 
 # ---------- helpers ----------
@@ -928,6 +1166,7 @@ func _draw_order() -> Array:
 	for pr in _props:
 		if _done.has(pr.task):
 			items.append(pr)
+	items.append_array(_hob_boxes())
 	var flat := items.filter(func(t): return _is_flat(t))
 	var solid := items.filter(func(t): return not _is_flat(t))
 	# Topological sort on "behind" (n is small): repeatedly take a box nothing else is behind.

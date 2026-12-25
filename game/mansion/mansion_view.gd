@@ -104,7 +104,10 @@ func _room_completed(index: int) -> void:
 	Audio.play("ghost")
 	Audio.play("fanfare")
 	Audio.set_music_layers("mansion", MansionData.rooms_restored(GameState.completed_tasks))   # their instrument joins in
-	await get_tree().create_timer(1.6).timeout     # let the ghost fade out
+	# The ghost fades out while the room's Mischiefs poof into Hobs.
+	_room_views[index].play_transform()
+	get_tree().create_timer(RoomView.TRANSFORM_TIME * RoomView.POOF_AT).timeout.connect(func(): Audio.play("poof"))
+	await get_tree().create_timer(RoomView.TRANSFORM_TIME).timeout
 	await DialoguePopup.play(self, _rooms[index].get("freed", []), false, "freed").closed
 	if index + 1 < _rooms.size():   # the last room's photo comes after the finale
 		await PhotoAlbum.card(self, index, true).closed
@@ -137,10 +140,12 @@ func _finale() -> void:
 		Audio.solo_music_layers("mansion", MansionData.music_layers_of(str(lines[0].get("speaker", ""))), Audio.SOLO_BASE, Audio.SOLO_BOOST, 0.0)
 	_play_music("mansion")
 	await get_tree().create_timer(2.0).timeout
+	view.hob_parade = _found_hob_kinds()   # the Hobs you found wave from the edges
 	await DialoguePopup.play(self, lines, true, "finale", _farewell_solo).closed
 	Audio.set_music_layers("mansion", Audio.layer_count("mansion"), 2.0)
 	Audio.play("ghost")
 	await view.send_off_guests()
+	view.hob_parade = []
 	GameState.set_flag("game_complete")
 	view.celebrate()
 	Audio.play("win")
@@ -319,6 +324,53 @@ func _update_hud() -> void:
 		_progress_label.text = "%d%% restored" % roundi(MansionData.room_progress(room, done) * 100.0)
 
 
+# ---------- the Mischiefs (docs/MISCHIEFS.md) ----------
+
+## The first time a room's Mischiefs peek out, Wisp names them.
+func _on_mischief_seen(world_pos: Vector2, index: int) -> void:
+	var m := MansionData.mischief(_rooms[index])
+	var flag := "mischief_seen_" + str(_rooms[index].id)
+	if _busy or index != _current or GameState.has_flag(flag) or str(m.get("wisp", "")) == "":
+		return
+	GameState.set_flag(flag)
+	_room_views[index].say_near(world_pos, str(m.wisp))
+
+
+func _on_mischief_tapped(kind: String) -> void:
+	Audio.play(str(MischiefArt.info(kind).sfx), randf_range(0.94, 1.08), -3.0)
+	Audio.play("giggle", randf_range(0.95, 1.1), -6.0)
+
+
+## A hidden Hob found: coins the first time (and a bonus for the room's last one).
+func _on_hob_tapped(i: int, index: int) -> void:
+	if _busy:
+		return
+	var room: Dictionary = _rooms[index]
+	var m := MansionData.mischief(room)
+	var got := GameState.find_hob(str(room.id), i)
+	Audio.play("giggle", randf_range(0.95, 1.1), -4.0)
+	if got <= 0:
+		return
+	Audio.play("coin")
+	var n := MansionData.hobs_found_in(GameState.hobs_found, str(room.id))
+	if n >= Economy.HOBS_PER_ROOM:
+		Audio.play("reward")
+		_show_toast("All %d %ss found! +%d coins" % [n, m.get("hob", "Hob"), got])
+	else:
+		_show_toast("Found a %s! (%d/%d)  +%d coins" % [m.get("hob", "Hob"), n, Economy.HOBS_PER_ROOM, got])
+	_update_hud()
+
+
+## Kinds of every Hob the player has found, for the finale.
+func _found_hob_kinds() -> Array:
+	var out := []
+	for room in _rooms:
+		var m := MansionData.mischief(room)
+		for k in MansionData.hobs_found_in(GameState.hobs_found, str(room.id)):
+			out.append(str(m.get("kind", "dustling")))
+	return out
+
+
 func _show_toast(text: String) -> void:
 	_toast.text = text
 	_toast.modulate.a = 1.0
@@ -345,6 +397,9 @@ func _build_ui() -> void:
 		v.setup(_rooms[i], i)
 		v.task_tapped.connect(_on_room_tapped)
 		v.item_poked.connect(_on_item_poked)
+		v.mischief_seen.connect(_on_mischief_seen.bind(i))
+		v.mischief_tapped.connect(_on_mischief_tapped)
+		v.hob_tapped.connect(_on_hob_tapped.bind(i))
 		v.visible = false
 		add_child(v)
 		_room_views.append(v)

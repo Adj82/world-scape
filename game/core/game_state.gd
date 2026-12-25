@@ -7,7 +7,8 @@ signal task_completed(task_id: String)
 
 const SAVE_PATH := "user://save.json"
 ## 2: added daily_gift and ad_log (older saves load with fresh defaults).
-const SAVE_VERSION := 2
+## 3: added hobs_found.
+const SAVE_VERSION := 3
 const DEFAULT_SETTINGS := {"sfx": true, "music": true, "vibration": true}
 
 var stars: int = 0
@@ -16,6 +17,7 @@ var minigame_levels: Dictionary = {}   # game_id -> next level to play (int)
 var completed_tasks: Dictionary = {}   # task_id -> true
 var decor_choices: Dictionary = {}     # slot/task_id -> chosen style (int)
 var flags: Dictionary = {}             # one-off story flags, e.g. "intro_seen" -> true
+var hobs_found: Dictionary = {}        # "<room_id>:<index>" -> true (MansionData.hob_key)
 var settings: Dictionary = DEFAULT_SETTINGS.duplicate()
 var daily_gift: Dictionary = DailyRewards.new_state()   # see core/daily_rewards.gd
 var ad_log: Dictionary = _new_ad_log()  # rewarded ads seen today: {"day", "count", "last_unix"}
@@ -148,6 +150,17 @@ func set_decor(task_id: String, style: int) -> void:
 	save_game()
 
 
+## A Hob found in a restored room (docs/MISCHIEFS.md). Pays its coins once;
+## returns the coins granted (0 if it was found before).
+func find_hob(room_id: String, i: int) -> int:
+	var got := MansionData.hob_reward(hobs_found, room_id, i)
+	if got <= 0:
+		return 0
+	hobs_found[MansionData.hob_key(room_id, i)] = true
+	add_coins(got)   # also saves
+	return got
+
+
 # ---------- story flags ----------
 
 func has_flag(flag: String) -> bool:
@@ -181,6 +194,7 @@ func save_game() -> void:
 		"completed_tasks": completed_tasks,
 		"decor_choices": decor_choices,
 		"flags": flags,
+		"hobs_found": hobs_found,
 		"settings": settings,
 		"daily_gift": daily_gift,
 		"ad_log": ad_log,
@@ -206,6 +220,7 @@ func load_game() -> void:
 	completed_tasks = parsed.get("completed_tasks", {})
 	decor_choices = parsed.get("decor_choices", {})
 	flags = parsed.get("flags", {})
+	hobs_found = parsed.get("hobs_found", {})   # save version 3
 	settings = DEFAULT_SETTINGS.duplicate()
 	settings.merge(parsed.get("settings", {}), true)
 	for k in minigame_levels:
@@ -237,4 +252,5 @@ func reset_progress() -> void:
 	completed_tasks.clear()
 	decor_choices.clear()
 	flags.clear()
+	hobs_found.clear()
 	_changed()

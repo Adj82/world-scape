@@ -16,6 +16,7 @@ const HANGING := ["chandelier", "lamp", "lantern", "mobile"]
 const MAX_LINE_CHARS := 240      # longer lines overflow the dialogue box on phones
 const MAX_CHEER_CHARS := 40      # Wisp's one-line speech bubble
 
+var _mischief_kinds := {}
 var _failures := 0
 var _own_art := {}
 
@@ -26,6 +27,7 @@ func _init() -> void:
 	_test_rules()
 	_test_game_complete()
 	_test_living_house()
+	_test_hob_rewards()
 	if _failures:
 		printerr("Mansion: %d check(s) FAILED" % _failures)
 	else:
@@ -130,6 +132,7 @@ func _test_data() -> void:
 				return is_equal_approx(bat.z + bsz.z, at.z) and at.x >= bat.x - 0.001 and at.y >= bat.y - 0.001 \
 						and at.x < bat.x + bsz.x and at.y < bat.y + bsz.y)
 			_check(hangs or rests, "%s is supported (wall, item below, or hanging)" % a[0])
+		_check_mischief(room, boxes)
 
 		# Requirements must be tasks in the same room, and the room must be completable.
 		for t in room.tasks:
@@ -144,6 +147,62 @@ func _test_data() -> void:
 					done[t.id] = true
 					progressed = true
 		_check(MansionData.is_room_complete(room, done), "%s can be completed (no requirement cycles)" % rid)
+
+
+## The room's Mischiefs and the Hobs hidden in it once restored (docs/MISCHIEFS.md):
+## each room has its own creature, and every Hob spot fits, rests on the floor or
+## on top of an item, and sits inside nothing solid (or depth sorting breaks).
+func _check_mischief(room: Dictionary, boxes: Array) -> void:
+	var rid: String = room.id
+	var m := MansionData.mischief(room)
+	_check(not m.is_empty(), "%s has its Mischiefs" % rid)
+	if m.is_empty():
+		return
+	var kind := str(m.get("kind", ""))
+	_check(MischiefArt.KINDS.has(kind), "%s Mischief kind '%s' has a drawing" % [rid, kind])
+	_check(not _mischief_kinds.has(kind), "%s has a Mischief of its own (%s)" % [rid, kind])
+	_mischief_kinds[kind] = true
+	for key in ["name", "hob", "wisp"]:
+		_check(str(m.get(key, "")) != "", "%s mischief has '%s'" % [rid, key])
+	var sfx := str(MischiefArt.info(kind).get("sfx", ""))
+	_check(FileAccess.file_exists("res://assets/audio/sfx/%s.wav" % sfx), "%s's tap sound '%s' exists" % [kind, sfx])
+	var W: float = room.size[0]
+	var D: float = room.size[1]
+	var H: float = room.get("wall_height", 4.5)
+	for spot in MansionData.peek_spots(room):
+		_check(spot.x > 0 and spot.y > 0 and spot.x < W - 1 and spot.y < D - 1, "%s peek spot %s is on the open floor" % [rid, spot])
+	var spots: Array = m.get("hobs", [])
+	_check(spots.size() == Economy.HOBS_PER_ROOM, "%s hides %d Hobs" % [rid, Economy.HOBS_PER_ROOM])
+	var sz := Vector3(MansionData.HOB_FOOT, MansionData.HOB_FOOT, MansionData.hob_height(kind))
+	for i in spots.size():
+		var name := "%s Hob %d" % [rid, i]
+		_check(spots[i] is Array and spots[i].size() == 3, "%s is [x,y,z]" % name)
+		var at := Vector3(spots[i][0], spots[i][1], spots[i][2])
+		_check(at.x >= 0 and at.y >= 0 and at.z >= 0 and at.x + sz.x <= W and at.y + sz.y <= D and at.z + sz.z <= H,
+				"%s fits inside the room" % name)
+		for b in boxes:
+			_check(Iso.behind(at, sz, b[1], b[2]) != null, "%s isn't inside %s" % [name, b[0]])
+		var rests := at.z == 0.0 or boxes.any(func(b: Array):
+			var bat: Vector3 = b[1]
+			var bsz: Vector3 = b[2]
+			return is_equal_approx(bat.z + bsz.z, at.z) and at.x >= bat.x - 0.001 and at.y >= bat.y - 0.001 \
+					and at.x + sz.x <= bat.x + bsz.x + 0.001 and at.y + sz.y <= bat.y + bsz.y + 0.001)
+		_check(rests, "%s stands on the floor or on top of an item" % name)
+
+
+## Coins for Hobs: once each, a bonus for a room's last one, never stars.
+func _test_hob_rewards() -> void:
+	var found := {}
+	_check(MansionData.hob_reward(found, "foyer", 0) == Economy.HOB_COINS, "a Hob pays HOB_COINS")
+	found[MansionData.hob_key("foyer", 0)] = true
+	_check(MansionData.hob_reward(found, "foyer", 0) == 0, "a Hob pays only once")
+	found[MansionData.hob_key("foyer", 1)] = true
+	_check(MansionData.hob_reward(found, "foyer", 2) == Economy.HOB_COINS + Economy.HOB_ROOM_BONUS, "a room's last Hob adds the room bonus")
+	_check(MansionData.hob_reward(found, "kitchen", 0) == Economy.HOB_COINS, "rooms count their Hobs separately")
+	_check(MansionData.hobs_found_in(found, "foyer") == 2, "hobs_found_in counts a room's Hobs")
+	var total := MansionData.rooms().size() * (Economy.HOBS_PER_ROOM * Economy.HOB_COINS + Economy.HOB_ROOM_BONUS)
+	_check(total == 640, "all Hobs pay 640 coins over the game (docs/MISCHIEFS.md: 240 + 400), got %d" % total)
+	_check(_mischief_kinds.size() == MischiefArt.KINDS.size(), "every Mischief drawing is used by a room")
 
 
 ## Decor props (free extras that arrive with a task). Solid ones join `boxes`,

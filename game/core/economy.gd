@@ -26,6 +26,11 @@ const DAILY_GIFT_COINS := [50, 75, 100, 125, 150, 200, 300]   # [DECIDE] day 1..
 const DAILY_STREAK_RESETS := false # [DECIDE] false = missing a day just pauses the calendar;
                                    #          true  = missing a day restarts it at day 1
 
+# Hobs (docs/MISCHIEFS.md): hidden helpers in restored rooms. Coins only, never stars.
+const HOBS_PER_ROOM := 3
+const HOB_COINS := 10              # each Hob found, once
+const HOB_ROOM_BONUS := 50         # extra for finding all of a room's Hobs
+
 
 ## Rewards for finishing a level. Losing gives nothing.
 static func rewards_for(won: bool, perfect: bool) -> Dictionary:

@@ -231,7 +231,7 @@ Wisp is the one open question. Did she hide (cats hate moving) and stay with the
 | Room | Locked (fogged card) | Haunted | Restored |
 |---|---|---|---|
 | Grand Foyer | The front door. It has been waiting for you. | Cobwebs on the chandelier, and a clock stopped at 11:59. | Polished brass, a ticking clock, and a door that opens for family. |
-| Kitchen | Something in here still smells faintly of cinnamon. | A cold stove, rattling pots, and rats who think they own the place. | Warm bread, shining copper, and a kettle that's always on. |
+| Kitchen | Something in here still smells faintly of cinnamon. | A cold stove, rattling pots, and Crumblins who think they own the pantry. | Warm bread, shining copper, and a kettle that's always on. |
 | Library | Behind this door: an extremely loud silence. | Ten thousand books on the floor, and one letter missing. | Every book on its shelf, every lamp lit, and very, very quiet. |
 | Music Room | Something behind this door is humming, very softly. | A silent piano under dust sheets, holding its breath. | Every string in tune, and a waltz that never hurries. |
 | Nursery | Giggling? No. Surely not. ...Giggling. | Scattered toys, a cold little bed, and giggles from nowhere. | Paper stars, sleepy bears, and Wisp's old basket by the bed. |
@@ -646,7 +646,7 @@ Every line is 3–12 words. The existing `wisp_cheers` in rooms.json still play 
 
 - Something smells amazing. Is it fish? Tell me it's fish.
 - Cook used to save me cream. Just a saucer.
-- Those rats never paid rent. Not once.
+- Those Crumblins never paid rent. Not once.
 
 **Library**
 

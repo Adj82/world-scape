@@ -64,6 +64,57 @@ static func music_layers_of(speaker: String) -> Array:
 	return out
 
 
+const HOB_FOOT := 0.3     # a hidden Hob's footprint in tiles (rooms.json hobs = its back corner)
+const HOB_SIZE := 0.85    # Hobs are drawn a little small, to be found ...
+const HOB_MIN_H := 0.42   # ... but never under this many tiles tall, or nobody would
+
+
+## A hidden Hob's height in tiles, for depth sorting and the fit checks.
+static func hob_height(kind: String) -> float:
+	return maxf(float(MischiefArt.info(kind).h) * HOB_SIZE, HOB_MIN_H)
+
+
+## How much bigger than its kind's own height a Hob is drawn.
+static func hob_scale(kind: String) -> float:
+	return hob_height(kind) / float(MischiefArt.info(kind).h)
+
+
+## The room's Mischiefs (docs/MISCHIEFS.md): {kind, name, hob, wisp, hobs: [[x,y,z] x3]}.
+static func mischief(room: Dictionary) -> Dictionary:
+	return room.get("mischief", {})
+
+
+## Floor spots where a haunted room's Mischiefs peek out: open floor in front of
+## the back walls, away from the ghost and Wisp.
+static func peek_spots(room: Dictionary) -> Array:
+	var w := float(room.size[0])
+	var d := float(room.size[1])
+	return [Vector3(w * 0.3, d * 0.62, 0), Vector3(w * 0.62, d * 0.3, 0), Vector3(w * 0.55, d * 0.72, 0)]
+
+
+static func hob_key(room_id: String, i: int) -> String:
+	return "%s:%d" % [room_id, i]
+
+
+static func hobs_found_in(found: Dictionary, room_id: String) -> int:
+	var n := 0
+	for i in Economy.HOBS_PER_ROOM:
+		if found.has(hob_key(room_id, i)):
+			n += 1
+	return n
+
+
+## Coins for finding Hob i of a room, given what was found before: nothing if
+## it was found already, the Hob's coins, plus the room bonus if it's the last one.
+static func hob_reward(found_before: Dictionary, room_id: String, i: int) -> int:
+	if found_before.has(hob_key(room_id, i)):
+		return 0
+	var coins := Economy.HOB_COINS
+	if hobs_found_in(found_before, room_id) + 1 == Economy.HOBS_PER_ROOM:
+		coins += Economy.HOB_ROOM_BONUS
+	return coins
+
+
 static func room_index(room_id: String) -> int:
 	var r := rooms()
 	for i in r.size():

@@ -1,6 +1,6 @@
 # The Mischiefs: design draft (for OK)
 
-> Status: **draft, nothing built yet.** Written 2026-12-25 from INSPIRATION.md M1, H1 and M2. Every look, name and number here is a proposal. Once agreed, the looks go to the Chrome-side Claude as art Part 6, and the in-room parts get built with code-drawn placeholders until that art lands.
+> Status: **agreed 2026-12-25, except the creatures' second version (below), which waits for an OK.** Written from INSPIRATION.md M1, H1 and M2. Agreed: the Kitchen rats become Crumblins, the rewards, and haunted levels every 10th level. **The in-room parts are built** (peeking, Wisp's first-sight lines, the transformation, Hobs to find, map and album badges, the finale parade) with code-drawn placeholders of the second version; the looks go to the Chrome-side Claude as art Part 6 once the creatures are approved. Haunted levels are not built yet.
 
 ## The idea in one line
 
@@ -8,23 +8,36 @@ While the house slept for fifty years, small creatures grew out of what was left
 
 ## The rules every design follows
 
-- **Cute first.** Round shapes, dot eyes, small mouths, no teeth, no claws, nothing that looks like it bites. Under a thumb's width on a phone (about 60–90 px tall in the room).
-- **Made of their room.** Each creature is clearly built from one thing found in its room. That's what makes them easy to tell apart and draw.
-- **Haunted look vs Hob look.** The Mischief uses the haunted palette (`#3A3350` dusty violet, `#5E6B73` cold grey, with a little mint `#A8F0E0` glow in the eyes). The Hob is the same body with restored colours (`#F4C77B` gold, `#F6EEDC` cream, a small accessory) and a happy face. One silhouette, two paint jobs: half the art work.
+- **Cute first.** Dot eyes, small mouths, no teeth, no claws, nothing that looks like it bites. Under a thumb's width on a phone (about 60–90 px tall in the room).
+- **Made of their room.** Each creature is clearly built from one thing found in its room.
+- **No two alike** (feedback 2026-12-25: the first draft had too many small round blobs in one violet). Each one differs from every other in **silhouette, body plan, way of moving, size and colour family**, so you can tell them apart in silhouette alone (the table below).
+- **One family trait only: the eyes.** Every Mischief has the same glowing mint dot eyes (`#A8F0E0`), which turn warm gold (`#F4C77B`) in the Hob. That's how players know "that's a Mischief" without the bodies looking alike.
+- **Haunted look vs Hob look.** The Mischief is its own colour family, faded and dusty. The Hob is the same body, saturated and clean, with one small accessory and a happy face. One silhouette, two paint jobs: half the art work.
 - **No look-alikes** (INSPIRATION.md §8): no round black soot balls with big eyes (Ghibli), no button eyes (Coraline), no ink-monster horror (Bendy), no Disney Haunted Mansion or Luigi's Mansion ghosts.
 
 ## The eight
 
-| Room | Mischief | Made of | Look | What it does while haunted | Becomes (Hob) |
-|---|---|---|---|---|---|
-| Grand Foyer | **Dustlings** | Fifty years of dust | A lilac-grey cloud puff shaped like a pear, two long floppy ears, stubby feet. A little dust trail behind it. | Sneezes ("tchoo!") and puffs out more dust; spins the cobwebs | **Polish-hobs**: cream puff, tiny gold duster, shines the brass |
-| Kitchen | **Crumblins** | Crumbs and biscuit ends | A round toasted-crumb body (craggy, like a crouton) with crumb freckles and a tiny tail. Cheeks stuffed. | Steal biscuits, knock pans, nibble the bread | **Little bakers**: same body, flour on the nose, a floppy cook's cap |
-| Library | **Inkmites** | Spilled ink | A small blue-violet ink drop standing on its point, a quill-nib tail, inky footprints. Glossy, never drippy-scary. | Eat full stops off pages, blot books, swap book spines | **Bookbinder-hobs**: ink turned to a warm sepia, a tiny ribbon bookmark scarf |
-| Music Room | **Hushlings** | Silence | A soft felt ball like a piano-hammer head, with a curved "shh" finger and closed, sleepy eyes. They swallow sounds: why the room is silent. | Sit on piano keys so they don't play; tuck notes in their cheeks | **Hummers**: eyes open, a little gold tuning-fork antenna, they hum along |
-| Nursery | **Button-imps** | Lost buttons and odd socks | A stack of three mismatched buttons for a body, yarn-loop arms, a sock-cuff hat. Normal dot eyes (not button eyes). | Hide toys, unravel the teddy, roll away with marbles | **Toy-menders**: tidy buttons, a needle carried like a lance, a thimble helmet |
-| Garden | **Thistlewicks** | Thistledown | A prickly lavender thistle ball with soft tips (fluffy, not sharp), two little leaf feet. Rolls like tumbleweed. | Tangle the hedges, nibble rose petals, roll through the flowerbeds | **Bumble-hobs**: fluff turns gold and fuzzy, tiny bee wings, they help the roses |
-| Attic | **Mothkins** | Moth-holes in the lace | A small grey moth with lace-patterned wings full of holes, fluffy body, feathery antennae. | Nibble the dresses and curtains, hide in trunks, dim the lantern | **Luna moths**: the holes fill in, wings turn pale mint and glow softly |
-| Ballroom | **Waltzing shadows** | Shadows left behind after the last dance | Small soft silhouettes of dancing couples, no faces, only a pair of mint dot eyes. They twirl in pairs. | Blow out candles, tug the streamers, dance without music | **Lantern-lights**: paper-lantern bodies with a warm glow inside, they light the room |
+| Room | Mischief | Silhouette and body | Moves | Size, group | Colour family (haunted → Hob) | Personality, tap reaction |
+|---|---|---|---|---|---|---|
+| Grand Foyer | **Dustlings** | A wide, low, fuzzy cloud puff. **No legs**, a pair of floppy ears, a dust trail. | **Floats** and drifts | **Tiny, a flock** of 4–5 that clump into one big puff | Lilac-grey → cream | Sneezy and shy: they scatter "tchoo!" and drift back together |
+| Kitchen | **Crumblins** | A **blocky crouton**: square, craggy, crumb freckles, **four stubby legs**, cheeks stuffed | **Marches** in a line like ducklings, carrying a crumb bigger than itself | Small, a line of 3 | Burnt-toast brown → golden-baked | Greedy and bold: freezes mid-step, drops its crumb, grabs it back |
+| Library | **Inkmites** | A **glossy teardrop** standing on its point, quill-nib tail, a shine highlight | **Melts into a puddle**, slides, pops back up somewhere else; can split in two | Tiny, alone or in twos | Midnight blue → warm sepia | Sneaky and sly: *blop*, gone into a puddle, inky footprints left behind |
+| Music Room | **Hushlings** | A **slow velvet snail** whose shell is a curled, dented ear-trumpet; it slurps up sounds | **Crawls**, very slowly, leaving a silver trail on the keys | Medium, low and wide, alone | Plum velvet with tarnished brass → rose velvet with bright brass | Sleepy: a huge silent yawn; tapping it gets a muffled "…" |
+| Nursery | **Button-imps** | A **stacked totem** of three mismatched buttons, yarn-loop arms, a sock-cuff hat | **Springy hops**, boing-boing | Medium and tall-ish, 2 at once | Faded pastels → bright primary buttons | Giggly: a big bounce and a "boing" |
+| Garden | **Thistlewicks** | A soft thistle head on **two long, thin stalk-legs**, like a dandelion on stilts | **Tiptoes** on stilts | **Tallest**, 2 at once | Dusty lavender and grey-green → gold fuzz and fresh green | Nervous: bursts into floating seeds and puts itself back together |
+| Attic | **Mothkins** | A moth with **wide lace wings** full of holes, fluffy body, feathery antennae | **Flutters** in loops around the lantern | Small, a few at once | Ash grey → pale glowing mint (luna moth) | Dreamy: a puff of sparkly wing dust |
+| Ballroom | **Waltzing shadows** | **Flat silhouettes** of a dancing couple, no faces, just the mint eyes | **Twirl in pairs** across the floor | **Largest** (child-height), one pair | Deep indigo → warm paper-lantern orange | Graceful and a bit sad: they stop and bow |
+
+| Mischief | Becomes (Hob) | Hob accessory and job |
+|---|---|---|
+| Dustlings | **Polish-hobs** | Each carries a tiny gold feather duster; they shine the brass, flying in a neat row instead of a jumble |
+| Crumblins | **Little bakers** | Flour on the nose, a floppy cook's cap, carrying a cherry instead of a stolen crumb |
+| Inkmites | **Bookbinder-hobs** | Tiny round reading glasses and a ribbon-bookmark scarf; they mend torn pages |
+| Hushlings | **Hummers** | The shell is polished into a shining little horn, which toots one soft note |
+| Button-imps | **Toy-menders** | A thimble helmet and a sewing needle carried like a lance; they stitch the teddies |
+| Thistlewicks | **Bumble-hobs** | The fluff turns gold and fuzzy, with tiny bee wings; they help the roses grow |
+| Mothkins | **Luna moths** | The holes fill in and the wings glow pale mint; they light the attic softly |
+| Waltzing shadows | **Lantern-lights** | Paper-lantern bodies with a warm glow inside; they light the ballroom as they dance |
 
 ### A line from Wisp for each (first time she sees them)
 
@@ -33,7 +46,7 @@ While the house slept for fifty years, small creatures grew out of what was left
 | Dustlings | "Dustlings! Don't let them sneeze on you. Too late." |
 | Crumblins | "Crumblins! They've eaten every biscuit in the house. Even the dog biscuits. We don't have a dog." |
 | Inkmites | "Inkmites. They eat the full stops so sentences never end and" |
-| Hushlings | "Shh... Hushlings. They swallowed every note in this room." |
+| Hushlings | "Shh... Hushlings. They slurp up every note in this room. Slowly." |
 | Button-imps | "Button-imps! They took my ribbon once. I got it back. Mostly." |
 | Thistlewicks | "Thistlewicks! Soft, mostly. Don't sit on one." |
 | Mothkins | "Mothkins have nibbled every dress up here. Not the hats. They have standards." |
@@ -41,21 +54,21 @@ While the house slept for fifty years, small creatures grew out of what was left
 
 ## Where they show up (no new screens)
 
-1. **Peeking, in haunted rooms.** Two Mischiefs peek out from behind clutter now and then (every 8–15 s), wiggle, and duck back. Tapping one makes it giggle and hide; that's just for fun, with no reward. The first time, Wisp says her line.
-2. **The transformation.** When a room's ghost is freed, its Mischiefs pop out one last time, *poof* into Hobs with a sparkle, and wave. It folds into the existing freed moment, costing about 1.5 s.
-3. **Find the Hobs, in restored rooms** (H1). Each restored room hides **3 Hobs** in fixed spots: behind a prop, inside a drawer, on top of a shelf. They're small but always partly visible, never fully hidden. Tap one: it giggles, hops, and the toast says "Found a Polish-hob! (2/3)". No timer, no list on screen, so finding them is an optional "look closer" game.
-4. **The album.** The photo album (Map, then Photos) gets a Hobs page: 8 rooms × 3 slots, found ones in colour, missing ones as silhouettes.
-5. **The finale.** All found Hobs wave from the edges of the ballroom during the farewells.
+1. **Peeking, in haunted rooms.** The room's Mischiefs (their own group size: one Hushling, a flock of Dustlings) peek out at one of three open-floor spots now and then (every 8–15 s), move their own way, and duck back. Tapping one makes it giggle and hide; that's just for fun, with no reward. The first time, Wisp says her line in a bubble beside them (flag `mischief_seen_<room>`).
+2. **The transformation.** When a room's ghost is freed, its Mischiefs pop out one last time, *poof* into Hobs with a sparkle, and wave. It replaces the old pause in the freed moment, so it costs about 0.8 s more (2.4 s).
+3. **Find the Hobs, in restored rooms** (H1). Each restored room hides **3 Hobs** in fixed spots (`hobs` in rooms.json): beside a prop, on top of a shelf or a chest. They're small but always fully visible on screen (checked by eye in every room; the test checks they rest on the floor or a box and overlap nothing solid). Tap one: it giggles, hops, and the toast says "Found a Polish-hob! (2/3)  +10 coins". No timer, no list on screen, so finding them is an optional "look closer" game.
+4. **The map and the album.** Each restored room's map card and album photo shows a small badge with its 3 Hobs: found ones in colour, missing ones faded. A full set gets a gold border and "Hob-keeper". (Built as badges instead of a separate Hobs page: same information, no new screen.)
+5. **The finale.** All found Hobs stand along the front edges of the ballroom during the farewells.
 
-## Rewards **[DECIDE]**
+## Rewards (agreed)
 
-My proposal, kept small so it never matters more than puzzles:
+Kept small so it never matters more than puzzles:
 
 - **10 coins per Hob found** (half a level win), so 240 coins over the whole game.
 - **A full room (3/3): +50 coins** and a "Hob-keeper" sticker on that room's map card. That's another 400 coins over the game.
 - No stars, ever (stars only come from puzzles, GDD §6).
 
-## Haunted levels (M2) **[DECIDE]**
+## Haunted levels (M2, agreed)
 
 These come after the in-room parts, because they change mini-game levels and need new solver checks. Every **10th level** of each mini-game becomes a "Haunted level": the current room's Mischief shows up on the intro card with one obstacle and **double coins**. Normal levels stay exactly as they are, so the golden-hash tests keep protecting players' levels.
 
@@ -76,7 +89,6 @@ Later, each room can bring its own twist (a cracked bottle that holds 3, a Hushl
 
 ## Questions for you
 
-1. Are the **eight creatures** right? Swap any names or looks you don't love.
-2. **Kitchen "Chase out the rats"**: should the rats become Crumblins (rename the task "Shoo the Crumblins" and draw crumbs, not rats)? I'd say yes: rats are the one slightly icky thing in the house, and Crumblins are cuter and on-theme.
-3. **Rewards**: 10 coins per Hob plus 50 for a full room, or different?
-4. **Haunted levels** every 10th level with double coins: OK, or another rhythm?
+1. Are the **eight creatures, second version** (more different from each other) right? The Hushling is now a slow velvet snail with an ear-trumpet shell, the Thistlewick walks on stilts, the Dustlings are a floating flock, and the Crumblins march.
+
+Answered 2026-12-25: rats become Crumblins (yes), rewards as proposed (yes), haunted levels every 10th level with double coins (yes).

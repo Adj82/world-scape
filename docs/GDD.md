@@ -95,7 +95,7 @@ At 1 ★ per win that's about 282 winning levels for the whole story. At the §6
 
 ### Tasks
 - Each room has 12–17 **tasks**. A task costs 1–3 ★ and has prerequisites (e.g. "Clear cobwebs" before "Paint walls"). The Ballroom needs 17 tasks because 50 ★ can't be reached with 16 tasks at 3 ★ max.
-- Every room starts with **haunted clutter** to remove (cobwebs, rats, books, dust sheets, toys, cursed vines and dead leaves, crates, old party streamers), and usually has one wall and one floor task.
+- Every room starts with **haunted clutter** to remove (cobwebs, Crumblins, books, dust sheets, toys, cursed vines and dead leaves, crates, old party streamers), and usually has one wall and one floor task.
 - Some tasks are **decor slots** (3–5 per room): when completed, the player picks one of **3 styles**. Style 1 is free; styles 2–3 are free during the MVP, and later could cost 🪙 or be unlocked by events **[DECIDE]**.
 - The player can change a decor choice later for free.
 - Task data lives in `game/mansion/data/rooms.json`. Items without decor styles can set a placeholder `tint` colour; raised items must touch a wall, sit on another item, or be a hanging light (the test checks this).
@@ -137,6 +137,7 @@ When the Ballroom's last task is bought, after the Lady's dialogue, every ghost 
 | "Perfect" bonus (no boosters / no mistakes) | +10 🪙 |
 | Watch ad after a win | Double that level's coins (once per result; stars never doubled) |
 | Room 1 | ≈18 levels to finish |
+| Hob found in a restored room (docs/MISCHIEFS.md) | 10 🪙 each, once; the room's 3rd adds +50 🪙 (640 🪙 over the game, never stars) |
 
 Pacing goal: about **1 room per 1–2 days** of casual play.
 

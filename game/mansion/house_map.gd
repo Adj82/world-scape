@@ -65,6 +65,12 @@ class MapCanvas extends Control:
 			card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			b.add_child(card)
+			if MansionData.is_room_complete(rooms[i], done):   # the Hobs hidden in it
+				var hb := HobBadge.for_room(rooms[i])
+				hb.scale = Vector2(0.8, 0.8)
+				hb.position = Vector2(b.size.x - hb.custom_minimum_size.x * 0.8 - 6, 6)
+				hb.size = hb.custom_minimum_size
+				b.add_child(hb)
 			add_child(b)
 
 	func _layout() -> void:
