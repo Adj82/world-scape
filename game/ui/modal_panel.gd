@@ -12,6 +12,7 @@ var content: VBoxContainer
 var _panel: PanelContainer
 var _dim: ColorRect
 var _center: CenterContainer
+var _closing := false
 
 
 static func open(parent: Node, title: String = "", min_width: float = 760.0) -> ModalPanel:
@@ -47,9 +48,13 @@ func _build(title: String, min_width: float) -> void:
 		l.add_theme_color_override("font_color", UiTheme.GOLD)
 		content.add_child(l)
 
-	# Fade in.
+	# Fade in while the panel pops up from a little smaller.
 	modulate.a = 0.0
-	create_tween().tween_property(self, "modulate:a", 1.0, 0.15)
+	_center.resized.connect(func(): _center.pivot_offset = _center.size / 2.0)
+	_center.scale = Vector2.ONE * 0.9
+	var tw := create_tween().set_parallel()
+	tw.tween_property(self, "modulate:a", 1.0, 0.15)
+	tw.tween_property(_center, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## Keep what's behind visible (e.g. previewing decor on the room).
@@ -58,11 +63,20 @@ func dock_bottom() -> void:
 	_center.anchor_top = 0.68
 
 
+## Closes at once for whoever awaits `closed`; the panel itself fades out quickly.
 func close() -> void:
-	if is_queued_for_deletion():
+	if _closing or is_queued_for_deletion():
 		return
+	_closing = true
 	closed.emit()
-	queue_free()
+	if not is_inside_tree():
+		queue_free()
+		return
+	propagate_call("set_mouse_filter", [Control.MOUSE_FILTER_IGNORE])
+	var tw := create_tween().set_parallel()
+	tw.tween_property(self, "modulate:a", 0.0, 0.12)
+	tw.tween_property(_center, "scale", Vector2.ONE * 0.96, 0.12)
+	tw.chain().tween_callback(queue_free)
 
 
 ## Small factory helpers so popups stay short.
@@ -80,6 +94,13 @@ static func button(text: String, on_pressed: Callable, min_size := Vector2(260, 
 	b.text = text
 	b.custom_minimum_size = min_size
 	b.pressed.connect(on_pressed)
+	return b
+
+
+## The main action of a popup or screen: solid gold (UiTheme "PrimaryButton").
+static func primary(text: String, on_pressed: Callable, min_size := Vector2(260, 84)) -> Button:
+	var b := button(text, on_pressed, min_size)
+	b.theme_type_variation = "PrimaryButton"
 	return b
 
 

@@ -26,7 +26,7 @@ static func open(parent: Node) -> ModalPanel:
 	note.add_theme_color_override("font_color", UiTheme.MINT)
 	note.custom_minimum_size.x = 1000
 	m.content.add_child(note)
-	m.add_button_row([ModalPanel.button(e.get("button", "OK"), m.close, Vector2(340, 84))])
+	m.add_button_row([ModalPanel.primary(e.get("button", "OK"), m.close, Vector2(340, 84))])
 	return m
 
 

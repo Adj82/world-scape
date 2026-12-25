@@ -32,7 +32,7 @@ var _bottle_views: Array[PotionBottleView] = []
 var _fx: _PourFx
 var _sparkles: SparkleBurst
 var _level_label: Label
-var _coins_label: Label
+var _coins_label: CurrencyChip
 var _undo_btn: Button
 var _bottle_btn: Button
 var _bottle_ad_btn: Button
@@ -235,7 +235,7 @@ func _refresh() -> void:
 func _update_buttons() -> void:
 	if _undo_btn == null:
 		return
-	_coins_label.text = "%d coins" % GameState.coins
+	_coins_label.set_value(GameState.coins)
 	if _undos_left > 0:
 		_undo_btn.text = "Undo (%d)" % _undos_left
 		_undo_btn.disabled = _locked or _history.is_empty()
@@ -280,7 +280,8 @@ func _build_ui() -> void:
 	_level_label = _make_label(44)
 	_level_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(_level_label)
-	_coins_label = _make_label(36)
+	_coins_label = CurrencyChip.make("coin", 34)
+	_coins_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(_coins_label)
 
 	var body := HBoxContainer.new()

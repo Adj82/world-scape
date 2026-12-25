@@ -33,7 +33,7 @@ static func show_for(parent: Node, result: MiniGameResult, game_name: String) ->
 	var again := "Next level" if result.won else "Try again"
 	m.add_button_row([
 		ModalPanel.button("Mansion", SceneRouter.go_to_hub),
-		ModalPanel.button(again, SceneRouter.start_minigame.bind(result.game_id)),
+		ModalPanel.primary(again, SceneRouter.start_minigame.bind(result.game_id)),
 	])
 	return m
 

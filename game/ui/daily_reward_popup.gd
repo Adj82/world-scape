@@ -38,7 +38,7 @@ static func maybe_show(parent: Node) -> void:
 		cards.append(card)
 
 	var state := {"claimed": false}
-	var btn := ModalPanel.button("Claim  +%d coins" % st.coins, func(): pass, Vector2(440, 92))
+	var btn := ModalPanel.primary("Claim  +%d coins" % st.coins, func(): pass, Vector2(440, 92))
 	btn.pressed.connect(func():
 		if state.claimed:
 			m.close()

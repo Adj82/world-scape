@@ -31,7 +31,7 @@ var _level_label: Label
 var _for_label: Label
 var _lives_label: Label
 var _left_label: Label
-var _coins_label: Label
+var _coins_label: CurrencyChip
 var _hint_btn: Button
 var _hint_ad_btn: Button
 var _fit_btn: Button
@@ -264,7 +264,7 @@ func _update_hud() -> void:
 		hearts = "♥ ×%d" % _lives
 	_lives_label.text = hearts.strip_edges()
 	_left_label.text = "Vines left: %d" % _board.remaining() if _board else ""
-	_coins_label.text = "%d coins" % GameState.coins
+	_coins_label.set_value(GameState.coins)
 	_hint_btn.text = "Hint: %d coins" % Economy.PRICE_HINT
 	var can_hint := _can_hint()
 	_hint_btn.disabled = not can_hint
@@ -330,7 +330,8 @@ func _build_ui() -> void:
 	right.alignment = BoxContainer.ALIGNMENT_CENTER
 	right.add_theme_constant_override("separation", 24)
 	layout.add_child(right)
-	_coins_label = _label(34, Color.WHITE)
+	_coins_label = CurrencyChip.make("coin", 34)
+	_coins_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	right.add_child(_coins_label)
 	_hint_btn = ModalPanel.button("", _on_hint, Vector2(320, 84))
 	right.add_child(_hint_btn)

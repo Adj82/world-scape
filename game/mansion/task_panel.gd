@@ -44,7 +44,7 @@ static func open(parent: Node, room: Dictionary, on_do: Callable, on_style: Call
 
 	for t in available:
 		var affordable := GameState.stars >= MansionData.cost(t)
-		var b := ModalPanel.button("Do it  %d ★" % MansionData.cost(t), func():
+		var b := ModalPanel.primary("Do it  %d ★" % MansionData.cost(t), func():
 			m.close()
 			on_do.call(t.id), Vector2(240, 72))
 		b.disabled = not affordable

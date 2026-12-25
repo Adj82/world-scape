@@ -18,7 +18,7 @@ var _wrong_ghost := false
 var _drag_value := -1           # state a drag paints (MARK or EMPTY), -1 = not decided
 
 var _level_label: Label
-var _coins_label: Label
+var _coins_label: CurrencyChip
 var _status: Label
 var _hint_btn: Button
 var _autox_btn: Button
@@ -196,7 +196,7 @@ func _on_clear() -> void:
 # ---------- view ----------
 
 func _update_hud() -> void:
-	_coins_label.text = "%d coins" % GameState.coins
+	_coins_label.set_value(GameState.coins)
 	_hint_btn.text = "Hint: %d coins" % Economy.PRICE_HINT
 	_autox_btn.text = "Auto-X: %d coins" % Economy.PRICE_AUTO_X
 	_hint_btn.disabled = _locked
@@ -261,7 +261,8 @@ func _build_ui() -> void:
 	right.alignment = BoxContainer.ALIGNMENT_CENTER
 	right.add_theme_constant_override("separation", 24)
 	layout.add_child(right)
-	_coins_label = _label(34, Color.WHITE)
+	_coins_label = CurrencyChip.make("coin", 34)
+	_coins_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	right.add_child(_coins_label)
 	_hint_btn = ModalPanel.button("", _on_hint, Vector2(320, 84))
 	right.add_child(_hint_btn)

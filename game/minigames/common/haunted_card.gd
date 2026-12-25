@@ -25,7 +25,7 @@ static func show(game: MiniGame, kind: String, what: String) -> ModalPanel:
 	var coins := ModalPanel.label("Coins ×%d for this level!" % Economy.HAUNTED_COIN_MULTIPLIER, 34)
 	coins.add_theme_color_override("font_color", UiTheme.GOLD)
 	m.content.add_child(coins)
-	m.add_button_row([ModalPanel.button("Let's go!", m.close)])
+	m.add_button_row([ModalPanel.primary("Let's go!", m.close)])
 	Audio.play(str(MischiefArt.info(kind).sfx))
 	Audio.play("giggle")
 	return m

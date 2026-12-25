@@ -17,8 +17,9 @@ var _room_views: Array[RoomView] = []
 var _current := 0
 var _busy := false             # a story/task sequence is running
 
-var _stars_label: Label
-var _coins_label: Label
+var _stars_chip: CurrencyChip
+var _coins_chip: CurrencyChip
+var _progress_bar: ProgressStrip
 var _room_label: Label
 var _progress_label: Label
 var _toast: Label
@@ -311,11 +312,12 @@ func _show_room(index: int, fade_in: bool) -> void:
 # ---------- HUD ----------
 
 func _update_hud() -> void:
-	_stars_label.text = "★ %d" % GameState.stars
-	_coins_label.text = "%d coins" % GameState.coins
+	_stars_chip.set_value(GameState.stars)
+	_coins_chip.set_value(GameState.coins)
 	var room: Dictionary = _rooms[_current]
 	_room_label.text = "%s · %s" % [room.name, room.ghost]
 	var done := GameState.completed_tasks
+	_progress_bar.set_progress(MansionData.room_progress(room, done))
 	if GameState.has_flag("game_complete") and MansionData.is_game_complete(done):
 		_progress_label.text = "Mansion restored! New rooms coming in a future update"
 	elif MansionData.is_room_complete(room, done):
@@ -404,7 +406,9 @@ func _build_ui() -> void:
 		add_child(v)
 		_room_views.append(v)
 
-	# Top bar.
+	# Top bar, over a soft dark strip that fades into the room.
+	var strip := ProgressStrip.shade(HUD_HEIGHT + 70.0)
+	add_child(strip)
 	var bar := HBoxContainer.new()
 	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	bar.offset_left = 40
@@ -412,28 +416,43 @@ func _build_ui() -> void:
 	bar.offset_top = 22
 	bar.add_theme_constant_override("separation", 28)
 	add_child(bar)
-	_stars_label = ModalPanel.label("", 44)
-	_stars_label.add_theme_color_override("font_color", UiTheme.GOLD)
-	bar.add_child(_stars_label)
-	_coins_label = ModalPanel.label("", 36)
-	bar.add_child(_coins_label)
+	var chips := HBoxContainer.new()
+	chips.add_theme_constant_override("separation", 16)
+	chips.alignment = BoxContainer.ALIGNMENT_CENTER
+	bar.add_child(chips)
+	_stars_chip = CurrencyChip.make("star", 40)
+	chips.add_child(_stars_chip)
+	_coins_chip = CurrencyChip.make("coin", 34)
+	chips.add_child(_coins_chip)
+	for chip in [_stars_chip, _coins_chip]:
+		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var title := VBoxContainer.new()
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_constant_override("separation", 0)
+	title.add_theme_constant_override("separation", 2)
 	bar.add_child(title)
 	_room_label = ModalPanel.label("", 38)
+	_room_label.add_theme_color_override("font_outline_color", UiTheme.DARK)
+	_room_label.add_theme_constant_override("outline_size", 8)
 	title.add_child(_room_label)
+	var progress := HBoxContainer.new()
+	progress.alignment = BoxContainer.ALIGNMENT_CENTER
+	progress.add_theme_constant_override("separation", 14)
+	title.add_child(progress)
+	_progress_bar = ProgressStrip.new()
+	_progress_bar.custom_minimum_size = Vector2(240, 14)
+	_progress_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	progress.add_child(_progress_bar)
 	_progress_label = ModalPanel.label("", 24)
 	_progress_label.add_theme_color_override("font_color", UiTheme.MINT)
-	title.add_child(_progress_label)
+	progress.add_child(_progress_label)
 	bar.add_child(ModalPanel.button("⚙", func(): if not _busy: SettingsPopup.open(self), Vector2(84, 84)))
 	bar.add_child(ModalPanel.button("Map", _open_map, Vector2(170, 84)))
 	bar.add_child(ModalPanel.button("Tasks", _open_tasks, Vector2(190, 84)))
-	var play := ModalPanel.button("Play", func(): if not _busy: GameHub.open(self), Vector2(210, 84))
+	var play := ModalPanel.primary("Play", func(): if not _busy: GameHub.open(self), Vector2(210, 84))
 	play.add_theme_font_size_override("font_size", 38)
 	bar.add_child(play)
 
-	for l in [_stars_label, _coins_label, _room_label, _progress_label]:
+	for l in [_room_label, _progress_label]:
 		l.autowrap_mode = TextServer.AUTOWRAP_OFF
 
 	_toast = ModalPanel.label("", 36)
