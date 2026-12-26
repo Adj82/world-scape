@@ -17,8 +17,8 @@ const SFX := ["tap", "pour", "chime", "error", "swish", "coin", "win", "sparkle"
 const LAYERED := {"mansion": 8}
 const MUSIC_DIR := "res://assets/audio/music/"
 const SFX_DIR := "res://assets/audio/sfx/"
-## Placeholder WAV loops are 30-45 s, mono 22050 Hz, under 2 MB. Real tracks
-## (OGG, docs/AUDIO.md) may run longer and be stereo.
+## The shipped tracks are stereo OGG (docs/AUDIO.md); a WAV dropped in as a
+## stand-in must stay short, mono 22050 Hz and under 2 MB.
 const WAV_MUSIC := {"min_s": 30.0, "max_s": 45.0, "max_bytes": 2 * 1024 * 1024}
 const OGG_MUSIC := {"min_s": 30.0, "max_s": 180.0, "max_bytes": 3 * 1024 * 1024}
 
@@ -80,6 +80,12 @@ func _test_music_files() -> void:
 			_check(bool(s.get("loop")), "%s imports with loop on" % path)
 
 
+func _loops(s: AudioStream) -> bool:
+	if s is AudioStreamWAV:
+		return (s as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD
+	return bool(s.get("loop"))
+
+
 func _test_layer_files() -> void:
 	for track in LAYERED:
 		var base: AudioStream = load(_find(MUSIC_DIR, track))
@@ -92,6 +98,7 @@ func _test_layer_files() -> void:
 			var s: AudioStream = load(path)
 			_check(s != null and base != null and absf(s.get_length() - base.get_length()) < 0.001,
 				"%s is exactly as long as %s" % [name, track])
+			_check(s != null and _loops(s), "%s imports with loop on" % path)
 			if s is AudioStreamWAV:
 				_check((s as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD, "%s imports with loop_mode Forward" % path)
 				_check(_wav_format(path) == [1, 22050, 16], "%s is mono 22050 Hz 16-bit" % path)
@@ -177,7 +184,7 @@ func _test_music_system() -> void:
 	await _frames(1)
 	_check(audio.current_track() == "seance", "Séance scene plays 'seance' (got '%s')" % audio.current_track())
 	var players: Array = audio._music
-	_check(players[audio._active].stream != null and players[audio._active].stream.loop_mode == AudioStreamWAV.LOOP_FORWARD,
+	_check(players[audio._active].stream != null and _loops(players[audio._active].stream),
 		"the playing music stream loops")
 
 	game.queue_free()

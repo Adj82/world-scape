@@ -1,296 +1,321 @@
-"""Generates the placeholder sound effects in game/assets/audio/sfx/.
+"""Renders the game's sound effects into game/assets/audio/sfx/*.wav.
 
-Run from the repo root:  python game/tools/make_sfx.py
-Pure synthesis (no samples), so there are no licensing questions. Replace these
-with real sounds later by keeping the same file names.
+Built from real recordings (CC0 libraries; one-time setup in audio_lib.py,
+sources in docs/AUDIO_CREDITS.md) layered and trimmed to the briefs in
+docs/AUDIO.md section 4. Only breath and air (whooshes, a sneeze, a puff) are
+made from shaped noise.
+
+    python game/tools/make_sfx.py              # all of them, a few seconds
+    python game/tools/make_sfx.py tap coin     # just these
+
+LEVELS sets how loud each one feels in the mix; change it there, not in the code
+that plays them.
 """
-import math
 import os
-import random
-import struct
-import wave
+import sys
 
-RATE = 44100
-OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "audio", "sfx")
-random.seed(7)
+import numpy as np
+import soundfile as sf
+import soxr
+from scipy import signal
+
+from audio_lib import ASSETS, RATE, db, load, reverb, tone_shape
+from make_music import STRUCK, play
+
+OUT = os.path.join(ASSETS, "sfx")
+RPG = "kenney_rpg/addons/kenney rpg audio/"
+IMPACT = "kenney_impact/addons/kenney impact sounds/"
+rng = np.random.default_rng(7)
+
+# Loudest 50 ms of each sound, in dBFS (RMS). Peaks never pass -1 dBFS.
+LEVELS = {
+    "tap": -16, "page": -24, "tick": -17, "knock": -15, "shutter": -18, "creak": -19,
+    "rustle": -21, "swish": -19, "pour": -15, "blop": -14, "error": -14, "note": -14,
+    "coin": -15, "chime": -14, "tinkle": -18, "sparkle": -17, "daily": -13, "reward": -15,
+    "win": -13, "fanfare": -12, "unlock": -14, "ghost": -14, "bong": -12,
+    "boing": -14, "giggle": -17, "sneeze": -18, "crunch": -16, "hum": -16, "poof": -17, "flutter": -19,
+}
 
 
-def env(t, length, attack=0.005, release=None):
-    """Quick attack, exponential-ish decay to silence at `length`."""
-    if t < attack:
-        return t / attack
-    release = release or length
-    return max(0.0, 1.0 - (t - attack) / max(1e-6, release - attack)) ** 2
+# ---------------------------------------------------------------- building blocks
 
-
-def tone(freq, length, vol=0.5, shape="sine", attack=0.005):
-    out = []
-    for i in range(int(RATE * length)):
-        t = i / RATE
-        ph = 2 * math.pi * freq * t
-        if shape == "sine":
-            v = math.sin(ph)
-        elif shape == "tri":
-            v = 2 / math.pi * math.asin(math.sin(ph))
-        else:  # soft square
-            v = math.tanh(3 * math.sin(ph))
-        out.append(v * vol * env(t, length, attack))
+def mix(*layers):
+    """(start seconds, sound, volume) layers added together."""
+    n = max(int(t * RATE) + len(x) for t, x, _ in layers)
+    out = np.zeros((n, 2))
+    for t, x, v in layers:
+        i = int(t * RATE)
+        out[i:i + len(x)] += x * v
     return out
 
 
-def glide(f0, f1, length, vol=0.4, vibrato=0.0):
-    out, ph = [], 0.0
-    for i in range(int(RATE * length)):
-        t = i / RATE
-        f = f0 + (f1 - f0) * (t / length)
-        f *= 1 + vibrato * math.sin(2 * math.pi * 6 * t)
-        ph += 2 * math.pi * f / RATE
-        out.append(math.sin(ph) * vol * env(t, length, 0.03))
-    return out
+def unit(x):
+    """Scale a recording so layers can be balanced by ear-friendly numbers."""
+    return x / (np.abs(x).max() + 1e-9)
 
 
-def seq(*parts, gap=0.0):
-    out = []
-    for p in parts:
-        out += p + [0.0] * int(RATE * gap)
-    return out
+def rec(path, pitch=1.0, start=0.0, length=None, low=None, high=None):
+    """A piece of a recording, played faster (pitch > 1) or slower."""
+    x = load(path)[int(start * RATE):]
+    if pitch != 1.0:
+        x = soxr.resample(x, RATE * pitch, RATE)
+    if length:
+        x = x[:int(length * RATE)]
+    if low or high:
+        x = tone_shape(x, low, high)
+    return unit(fade(x))
 
 
-def mix(*tracks):
-    n = max(len(t) for t in tracks)
-    return [sum(t[i] if i < len(t) else 0.0 for t in tracks) for i in range(n)]
+def fade(x, out=0.02, into=0.001):
+    x = x.copy()
+    a, r = max(1, int(into * RATE)), max(1, min(len(x), int(out * RATE)))
+    x[:a] *= np.linspace(0, 1, a)[:, None][: len(x)]
+    x[-r:] *= (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, r)))[:, None]
+    return x
 
 
-def save(name, samples, target=0.9):
-    """Normalise to `target` peak (0.9 is about -1 dBFS) and write a mono WAV."""
-    peak = max(1e-6, max(abs(s) for s in samples))
-    scale = min(1.0, target / peak)
-    with wave.open(os.path.join(OUT, name + ".wav"), "w") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(RATE)
-        w.writeframes(b"".join(struct.pack("<h", int(s * scale * 32767)) for s in samples))
+def tone(inst, m, seconds):
+    return unit(play(inst).note(m, seconds))
 
 
-def note(n):  # MIDI note -> Hz
-    return 440.0 * 2 ** ((n - 69) / 12)
+def bend(x, curve):
+    """Play x with a changing pitch; curve(t) gives the speed at each moment."""
+    t = np.arange(int(len(x) * 1.5)) / RATE
+    pos = np.concatenate([[0], np.cumsum(curve(t))[:-1]])
+    pos = pos[pos < len(x) - 1]
+    return np.stack([np.interp(pos, np.arange(len(x)), x[:, c]) for c in (0, 1)], axis=1)
 
 
-def at(offset, samples):
-    """Delay `samples` by `offset` seconds (for layering with mix)."""
-    return [0.0] * int(RATE * offset) + samples
+def air(seconds, f0, f1, shape, width=0.8):
+    """A breath of air: noise whose colour moves from f0 to f1 Hz. shape(0..1) is its loudness."""
+    n = int(seconds * RATE)
+    noise = rng.standard_normal((n + 4096, 2)) * 0.6
+    noise += rng.standard_normal((n + 4096, 1)) * 0.6
+    steps = 24
+    out = np.zeros((n, 2))
+    win = np.zeros(n)
+    for k in range(steps):
+        f = f0 * (f1 / f0) ** (k / (steps - 1))
+        sos = signal.butter(1, (f / 2 ** (width / 2), min(f * 2 ** (width / 2), 20000)), "bandpass", fs=RATE, output="sos")
+        g = np.clip(1 - np.abs(np.linspace(0, steps - 1, n) - k), 0, 1)
+        out += signal.sosfilt(sos, noise, axis=0)[4096:] * g[:, None]
+        win += g
+    return unit(out * shape(np.linspace(0, 1, n))[:, None])
 
 
-def noise_sweep(length, f0, f1, vol, rng):
-    """Low-passed noise whose cutoff glides f0 -> f1 Hz: whooshes, paper."""
-    out, lp, n = [], 0.0, int(RATE * length)
-    for i in range(n):
-        x = i / n
-        a = 1 - math.exp(-2 * math.pi * f0 * (f1 / f0) ** x / RATE)
-        lp += a * (rng.uniform(-1, 1) - lp)
-        out.append(lp * vol * math.sin(math.pi * x))
-    return out
+def hump(peak):
+    """Loudness that rises to its top at `peak` (0..1) and falls away."""
+    return lambda x: np.where(x < peak, np.sin(np.pi / 2 * x / peak) ** 2, np.cos(np.pi / 2 * (x - peak) / (1 - peak)) ** 2)
 
 
-def bell(freq, length, vol):
-    """Soft bell: sine plus a quiet inharmonic partial, long exponential decay."""
-    out = []
-    for i in range(int(RATE * length)):
-        t = i / RATE
-        e = math.exp(-t * 4.0 / length) * min(1.0, t / 0.003)
-        out.append(vol * e * (math.sin(2 * math.pi * freq * t)
-                              + 0.2 * math.sin(2 * math.pi * freq * 2.76 * t) * math.exp(-t * 6)))
-    return out
+# ---------------------------------------------------------------- the sounds
+
+def tap():
+    return mix((0, rec(STRUCK + "Woodblock/wood_click_pp_rr1.wav", 0.8, length=0.09), 0.8),
+               (0, rec(IMPACT + "impact_wood_light_000.ogg", 1.5, length=0.07), 0.6))
 
 
-os.makedirs(OUT, exist_ok=True)
-
-# UI tap: tiny wooden pop.
-save("tap", mix(tone(880, 0.05, 0.5, "sine"), tone(1320, 0.03, 0.2, "tri")))
-
-# Potion pour: bubbly descending glug.
-pour = []
-for k in range(5):
-    pour += glide(700 - k * 60, 420 - k * 50, 0.05, 0.35)
-save("pour", pour)
-
-# Bottle complete / item placed: bright two-note chime.
-save("chime", seq(tone(note(84), 0.12, 0.4, "tri"), tone(note(91), 0.3, 0.4, "tri")))
-
-# Mistake (vine blocked, bad pour): low soft buzz.
-save("error", mix(tone(140, 0.18, 0.45, "square"), tone(147, 0.18, 0.3, "square")))
-
-# Vine pulled out: quick upward swish.
-save("swish", glide(300, 1200, 0.16, 0.35))
-
-# Coins spent/earned: two quick high blips.
-save("coin", seq(tone(note(88), 0.06, 0.35, "tri"), tone(note(93), 0.12, 0.35, "tri")))
-
-# Level won: rising arpeggio.
-save("win", seq(*[tone(note(n), 0.13 if i < 4 else 0.5, 0.35, "tri")
-                  for i, n in enumerate([72, 76, 79, 84, 88])]))
-
-# Task done in the mansion: shimmer.
-shimmer = mix(*[([0.0] * int(RATE * 0.04 * i)) + tone(note(n), 0.35, 0.18, "sine")
-                for i, n in enumerate([84, 88, 91, 96, 100])])
-save("sparkle", shimmer)
-
-# Ghost freed: airy rising whoosh with vibrato.
-save("ghost", mix(glide(220, 660, 1.2, 0.3, vibrato=0.02), glide(330, 990, 1.2, 0.15, vibrato=0.03)))
-
-# ---- Added with the music system (M4). Separate RNG so the sounds above never change.
-rng = random.Random(11)
-
-# Room completed: bright rising arpeggio landing on a ringing major chord (~1.5 s).
-arp = seq(*[tone(note(n), 0.1, 0.32, "tri") for n in [72, 76, 79, 84]])
-chord = mix(*[tone(note(n), 1.0, 0.2, "tri", attack=0.01) for n in [84, 88, 91, 96]],
-            tone(note(60), 1.0, 0.3, "sine", attack=0.01))
-save("fanfare", mix(arp + chord,
-                    at(0.45, mix(*[at(0.06 * i, bell(note(n), 0.6, 0.07))
-                                   for i, n in enumerate([96, 100, 103, 108])]))))
-
-# Room unlocked / new map area: soft magical whoosh into a two-note chime.
-save("unlock", mix(noise_sweep(0.7, 250, 3500, 0.9, rng),
-                   glide(300, 900, 0.7, 0.08),
-                   at(0.35, bell(note(86), 0.5, 0.35)),
-                   at(0.5, bell(note(93), 0.9, 0.35))), target=0.8)
-
-# Dialogue line: a very soft paper flick plus a tiny wooden blip. Plays often,
-# so it is mastered quieter than the rest.
-save("page", mix(noise_sweep(0.08, 3000, 900, 0.8, rng),
-                 at(0.01, tone(note(79), 0.05, 0.25, "sine"))), target=0.45)
-
-# Daily gift opened: a pop, a quick jingle, then a little sparkly trill.
-jingle = seq(*[tone(note(n), 0.07, 0.3, "tri") for n in [79, 84, 88, 91]])
-trill = seq(*[tone(note(n), 0.05, 0.22, "tri") for n in [96, 100] * 3])
-save("daily", mix(glide(180, 720, 0.07, 0.5),
-                  at(0.08, jingle + trill + bell(note(103), 0.5, 0.25))))
-
-# Ad reward granted: a shower of coin blips that thins out (~1 s).
-shower = []
-for k in range(16):
-    t0 = 0.9 * (k / 16) ** 1.3 + rng.uniform(0, 0.03)
-    n = rng.choice([88, 91, 93, 96, 98])
-    vol = 0.3 * (1 - k / 22)
-    shower.append(at(t0, seq(tone(note(n), 0.04, vol, "tri"), tone(note(n + 5), 0.08, vol, "tri"))))
-save("reward", mix(*shower))
-
-# ---- Added with the living house (tap a restored item; before/after photos;
-# the stopped clock). Their own RNG again, so nothing above changes.
-rng = random.Random(23)
+def pour():
+    x = rec("vsco2/Miscellania Raw/Misc 1/bubbles2.wav", 2.4, start=0.5, length=0.5, low=250)
+    x = bend(x, lambda t: 1.15 - 0.5 * t)
+    return x * hump(0.2)(np.linspace(0, 1, len(x)))[:, None]
 
 
-def click(freq, length, vol, rng):
-    """A short woody click: a noise tick plus a fast-decaying tone."""
-    out = []
-    for i in range(int(RATE * length)):
-        t = i / RATE
-        e = math.exp(-t * 60.0)
-        n = rng.uniform(-1, 1) * math.exp(-t * 400.0)
-        out.append(vol * (e * math.sin(2 * math.pi * freq * t) + 0.5 * n))
-    return out
+def chime():
+    return reverb(mix((0, tone("handchime", 84, 0.5), 0.8), (0.1, tone("handchime", 91, 0.7), 1.0),
+                      (0.1, tone("glock", 91, 0.6), 0.35)), 0.25)
 
 
-def chime_note(freq, length, vol):
-    """Celesta-like: fundamental, a soft octave and a glassy 4th partial."""
-    out = []
-    for i in range(int(RATE * length)):
-        t = i / RATE
-        e = math.exp(-t * 3.2 / length) * min(1.0, t / 0.004)
-        out.append(vol * e * (math.sin(2 * math.pi * freq * t)
-                              + 0.3 * math.sin(2 * math.pi * freq * 2 * t) * math.exp(-t * 3)
-                              + 0.08 * math.sin(2 * math.pi * freq * 4 * t) * math.exp(-t * 8)))
-    return out
+def error():
+    return mix((0, tone("marimba", 55, 0.12), 0.9), (0.09, tone("marimba", 50, 0.25), 1.0),
+               (0.09, tone("bassoon", 50, 0.12), 0.3))
 
 
-# Grandfather clock poked: tick ... tock.
-save("tick", mix(click(2100, 0.12, 0.6, rng), at(0.32, click(1350, 0.16, 0.6, rng))), target=0.7)
+def swish():
+    leaves = rec(STRUCK + "Cabasa/Cabasa1_Rub_v2_rr1_Mid.wav", 0.8, length=0.22, high=6500)
+    return mix((0, air(0.24, 900, 4200, hump(0.55)), 0.9), (0.03, leaves, 0.4))
 
-# One soft celesta note on C4. Code plays it at other pitches: the rising
-# restore notes (C major pentatonic, two octaves) and instruments playing themselves.
-save("note", chime_note(note(60), 1.6, 0.5), target=0.75)
 
-# Old wood creaking (chairs, doors, the rocking horse): a stick-slip pulse train.
-creak, ph, n = [], 0.0, int(RATE * 0.55)
-for i in range(n):
-    x = i / n
-    rate = 38 + 55 * math.sin(math.pi * x) + 8 * math.sin(2 * math.pi * 3 * x)
-    ph += rate / RATE
-    k = ph % 1.0     # time since the last slip, in cycles
-    pulse = math.exp(-k * 9.0) * math.sin(2 * math.pi * 820 * k / rate)
-    creak.append(0.6 * pulse * math.sin(math.pi * x) ** 0.6)
-save("creak", creak, target=0.6)
+def coin():
+    return mix((0, rec(RPG + "handle_coins_2.ogg", 1.1, start=0.1, high=9000), 0.35),
+               (0, tone("glock", 88, 0.12), 0.8), (0.07, tone("glock", 93, 0.35), 1.0))
 
-# Glass and candlelight: a few tiny high bells.
-save("tinkle", mix(*[at(0.055 * i + rng.uniform(0, 0.02), bell(note(n), 0.5, 0.25))
-                     for i, n in enumerate([98, 103, 101, 106])]), target=0.6)
 
-# Leaves and petals: three quick brushes of filtered noise.
-save("rustle", mix(*[at(0.11 * i, noise_sweep(0.16, 1800 + 700 * i, 4200, 0.9, rng)) for i in range(3)]), target=0.55)
+def win():
+    run = (72, 76, 79, 84, 88)
+    layers = [(0.11 * i, tone(inst, m, 0.9), v) for i, m in enumerate(run)
+              for inst, v in (("marimba", 0.8), ("harp", 0.8), ("glock", 0.35))]
+    layers += [(0.55, tone("violin_pizz", m, 0.6), 0.6) for m in (60, 67, 72, 76)]
+    layers += [(0.55, tone("glock", 96, 0.8), 0.4)]
+    return reverb(mix(*layers), 0.3)
 
-# Anything else: one soft wooden knock.
-save("knock", mix(tone(196, 0.12, 0.5, "sine", attack=0.002), tone(392, 0.06, 0.25, "tri", attack=0.002),
-                  click(900, 0.05, 0.25, rng)), target=0.65)
 
-# The jack-in-the-box: a springy boing.
-boing, ph = [], 0.0
-for i in range(int(RATE * 0.6)):
-    t = i / RATE
-    f = 260 + 220 * t + 90 * math.sin(2 * math.pi * 11 * t) * math.exp(-t * 4)
-    ph += 2 * math.pi * f / RATE
-    boing.append(0.5 * math.sin(ph) * math.exp(-t * 4.5) * min(1.0, t / 0.005))
-save("boing", boing, target=0.6)
+def sparkle():
+    run = [(0.045 * i, tone("glock", m, 0.35), 0.9 - 0.08 * i) for i, m in enumerate((91, 96, 98, 103, 108))]
+    chimes = rec(STRUCK + "Mark Trees/Legacy/windchimes_fastAsc1.wav", length=0.9)
+    return reverb(mix(*run, (0, fade(chimes, 0.6), 0.35)), 0.3)
 
-# Wisp's camera for the before/after photos: click, whirr, click.
-save("shutter", mix(click(3000, 0.03, 0.8, rng), at(0.02, noise_sweep(0.14, 2500, 6000, 0.35, rng)),
-                    at(0.09, click(2200, 0.04, 0.8, rng))), target=0.6)
 
-# The grandfather clock striking: one deep bell. The finale plays it twelve times.
-bong = []
-for i in range(int(RATE * 2.4)):
-    t = i / RATE
-    e = math.exp(-t * 1.9) * min(1.0, t / 0.004)
-    f = note(48)   # C3, with partials so small speakers still hear it
-    bong.append(e * (0.55 * math.sin(2 * math.pi * f * t)
-                     + 0.5 * math.sin(2 * math.pi * f * 2 * t) * math.exp(-t * 0.8)
-                     + 0.3 * math.sin(2 * math.pi * f * 2.76 * t) * math.exp(-t * 2.5)
-                     + 0.15 * math.sin(2 * math.pi * f * 5.4 * t) * math.exp(-t * 6)))
-save("bong", bong, target=0.8)
+def ghost():
+    sigh = air(1.7, 450, 1600, hump(0.4), 1.2)
+    layers = [(0, sigh, 0.45)]
+    for t, m, v in ((0.0, 69, 0.6), (0.28, 76, 0.7), (0.56, 81, 0.8)):
+        x = tone("bowed_vibes", m, 0.8)
+        layers.append((t, bend(x, lambda s: 1 + 0.006 * np.sin(2 * np.pi * 5 * s)), v))
+    return reverb(mix(*layers), 0.6)
 
-# ---------- the Mischiefs (docs/MISCHIEFS.md): one tapped sound each ----------
-# Own RNG, so the sounds above stay exactly as they were.
-rng = random.Random(31)
 
-# Dustlings: a tiny "tchoo!" (a breathy rise, then a noise burst).
-save("sneeze", mix(noise_sweep(0.16, 600, 1800, 0.25, rng), at(0.14, noise_sweep(0.12, 5000, 1500, 0.9, rng)),
-                   at(0.14, glide(900, 500, 0.08, 0.25))), target=0.55)
+def fanfare():
+    layers = [(0.06 * i, tone("harp", m, 1.4), 0.6) for i, m in enumerate((60, 64, 67, 72, 76, 79, 84))]
+    for t, m, d in ((0, 67, 0.16), (0.2, 67, 0.12), (0.36, 72, 1.0)):
+        layers.append((t, tone("horn", m - 12, d), 0.8))
+        layers.append((t, tone("horn", m - 8 if m == 72 else m - 12, d), 0.5))
+    layers += [(0.36, tone("violins", m, 1.1), 0.5) for m in (72, 76, 79)]
+    layers += [(0.36 + 0.09 * i, tone("glock", m, 0.9), 0.45) for i, m in enumerate((84, 88, 91, 96))]
+    return reverb(mix(*layers), 0.4)
 
-# Crumblins: a crunchy nibble, a few dry crackles.
-save("crunch", mix(*[at(0.035 * i + rng.uniform(0, 0.01), click(rng.uniform(1500, 3200), 0.03, 0.7, rng)) for i in range(6)]),
-     target=0.55)
 
-# Inkmites: a glossy "blop" as one melts into a puddle.
-blop, ph = [], 0.0
-for i in range(int(RATE * 0.18)):
-    t = i / RATE
-    f = 300 + 900 * t / 0.18
-    ph += 2 * math.pi * f / RATE
-    blop.append(math.sin(ph) * math.exp(-t * 18) * min(1.0, t / 0.003))
-save("blop", blop, target=0.6)
+def unlock():
+    return reverb(mix((0, air(0.8, 300, 3000, hump(0.75)), 0.4),
+                      (0.1, fade(rec(STRUCK + "Mark Trees/Legacy/windchimes_fastAsc1.wav", length=1.3), 0.8), 0.35),
+                      (0.55, tone("handchime", 79, 0.6), 0.9), (0.75, tone("handchime", 84, 0.8), 1.0)), 0.4)
 
-# Hushlings: a muffled, sleepy hum (low, soft, with a slow wobble).
-save("hum", [s * min(1.0, i / (RATE * 0.08)) for i, s in enumerate(glide(196, 185, 0.7, 0.5, vibrato=0.02))], target=0.35)
 
-# Thistlewicks: a soft poof into floating seeds. Also the poof of every Mischief turning into a Hob.
-save("poof", mix(noise_sweep(0.35, 3000, 600, 0.8, rng), at(0.05, bell(note(93), 0.5, 0.15))), target=0.5)
+def page():
+    return mix((0, rec(RPG + "book_flip_3.ogg", 1.1, high=8000), 1.0))
 
-# Mothkins: a quick flutter of wings.
-flutter = noise_sweep(0.4, 2500, 2500, 0.8, rng)
-save("flutter", [v * (0.5 + 0.5 * math.sin(2 * math.pi * 26 * i / RATE)) * min(1.0, (len(flutter) - i) / (RATE * 0.1))
-                 for i, v in enumerate(flutter)], target=0.45)
 
-# A giggle (tapped Mischiefs, found Hobs): three little rising chirps.
-save("giggle", mix(*[at(0.09 * i, glide(note(84 + 2 * i), note(88 + 2 * i), 0.07, 0.4, vibrato=0.04)) for i in range(3)]),
-     target=0.45)
+def daily():
+    layers = [(0, tone("cello_pizz", 60, 0.2), 0.9)]
+    layers += [(0.1 + 0.09 * i, tone("marimba", m, 0.3), 0.8) for i, m in enumerate((72, 76, 79, 84))]
+    layers += [(0.46 + 0.06 * i, tone("glock", m, 0.4), 0.55) for i, m in enumerate((91, 96, 91, 96, 100))]
+    return reverb(mix(*layers), 0.3)
 
-print("Wrote", sorted(os.listdir(OUT)))
+
+def reward():
+    layers = [(0, rec(RPG + "handle_coins.ogg", 1.0, high=9000), 0.6), (0.3, rec(RPG + "handle_coins_2.ogg", 1.15, high=9000), 0.35)]
+    t = 0.0
+    for i in range(9):
+        layers.append((t, tone("glock", int(rng.choice([84, 88, 91, 93, 96])), 0.3), 0.8 - 0.06 * i))
+        t += 0.05 + 0.012 * i
+    return reverb(mix(*layers), 0.2)
+
+
+def tick():
+    return mix((0, rec(STRUCK + "Woodblock/wood_click_mp.wav", 1.0, length=0.15), 1.0),
+               (0.34, rec(STRUCK + "Woodblock/wood_click_mp.wav", 0.72, length=0.2), 0.9))
+
+
+def note():
+    """Exactly C4: the code pitches it up two octaves (make sure it stays in tune)."""
+    return fade(mix((0, tone("handchime", 60, 1.4), 0.7), (0, tone("harp", 60, 1.4), 0.9)), 0.6)
+
+
+def creak():
+    return rec(RPG + "creak_2.ogg", 0.95, high=6000)
+
+
+def tinkle():
+    glass = [(0.07 * i, rec(IMPACT + "impact_glass_light_00%d.ogg" % i, 1.6), 0.4) for i in range(3)]
+    bells = [(0.06 * i, tone("glock", m, 0.3), v) for i, (m, v) in enumerate(((103, 0.8), (98, 0.6), (105, 0.7), (101, 0.4)))]
+    return reverb(mix(*glass, *bells), 0.2)
+
+
+def rustle():
+    x = [(0.10 * i, rec(STRUCK + "Cabasa/Cabasa1_Rub_v1_rr%d_Mid.wav" % (1 + i % 2), 0.55 + 0.08 * i, length=0.2, high=5000), 0.8 - 0.15 * i)
+         for i in range(3)]
+    return mix(*x, (0.02, rec(RPG + "cloth_4.ogg", 1.4, low=300, high=6000), 0.5))
+
+
+def knock():
+    return mix((0, rec(IMPACT + "impact_wood_medium_000.ogg", 1.5, length=0.14), 0.8),
+               (0, rec(IMPACT + "impact_wood_light_001.ogg", 1.0, length=0.12), 0.7))
+
+
+def boing():
+    """A plucked string whose pitch springs up and down as it settles."""
+    x = tone("cello_pizz", 55, 1.2)
+    y = bend(x, lambda t: 1.25 + 0.35 * np.exp(-3 * t) * np.sin(2 * np.pi * 9 * t) + 0.25 * np.minimum(t, 0.6))
+    n = min(len(y), int(0.7 * RATE))
+    return fade(y[:n] * np.exp(-1.0 * np.arange(n) / RATE)[:, None], 0.2)
+
+
+def shutter():
+    return mix((0, rec(RPG + "metal_latch.ogg", 1.2, length=0.1, high=9000), 0.8),
+               (0.05, rec(STRUCK + "Ratchet/Ratchet1_Fast_rr1_Mid.wav", 1.6, start=1.0, length=0.09, high=7000), 0.25),
+               (0.13, rec(RPG + "metal_latch.ogg", 0.95, length=0.12, high=9000), 0.7))
+
+
+def bong():
+    bell = load(STRUCK + "Tubular Bells 1/chimes_C4_p_rr1.wav")
+    deep = unit(soxr.resample(bell, RATE * 0.5, RATE)[: int(2.8 * RATE)])
+    warm = unit(soxr.resample(bell, RATE * 0.25, RATE)[: int(2.8 * RATE)])
+    return fade(mix((0, deep, 0.9), (0, warm, 0.5)), 1.2)
+
+
+def _chirp(m, seconds, up):
+    return fade(bend(tone("ocarina", m, 0.3), lambda t: 1 + up * np.minimum(1, t / seconds))[: int(seconds * RATE)], 0.03, 0.008)
+
+
+def giggle():
+    return mix(*[(0.1 * i, _chirp(80 + 2 * i, 0.075, 0.28), 0.8 + 0.1 * i) for i in range(3)])
+
+
+def sneeze():
+    return mix((0, air(0.16, 900, 1900, lambda x: x ** 2), 0.25), (0, _chirp(79, 0.13, 0.2), 0.25),
+               (0.17, air(0.17, 5200, 1700, lambda x: np.exp(-5 * x), 1.4), 1.0), (0.17, _chirp(84, 0.08, -0.45), 0.5))
+
+
+def crunch():
+    bites = [(0.075 * i + rng.uniform(0, 0.012), rec(IMPACT + "footstep_snow_00%d.ogg" % i, 1.7 + 0.1 * i, length=0.1, low=300), 0.9 - 0.1 * i)
+             for i in range(4)]
+    crumbs = [(0.03 + 0.06 * i, rec(STRUCK + "Guiro/Guiro_Hit_rr%d_Mid.wav" % (1 + i % 2), 1.5, length=0.04), 0.25) for i in range(4)]
+    return mix(*bites, *crumbs)
+
+
+def blop():
+    drop = bend(tone("marimba", 60, 0.4), lambda t: 0.8 + 6 * np.minimum(t, 0.16))[: int(0.17 * RATE)]
+    wet = rec("vsco2/Miscellania Raw/Misc 1/bubbles4.wav", 2.0, start=0.15, length=0.16, low=250)
+    return mix((0, fade(unit(drop), 0.06), 0.9), (0.02, wet, 0.4))
+
+
+def hum():
+    x = tone("recorder", 60, 0.75)
+    x = bend(x, lambda t: 0.75 * (1 + 0.012 * np.sin(2 * np.pi * 4.5 * t) - 0.04 * t))
+    return fade(tone_shape(x, 120, 900)[: int(0.9 * RATE)], 0.35, 0.08)
+
+
+def poof():
+    return reverb(mix((0, air(0.4, 2600, 500, lambda x: np.minimum(1, x / 0.04) * np.exp(-4.5 * x), 1.6), 1.0),
+                      (0, rec(RPG + "cloth_2.ogg", 1.2, low=150), 0.4),
+                      (0.08, tone("glock", 96, 0.4), 0.22), (0.15, tone("glock", 103, 0.4), 0.18)), 0.2)
+
+
+def flutter():
+    beats, t = [], 0.0
+    for i in range(8):
+        beats.append((t, rec(RPG + "book_flip_3.ogg", 0.8 + 0.06 * (i % 2), length=0.06, low=250, high=5000), 0.9 * np.sin(np.pi * (i + 1.5) / 10)))
+        t += 0.048
+    return mix(*beats)
+
+
+SOUNDS = [tap, pour, chime, error, swish, coin, win, sparkle, ghost, fanfare, unlock, page, daily, reward, tick, note, creak,
+          tinkle, rustle, knock, boing, shutter, bong, giggle, sneeze, crunch, blop, hum, poof, flutter]
+
+
+def save(name, x):
+    x = tone_shape(x.mean(axis=1, keepdims=True), low=60)
+    loud = np.sqrt(signal.fftconvolve(x[:, 0] ** 2, np.ones(2205) / 2205).clip(0))
+    last = np.nonzero(loud > loud.max() * 0.004)[0][-1]                    # cut the silent end
+    x = fade(x[: min(len(x), last, int(2.9 * RATE))], min(0.25, last / RATE / 4))
+    gain = min(db(LEVELS[name]) / loud.max(), db(-1) / np.abs(x).max())
+    sf.write(os.path.join(OUT, name + ".wav"), x * gain, RATE, "PCM_16")
+    print("%-8s %.2f s  loudest %5.1f dB  peak %5.1f dBFS" % (
+        name, len(x) / RATE, 20 * np.log10(loud.max() * gain), 20 * np.log10(np.abs(x).max() * gain)))
+
+
+if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
+    for make in SOUNDS:
+        if not sys.argv[1:] or make.__name__ in sys.argv[1:]:
+            save(make.__name__, make())

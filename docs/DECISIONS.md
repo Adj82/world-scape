@@ -77,7 +77,7 @@ To change one, just tell Claude, e.g. "D-12: make it reset-to-day-1". The item n
 | S-2 | Music plays during pause; resumes where it stopped when turned back on | |
 | S-3 | On/off toggles only (no volume sliders) | Sliders are easy to add |
 | S-4 | "unlock" sound on every travel; "page" sound on each dialogue line | |
-| S-5 | Where real music comes from: AI tool / composer / royalty-free packs | **Undecided** |
+| S-5 | Real music: our own tunes played by recorded instruments from public domain (CC0) libraries, no fees or credits owed | `docs/AUDIO_CREDITS.md`. Alternatives: a hired composer, an AI tool, royalty-free packs |
 
 ## Platform
 | # | Decision ⏳ | Notes / alternatives |

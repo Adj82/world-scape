@@ -81,6 +81,8 @@ func _ready() -> void:
 	var music_bus := AudioServer.get_bus_index(MUSIC_BUS)
 	AudioServer.add_bus_effect(music_bus, _lowpass, 0)
 	_apply_muffle(0.0)
+	# Fanfare, ghost and music can land together: catch the sum before it distorts.
+	AudioServer.add_bus_effect(0, AudioEffectHardLimiter.new())
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
 		p.bus = SFX_BUS
