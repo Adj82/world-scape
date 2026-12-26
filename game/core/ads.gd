@@ -43,7 +43,7 @@ func _ready() -> void:
 	if AdMobAdapter.available():
 		provider = Provider.ADMOB
 		_admob = AdMobAdapter.new()
-		_admob.loaded.connect(func(): availability_changed.emit())
+		_admob.changed.connect(func(): availability_changed.emit())
 		_admob.start()
 	elif OS.is_debug_build() or STUB_IN_RELEASE:
 		provider = Provider.STUB
@@ -88,6 +88,17 @@ func show_rewarded(placement: String) -> bool:
 		reward_granted.emit(placement)
 	availability_changed.emit()
 	return earned
+
+
+## True if Settings must offer "Privacy choices" (EEA, UK, Switzerland).
+func privacy_options_required() -> bool:
+	return provider == Provider.ADMOB and _admob.consent.privacy_options_required()
+
+
+## Lets the player change their ad consent answer.
+func show_privacy_options() -> void:
+	if provider == Provider.ADMOB:
+		_admob.consent.show_privacy_options()
 
 
 # ---------- dev stub (PLACEHOLDER) ----------
@@ -166,11 +177,12 @@ static func _stub_label(text: String, size: int, color: Color) -> Label:
 
 ## Talks to the plugin entirely at runtime (class lookups + dynamic calls), so
 ## nothing here fails to compile or run when the plugin isn't installed.
-## TODO: written against the plugin's documented rewarded-ad API
-## (MobileAds / RewardedAdLoader / RewardedAdLoadCallback / FullScreenContentCallback /
-## OnUserEarnedRewardListener). Check it against the exact plugin version you install.
+## Checked against the source of plugin v5.1.0; not yet run on a real phone.
+##
+## Order matters: consent, then SDK start-up, then the first ad request. The SDK
+## starts on its own thread, so an ad is only requested once it reports back.
 class AdMobAdapter extends RefCounted:
-	signal loaded
+	signal changed   # an ad loaded, or the loaded one was dropped
 	signal _closed
 
 	## Google's public TEST rewarded unit id: always serves test ads.
@@ -181,9 +193,11 @@ class AdMobAdapter extends RefCounted:
 	const ANDROID_SINGLETON := "PoingGodotAdMob"
 	const NEEDED_CLASSES := [
 		"MobileAds", "AdRequest", "RewardedAdLoader", "RewardedAdLoadCallback",
-		"FullScreenContentCallback", "OnUserEarnedRewardListener",
+		"FullScreenContentCallback", "OnUserEarnedRewardListener", "OnInitializationCompleteListener",
 	]
 	const RETRY_SEC := 30.0
+	## If the SDK never reports that it started, request ads anyway after this.
+	const INIT_TIMEOUT_SEC := 15.0
 	## [DECIDE] Ad content rating ("G" = general audiences). Keep "G" for a
 	## cozy all-ages game; see docs/PRIVACY_POLICY.md on the Families policy.
 	const MAX_AD_CONTENT_RATING := "G"
@@ -191,8 +205,13 @@ class AdMobAdapter extends RefCounted:
 	## asks AdMob for child-directed, non-personalised ads.
 	const CHILD_DIRECTED := false
 
+	var consent: AdConsent
 	var _ad = null        # the plugin's RewardedAd (untyped on purpose)
+	var _init_listener: Object = null
+	var _started := false     # the SDK was told to start
+	var _sdk_ready := false
 	var _loading := false
+	var _generation := 0      # goes up when consent changes; older ads are dropped
 	var _earned := false
 
 	static func available() -> bool:
@@ -216,9 +235,49 @@ class AdMobAdapter extends RefCounted:
 		return false
 
 	func start() -> void:
+		var params_class := _class("ConsentRequestParameters")
+		var params: Object = params_class.new() if params_class != null else null
+		if params != null:
+			params.set("tag_for_under_age_of_consent", CHILD_DIRECTED)
+		consent = AdConsent.new(_class("UserMessagingPlatform"), params)
+		consent.finished.connect(_on_consent_finished)
+		consent.gather()
+
+	## Runs after every consent round, including a changed answer in Settings.
+	func _on_consent_finished() -> void:
+		_drop_ad()   # it was requested under the old answer
+		if not consent.can_request_ads():
+			if consent.should_retry():
+				_after(RETRY_SEC, func(): consent.gather(false))
+		elif _started:
+			load_ad()
+		else:
+			_start_sdk()
+
+	func _start_sdk() -> void:
+		_started = true
+		_init_listener = _class("OnInitializationCompleteListener").new()
+		_init_listener.set("on_initialization_complete", func(_status): _on_sdk_ready())
+		_class("MobileAds").call("initialize", _init_listener)
+		_after(INIT_TIMEOUT_SEC, _on_sdk_ready)
+
+	func _on_sdk_ready() -> void:
+		if _sdk_ready:
+			return
+		_sdk_ready = true
 		_configure_requests()
-		_class("MobileAds").call("initialize")
 		load_ad()
+
+	func _drop_ad() -> void:
+		_generation += 1
+		_loading = false
+		if _ad != null:
+			_ad.call("destroy")
+			_ad = null
+			changed.emit()
+
+	static func _after(seconds: float, what: Callable) -> void:
+		(Engine.get_main_loop() as SceneTree).create_timer(seconds).timeout.connect(what)
 
 	## Child-safety request settings. Guarded: skipped if this plugin version
 	## names things differently.
@@ -240,19 +299,24 @@ class AdMobAdapter extends RefCounted:
 		return _ad != null
 
 	func load_ad() -> void:
-		if _loading or _ad != null:
+		if _loading or _ad != null or not _sdk_ready or not consent.can_request_ads():
 			return
 		_loading = true
+		var generation := _generation
 		var cb: Object = _class("RewardedAdLoadCallback").new()
 		cb.set("on_ad_failed_to_load", func(err):
+			if generation != _generation:
+				return
 			_loading = false
 			push_warning("Ads: rewarded ad failed to load: %s" % str(err.get("message") if err is Object else err))
-			var tree := Engine.get_main_loop() as SceneTree
-			tree.create_timer(RETRY_SEC).timeout.connect(load_ad))
+			_after(RETRY_SEC, load_ad))
 		cb.set("on_ad_loaded", func(ad):
+			if generation != _generation:
+				ad.call("destroy")
+				return
 			_loading = false
 			_ad = ad
-			loaded.emit())
+			changed.emit())
 		var loader: Object = _class("RewardedAdLoader").new()
 		loader.call("load", REWARDED_UNIT_ANDROID, _class("AdRequest").new(), cb)
 

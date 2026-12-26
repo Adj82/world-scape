@@ -2,25 +2,27 @@
 
 This guide assumes you've never built an Android app before. Do sections 1–5 once per computer, section 6 every time you want to try the game on a phone, and section 8 before sending a build to Google Play.
 
-> **Version check first.** We're on **Godot 4.4.1**. Google Play makes every new app and update target a recent Android API level. Our preset targets **API 35**, which was the requirement from 31 Aug 2025. Google usually raises the bar each August, so **by late 2026 it may be API 36**. Before every release, check *Play Console → Policy status → Target API level*. If Play wants a level our Godot version can't target, the simplest fix is to upgrade to the newest Godot 4.x stable. It updates the Android template for us, and our project should open in it with no changes. **[DECIDE]** whether to upgrade Godot before launch.
+> **Version check first (checked 25 Dec 2026).** Google Play only accepts new apps and updates that target **Android 16 (API 36)** ([Google's rule](https://support.google.com/googleplay/android-developer/answer/11926878), since 31 Aug 2026). From **1 Feb 2027** updates must also support [16 KB memory pages](https://developer.android.com/16kb-page-size).
+>
+> We're on **Godot 4.7.2**, whose Android template meets both (API 36, NDK 29). Godot 4.4 did not, which is why we upgraded. Google usually raises the bar each August, so check *Play Console → Policy status → Target API level* before every release.
 
 ---
 
 ## 1. Install the tools (once per computer)
 
-1. **Godot 4.4.1** (the standard build, not .NET), from godotengine.org. Keep the exe somewhere permanent, e.g. `C:\Tools\Godot\`.
-2. **Export templates 4.4.1.** Open the Godot editor, then go to **Editor → Manage Export Templates → Download and Install**. They must match the editor version exactly.
+1. **Godot 4.7.2** (the standard build, not .NET), from godotengine.org. Keep the exe somewhere permanent, e.g. `C:\Tools\Godot\`.
+2. **Export templates 4.7.2.** Open the Godot editor, then go to **Editor → Manage Export Templates → Download and Install**. They must match the editor version exactly.
 3. **Java (JDK 17).** Install OpenJDK 17 (e.g. *Eclipse Temurin 17* from adoptium.net, Windows x64 `.msi`). Tick "Set JAVA_HOME" in the installer. It usually goes to `C:\Program Files\Eclipse Adoptium\jdk-17...`.
 4. **Android SDK.** The easy way is to install **Android Studio**, open *More Actions → SDK Manager*, and tick:
-   - *SDK Platforms:* Android 15 (API 35). Also tick the API level Play currently requires, if that's higher.
-   - *SDK Tools:* Android SDK Build-Tools (35.x), Android SDK Platform-Tools, Android SDK Command-line Tools (latest), CMake, NDK (Side by side).
+   - *SDK Platforms:* Android 16 (API 36). Also tick the API level Play currently requires, if that's higher.
+   - *SDK Tools:* Android SDK Build-Tools (36.1.0), Android SDK Platform-Tools, Android SDK Command-line Tools (latest), CMake, NDK (Side by side).
 
    The SDK lands in `C:\Users\<you>\AppData\Local\Android\Sdk`.
    *No-Android-Studio way:* download only the "Command line tools" zip, unzip it into `Sdk\cmdline-tools\latest\`, then run:
    ```
-   sdkmanager "platform-tools" "build-tools;35.0.0" "platforms;android-35" "cmdline-tools;latest"
+   sdkmanager "platform-tools" "build-tools;36.1.0" "platforms;android-36" "cmdline-tools;latest"
    ```
-   Godot's docs page *Exporting for Android* (pick the 4.4 version) lists the exact package versions. Follow it if it differs from this list.
+   Godot's docs page *Exporting for Android* (pick the 4.7 version) lists the exact package versions. Follow it if it differs from this list.
 
 ## 2. Tell Godot where the tools are
 
@@ -47,12 +49,15 @@ Without the plugin the game still builds and runs:
 
 `core/ads.gd` switches to real AdMob automatically once the plugin is installed.
 
-1. In the editor, open **AssetLib** and search **"AdMob"** by *Poing Studios* (`godot-admob-plugin`). Pick the version for Godot 4.4 and install it into `addons/`.
-2. **Project → Project Settings → Plugins:** enable *AdMob*.
-3. Follow the plugin's README to download its **Android** part and to set the **AdMob App ID**. Use Google's test App ID `ca-app-pub-3940256099942544~3347511713` until we have our own.
+1. In the editor, open **AssetLib** and search **"AdMob"** by *Poing Studios* (`godot-admob-plugin`). Install it into `addons/`. Our code was checked against **v5.1.0** (tested by its makers up to Godot 4.7.2).
+2. **Project → Project Settings → Plugins:** enable *AdMob*. If the Android part doesn't download by itself, use *Project → Tools → AdMob Manager → Android → Download & Install*.
+3. **AdMob App ID:** *Project Settings → AdMob → General → Android → App Id*. It starts as Google's test id, which is right until we have our own.
 4. In `game/core/ads.gd`, `AdMobAdapter.REWARDED_UNIT_ANDROID` holds Google's **test** rewarded unit. **[DECIDE]** Create our own AdMob account, app and *rewarded* ad unit, then swap in the real ids just before release. Never tap your own live ads, because AdMob can ban the account.
-5. Check that the plugin's class names match what `ads.gd` looks up (`MobileAds`, `RewardedAdLoader`, …). The adapter was written against the plugin's documented API, so check it on the first real device test: the log line `Ads: provider = ADMOB` means it was found.
-6. **Consent (EU/UK):** AdMob requires a consent message (Google's UMP / a certified CMP) for users in the EEA, the UK and Switzerland. Set it up in *AdMob → Privacy & messaging*. The Poing plugin exposes UMP, and we still need to call it at startup. **This isn't built yet. It's a launch blocker if ads are on.**
+5. **Consent (EEA, UK, Switzerland):** the game asks Google at every start whether the player needs a consent message, shows it if so, and requests no ad before the answer (`game/core/ad_consent.gd`). Settings then shows a **Privacy choices** button to change the answer. The message itself is written in *AdMob → Privacy & messaging → European regulations*: create it for our app and publish it. **Until it's published, players there get no ads.**
+6. **First test on a phone** (`adb logcat -s godot`):
+   - `Ads: provider = ADMOB` means the plugin was found.
+   - A test ad opens from "Hint: watch ad", gives the reward when watched, and gives nothing when closed early.
+   - With the phone in airplane mode the ad buttons are hidden, and they come back after about 30 seconds online.
 
 ## 5. Release keystore (once per app, keep it forever)
 
@@ -85,19 +90,33 @@ The **Windows Desktop** preset builds `build/windows/world-scape.exe` for PC pla
 
 ## 7. Before each upload
 
+- Run the release check. It lists what is still a placeholder (package name, Android version, ad ids, privacy link…):
+  ```
+  godot --path game --headless -s res://tools/release_check.gd
+  ```
 - Bump **version/code** (an integer that must go up on every upload: 1, 2, 3…) and **version/name** (what players see: 0.1.0, 0.1.1…) in the Android preset.
 - Set **gradle_build/export_format** to **AAB** (Play only accepts `.aab`). Keep APK for sideloading.
 - **[DECIDE] package name.** `com.example.worldscape` is a placeholder. Pick the real one (e.g. `com.<yourstudio>.<game>`) **before the first upload**: it can never change afterwards.
-- Use real AdMob ids (section 4) and check the privacy policy URL is live.
+- Use real AdMob ids (section 4). Put the privacy policy URL in `game/core/app_info.gd` (Settings links to it) and check that the page opens.
 
 ## 8. Google Play Console
 
-1. **Developer account:** a one-time US$25 fee, plus identity verification. Choose *personal* or *organisation* **[DECIDE]**.
-2. **New personal accounts must run a closed test first:** **at least 12 testers opted in for at least 14 days in a row** before you can apply for production. Plan this early. Friends and family count, but they must stay opted in for the whole 14 days.
+1. **Developer account:** a one-time US$25 fee, plus identity verification. Choose *personal* or *organisation* **[DECIDE]**. Verification is also what [registers our package name](https://support.google.com/googleplay/android-developer/answer/16984799); Google does that part by itself for Play apps.
+2. **New personal accounts must run a closed test first:** [at least 12 testers, opted in for 14 days in a row](https://support.google.com/googleplay/android-developer/answer/14151465), before you can apply for production. A tester who leaves and comes back starts again from day 1, so invite 15 to 20. When you apply, Google asks how you found testers, what they said and what you changed, so **keep notes of their feedback**. The review usually takes up to 7 days. Allow about 4 weeks from the first closed-test build to launch.
 3. **App content** (Policy → App content):
    - **Privacy policy:** a public URL (see `docs/PRIVACY_POLICY.md`; host it on GitHub Pages, a Google Site, etc.).
    - **Ads:** "Yes, my app contains ads" if AdMob is on.
-   - **Data safety form:** with ads off, the game collects nothing and only saves on the device. With AdMob, declare what Google's AdMob data-disclosure guide lists, usually *Device or other IDs* (advertising ID), *Approximate location*, *App interactions* and *Diagnostics*, collected and shared for advertising/analytics. Check Google's current AdMob guide when you fill it in.
+   - **Data safety form:** with ads off, the game collects nothing and only saves on the device. With AdMob on, answer from this table, based on [Google's own list for its ad SDK](https://developers.google.com/admob/android/privacy/play-data-disclosure). Read that page again on the day, because it follows the SDK version.
+
+     | Data type in the form | What it is | Collected | Shared |
+     |---|---|---|---|
+     | Approximate location | estimated from the IP address | yes | yes |
+     | App interactions | app launches, taps, video views | yes | yes |
+     | Crash logs, Diagnostics | app and SDK performance | yes | yes |
+     | Device or other IDs | advertising ID, app set ID | yes | yes |
+
+     Purposes for all four: *Advertising or marketing*, *Analytics*, *Fraud prevention, security and compliance*. Encrypted in transit: **yes**. The game has no accounts.
+   - **Advertising ID:** "Yes", used for advertising, if AdMob is on.
    - **Content rating:** fill in the IARC questionnaire. A cozy puzzle game with no violence should come out as *Everyone / PEGI 3*.
    - **Target audience and content:** **this is a big decision.** See *Families policy* in `docs/PRIVACY_POLICY.md`.
 4. **Store listing:** text, icon (512×512), feature graphic (1024×500) and screenshots. See `docs/STORE_LISTING.md`.
@@ -107,10 +126,11 @@ The **Windows Desktop** preset builds `build/windows/world-scape.exe` for PC pla
 
 | Problem | Fix |
 |---|---|
-| "No export template found" | Editor → Manage Export Templates → install 4.4.1 |
+| "No export template found" | Editor → Manage Export Templates → install 4.7.2 |
 | "A valid Java SDK path is required" | Editor Settings → Export → Android → Java SDK Path (JDK 17) |
 | "Missing platform-tools / build-tools" | Install them in the SDK Manager (section 1) |
 | "Android build template not installed" | Project → Install Android Build Template… |
 | Gradle fails after a Godot upgrade | Delete `game/android/` and install the template again |
 | App installs but shows a black screen | `adb logcat -s godot` and look for script errors |
+| `ADMOB` found, but the ad buttons never show | Look for `Ads: consent:` in the log. In Europe the consent message must be published in AdMob (section 4) |
 | `Ads: provider = STUB` on a phone | Debug build without the AdMob plugin: expected |
