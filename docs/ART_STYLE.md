@@ -64,4 +64,14 @@ Outside the rooms, the same rule (right name, and it replaces the placeholder):
 | Mini-game pieces | `assets/art/minigames/candle.png`, `seance_table.png` | Part 7 |
 | HUD and picker icons | `assets/art/ui/<star\|coin\|potion_sort_icon\|seance_icon\|cursed_vines_icon>.png` | Part 7 |
 
+### Art modelled in code
+The Attic, the Ballroom, the Mischiefs and Hobs, and the mini-game backdrops, icons and pieces are small 3D models in `game/tools/room_art/`, rendered through the camera above and finished with soft brown ink lines and a painterly filter so they sit next to the painted rooms. `kit.py` holds the shapes, materials and renderer; `attic.py`, `ballroom.py`, `shells.py` and `sprites.py` hold the pictures.
+
+    pip install bpy OpenEXR scipy pillow
+    python game/tools/make_art_guides.py                       # once: the picture sizes
+    python game/tools/room_art/build.py ballroom_doors         # every picture whose name contains the text
+    python game/tools/room_art/build.py attic --quick --out x  # small, rough previews somewhere else
+
+A painted picture with the same file name simply replaces one of these.
+
 The bottles, boards and vines stay code-drawn: they animate and change shape every level. So does anything the game moves or lights by itself (candle flames, glows, sparkles).
