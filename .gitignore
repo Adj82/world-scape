@@ -24,3 +24,6 @@ export_credentials.cfg
 /art_guides/
 /art_inbox/
 __pycache__/
+
+# Instrument and foley recordings the audio tools play (python game/tools/audio_lib.py fetch)
+/audio_samples/

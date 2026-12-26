@@ -214,6 +214,11 @@ static func affordable_tasks(room: Dictionary, done: Dictionary, stars: int) -> 
 	return room.tasks.filter(func(t): return is_task_available(t, done) and cost(t) <= stars)
 
 
+## The same tasks with the ones the player can pay for first; otherwise the order is kept.
+static func affordable_first(tasks: Array, stars: int) -> Array:
+	return tasks.filter(func(t): return cost(t) <= stars) + tasks.filter(func(t): return cost(t) > stars)
+
+
 ## The tasks the player could buy right now in the room they're working on.
 static func affordable_now(done: Dictionary, stars: int) -> Array:
 	var i := current_room_index(done)

@@ -1,6 +1,7 @@
 class_name TaskPanel
 extends RefCounted
-## Task list for one room (GDD §8.3): available tasks first, then locked, then done.
+## Task list for one room (GDD §8.3): the repairs the player can afford
+## first, then the other available ones, then locked, then done.
 ## on_do(task_id) is called after the panel closes when the player buys a task;
 ## on_style(task_id) when they want to change a done decor slot. A task the
 ## player can't afford yet offers "Earn N ★" instead of a dead button, which
@@ -51,6 +52,8 @@ static func open(parent: Node, room: Dictionary, on_do: Callable, on_style: Call
 			available.append(t)
 		else:
 			locked.append(t)
+
+	available = MansionData.affordable_first(available, GameState.stars)
 
 	var pointed := false
 	for t in available:

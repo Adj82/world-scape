@@ -134,6 +134,8 @@ func _start_hint() -> void:
 		return
 	_hint_move = moves[0]
 	_hint = Nudge.paw_follow(self, func():
+		if _hint_move.is_empty():   # the first pour is made: the paw is on its way out
+			return null
 		var i: int = _hint_move[1] if _selected == _hint_move[0] else _hint_move[0]
 		if _locked or i >= _bottle_views.size() or not is_instance_valid(_bottle_views[i]):
 			return null
